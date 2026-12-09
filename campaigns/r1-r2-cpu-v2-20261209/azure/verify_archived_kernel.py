@@ -16,6 +16,7 @@ from deallocate import EXPECTED, GROUP
 from pilot_session import az, interrupt, ssh_config
 from verify_direct_ops import verify_runtimeguard_ops, verify_tetragon_ops
 from verify_file_policy import check_file_policy
+from verify_recreation import verify_runtimeguard_recreation, verify_tetragon_recreation
 from verify_tetragon import SELECTOR, restore_runtimeguard, stop_runtimeguard, verify_tetragon
 
 ARCHIVED_KERNEL = "6.8.0-1064-azure"
@@ -75,10 +76,12 @@ def main():
                       help="boot the archived kernel on the workers with the control plane on the image kernel")
     parser.add_argument("--worker-kernel", help="expected kernel shared by the two workers in an image-kernel check")
     parser.add_argument("--tetragon-manifest", type=Path, help="qualify the rendered Tetragon comparator instead of RuntimeGuard")
-    parser.add_argument("--direct-operations", action="store_true", help="check the benign direct exec and TCP pilot")
+    checks = parser.add_mutually_exclusive_group()
+    checks.add_argument("--direct-operations", action="store_true", help="check the benign direct exec and TCP pilot")
+    checks.add_argument("--recreation", action="store_true", help="check same-name fixture Pod recreation")
     args = parser.parse_args()
-    if args.direct_operations and not args.archive_workers_only:
-        parser.error("--direct-operations requires --archive-workers-only")
+    if (args.direct_operations or args.recreation) and not args.archive_workers_only:
+        parser.error("The direct operations and recreation checks require --archive-workers-only")
     if args.tetragon_manifest and not args.archive_workers_only:
         parser.error("--tetragon-manifest requires --archive-workers-only")
     if args.worker_kernel and (not args.image_kernel or not re.fullmatch(r"\d+\.\d+\.\d+-\d+-azure", args.worker_kernel)):
@@ -148,7 +151,12 @@ def main():
                 raise RuntimeError("The control plane rebooted during worker kernel qualification")
         status["nodes_ready"] = True
         status["control_plane_kernel"] = versions[CONTROL]
-        if tetragon_manifest and args.direct_operations:
+        if tetragon_manifest and args.recreation:
+            result = verify_tetragon(bootstrap, tetragon_manifest, check=verify_tetragon_recreation)
+            status["recreation"] = result
+            if not result["verified"]:
+                raise RuntimeError("The direct Tetragon recreation effects differed from the pilot checks")
+        elif tetragon_manifest and args.direct_operations:
             result = verify_tetragon(bootstrap, tetragon_manifest, check=verify_tetragon_ops)
             status["direct_operations"] = result
             if not result["verified"]:
@@ -164,7 +172,12 @@ def main():
             bootstrap.check_links()
             status["hooks_verified"] = True
             signer = args.previous_session / "bootstrap" / "scheduler-signing-key.json"
-            if args.direct_operations:
+            if args.recreation:
+                result = verify_runtimeguard_recreation(bootstrap, signer)
+                status["recreation"] = result
+                if not result["verified"]:
+                    raise RuntimeError("The direct RuntimeGuard recreation effects differed from the pilot checks")
+            elif args.direct_operations:
                 result = verify_runtimeguard_ops(bootstrap, signer)
                 status["direct_operations"] = result
                 if not result["verified"]:
