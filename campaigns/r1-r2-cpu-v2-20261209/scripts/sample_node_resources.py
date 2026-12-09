@@ -67,7 +67,10 @@ def main():
             components = {}
             for label, (path, identity) in groups.items():
                 started = time.monotonic_ns()
-                inode = path.stat().st_ino if path.exists() else None
+                try:
+                    inode = path.stat().st_ino
+                except FileNotFoundError:
+                    inode = None
                 if inode == identity:
                     values, unavailable = sample(path)
                 else:

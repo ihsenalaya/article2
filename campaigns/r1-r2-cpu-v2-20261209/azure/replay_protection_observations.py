@@ -57,6 +57,9 @@ def runtimeguard(directory, appraisals):
         verdicts = rows(journal)
         count = Counter()
         sequences = set()
+        conformances = Counter()
+        reported_drops = set()
+        reported_interval_drops = set()
         for row in verdicts:
             if row.get("pod_uid") != uid or row.get("status") == "unsigned":
                 continue
@@ -68,15 +71,26 @@ def runtimeguard(directory, appraisals):
             status = evidence["status"]
             applied = set(map(int, policy["status"].get("appliedCgroupIDs", [])))
             if (identity["worker"] != evidence["spec"]["nodeName"]
-                    or status["podUID"] != uid or int(status["cgroupID"]) not in applied
+                    or status["podUID"] != uid or int(status["cgroupID"]) != identity["cgroup_id"]
                     or identity["cgroup_id"] not in applied):
                 count["cgroup_binding_unconfirmed"] += 1
             if row.get("sequence_or_chain_gap"):
                 count["sequence_or_chain_gap"] += 1
             keyed = (row["monitor_epoch"], row["evidence_sequence"], row["payload_digest"])
+            if keyed not in sequences and row["verdict"]["valid"]:
+                conformances[row.get("conformance") or "unreported"] += 1
+                for field, counters in (("drop_count", reported_drops),
+                                        ("events_dropped_since_last_evidence", reported_interval_drops)):
+                    if row.get(field) is not None:
+                        counters.add(row[field])
             sequences.add(keyed)
             count["valid_at_receipt" if row["verdict"]["valid"] else "rejected_at_receipt"] += 1
-        result[name] = {"pod_uid": uid, "distinct_signed_sequences": len(sequences), "observations": dict(count)}
+        result[name] = {
+            "pod_uid": uid, "distinct_signed_sequences": len(sequences), "observations": dict(count),
+            "conformance_by_distinct_accepted_sequence": dict(conformances),
+            "reported_cumulative_drop_counts_in_accepted_receipts": sorted(reported_drops),
+            "reported_interval_drop_counts_in_accepted_receipts": sorted(reported_interval_drops),
+        }
     return result
 
 
