@@ -1,0 +1,47 @@
+# Azure hardware and enforcement qualification
+
+This qualification used the four prescribed VMs in `eastus2` under the FHIR subscription. Azure provisioned both D4s_v7 roles and both D8s_v7 workers. The guests reported an Intel Xeon 6973P-C, 8 vCPUs on each worker and cgroup v2. The Ubuntu Gen2 Jammy image `22.04.202612030` supported NVMe and initially booted `6.8.0-1074-azure`. The cluster used Kubernetes `v1.30.14`, containerd `2.2.1` and Calico `v3.28.2`.
+
+## Attempts
+
+| Record | Observed outcome |
+|---|---|
+| [Initial VM and cluster bootstrap](initial/) | Four VMs provisioned, three cluster nodes ready and RuntimeGuard rolled out on both workers. BPF-LSM was active on the workers. The hook listing failed at the local tool lookup. The next check established that Ubuntu's `bpftool` was reachable through its packaged link. All four VMs were deallocated. |
+| [First archive-kernel restart attempt](archive-session/) | The Azure CLI returned an empty asynchronous start response. The driver rejected it as JSON and verified deallocation. No kernel result was recorded for this attempt. |
+| [Archive-kernel boot](archive-session-02/) | Both workers and the control plane booted `6.8.0-1064-azure`, and both workers retained BPF-LSM. The API server refused the readiness request as the control plane recovered. Worker snapshots from this interval contained no attached RuntimeGuard LSM hooks. The attempt ended with all four VMs deallocated. |
+| [Archive-kernel readiness retry](archive-session-03/) | Both workers again booted `6.8.0-1064-azure` with BPF-LSM active. The control plane did not return to SSH within the boot deadline on this attempt. The archived cluster did not reach a state suitable for the direct file check. |
+| [Image boot and version drift](image-kernel-session/) | Kubernetes returned with both workers on `6.8.0-1077-azure` and the control plane on `6.8.0-1064-azure`. The `bpftool` records contain attached `lsm_exec`, `lsm_file_open` and `lsm_connect` programs on both workers. The planned `6.8.0-1074-azure` worker check stopped before the workload. |
+| [Qualification on the selected worker kernel](worker-kernel-session/) | Kubernetes confirmed two `6.8.0-1077-azure` workers and a `6.8.0-1074-azure` control plane. Offline replay verified all six links. The positive file read returned zero bytes, so the signed restriction was never applied. |
+| [Fixture restart attempt](file-policy-session/) | The corrected fixture did not run. The hook-readiness check timed out during agent startup. The agent logs also showed errors loading the trust anchor after the preceding check replaced the ConfigMap key. Azure verified deallocation and the teardown journal records the dedicated group's deletion. |
+| [Fresh deployment gate](fresh-quota-rechecks.jsonl) | Terraform produced a create-only plan for the original four VMs. Both Azure quota interfaces continued to show 12 of 24 Dsv7 vCPUs in use after group deletion. Ten rechecks left 12 of the required 24 vCPUs available. The fresh plan was never applied. |
+
+The readiness retry waits for the API and requires all three kubelets to report the expected archived kernel. The published worker A package history shows that the original `linux-tools-azure` metapackage pulled in `6.8.0-1077-azure` as a dependency. The bootstrap now installs the tools for the running ABI directly. The recorded image-boot mismatch and the subsequent check with `6.8.0-1077-azure` explicitly required on both workers are separate runs.
+
+The direct file check uses a disposable fixture and the same Pod before and after the signed restriction. Its positive check requires the expected bytes. The corrected session keeps the original signing key in a restricted local file and checks that its public key matches the deployed trust anchor. The probe's kernel return and a separate read command are recorded on the restricted path.
+
+## Verified outcome and remaining gate
+
+The recorded `6.8.0-1077-azure` worker session supplies the attachment evidence for all three RuntimeGuard LSM hooks on both workers. The final direct file denial remains unmeasured. The retained signer workflow was checked locally for rejection of a mismatched public key. Its fresh Azure execution is blocked by available Dsv7 quota.
+
+The FHIR inventory queries found zero visible Dsv7 VMs, scale sets, Compute fleets or capacity reservation groups in `eastus2`. Both [Compute usage](fresh-quota-rechecks.jsonl) and the [Quota REST endpoint](quota-service-read.json) reported 12 Dsv7 vCPUs in use. The underlying allocation responsible for this count remained unconfirmed. The [four VM deletions](azure-deletion-events.json) and the [absent resource group](final-state.json) were independently checked. The retry created zero resources. [Azure quota documentation](https://learn.microsoft.com/en-us/azure/virtual-machines/quotas)
+
+## Pilot boundaries
+
+The [Tetragon candidate](tetragon-candidate/) rendered version 1.8.0 with NRI for Kubernetes 1.30.14. Both Azure workers reached the public registry endpoints and received HTTP 401 without registry credentials. The [archived worker kernel record](archive-session-03/archived-kernel-capabilities.json) shows `CONFIG_BPF_KPROBE_OVERRIDE=y` on both workers, a prerequisite of the documented kprobe return-override mechanism. Pre-effect comparator parity, full load-rate selection, timed permission transitions, cross-worker clock uncertainty and real event loss remain open. No formal run was started. [Tetragon enforcement](https://tetragon.io/docs/concepts/enforcement/), [Tetragon override action](https://tetragon.io/docs/concepts/tracing-policy/selectors/#override-action)
+
+The initial clock snapshot captured one worker before its time service reported synchronization. It records wall time on each side of the SSH call and gives a point-in-time check of NTP state. It supplies no calibrated offset for the transition experiments.
+
+## Accounts and artifacts
+
+The REST subscription response identified the offer as Pay-As-You-Go. Its price-sheet query was unavailable. The [running-cost preflight](../preflight-20261209T132639Z/cost-scope.json) contains the public unit rates. The [supplemental public catalog](ancillary-retail.json) preserves storage transactions and public outbound transfer tiers. The first [billing query](billing-snapshot.json) received HTTP 429. The [follow-up](billing-follow-up.json) returned no settled charge for the group at capture.
+
+The public records omit the SSH configuration, keys, Terraform state and binary plan, kubeconfig and live access material. The published Terraform activity retains completion times by resource type with resource IDs removed. Node records retain the Kubernetes node identity and effective versions with machine IDs and system UUIDs removed. See the [commands and prerequisites](../README.md) to reproduce the runs.
+
+Replay the successful hook observations from the archived session.
+
+```sh
+camp=campaigns/r1-r2-cpu-v2-20261209
+python3 "$camp/azure/verify_qualification.py" \
+  --record "$camp/azure/qualification-20261209/worker-kernel-session" \
+  --out /tmp/runtimeguard-azure-qualification-replay.json
+```

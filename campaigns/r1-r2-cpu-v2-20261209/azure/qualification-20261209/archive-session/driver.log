@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "./campaigns/r1-r2-cpu-v2-20261209/azure/verify_archived_kernel.py", line 95, in <module>
+    main()
+  File "./campaigns/r1-r2-cpu-v2-20261209/azure/verify_archived_kernel.py", line 64, in main
+    az("vm", "start", "--subscription", subscription, "--resource-group", GROUP, "--name", vm, "--no-wait")
+  File "./campaigns/r1-r2-cpu-v2-20261209/azure/pilot_session.py", line 20, in az
+    return json.loads(raw) if raw.strip() else None
+  File "/usr/lib/python3.10/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+  File "/usr/lib/python3.10/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+  File "/usr/lib/python3.10/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)

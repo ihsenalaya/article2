@@ -1,6 +1,6 @@
 # Azure provisioning preflight
 
-The initial preflight found 10 Dsv7 vCPUs available. The follow-up Azure CLI query on the enabled default account verified **24 available Dsv7 vCPUs and 96 available regional vCPUs** in eastus2. The 24-vCPU quota gate now passes. No VM, disk, IP or other campaign resource was created. Campaign VM usage remains zero hours.
+The initial preflight found 10 Dsv7 vCPUs available. The follow-up Azure CLI query on the enabled default account verified **24 available Dsv7 vCPUs and 96 available regional vCPUs** in eastus2. The preflight records describe read-only checks and record zero campaign usage at the time of those checks.
 
 The archived public retail catalog gives USD 0.265 per D4s_v7-hour and USD 0.529 per D8s_v7-hour for the applicable published Linux compute meters. The four VMs would cost USD 1.588 per running hour at those rates. The planned six-hour main comparison alone would therefore cost USD 9.528 for VM compute while all four run. Account-specific rates, disks, network, registry and ancillary cost remain unverified. This is a compute scenario and does not estimate total campaign spend. See the [Azure Retail Prices API](https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices).
 
@@ -11,6 +11,46 @@ The archived public retail catalog gives USD 0.265 per D4s_v7-hour and USD 0.529
 
 The `infra/` Terraform root describes one D4s_v7 control plane, two D8s_v7 workers and one D4s_v7 pilot VM. It uses four 64 GiB Standard SSD disks. Azure Standard public IPv4 provides explicit outbound connectivity. The subnet NSG permits public SSH solely to the pilot from the configured workstation /32. Kubernetes API and listeners stay on private addresses. No fixed shutdown schedule can interrupt active measurements. The `deallocate.py` helper restricts operations to the named group, region, tag, VM names and SKUs. It checks `PowerState/deallocated` for every targeted VM.
 
-The module passed `terraform fmt -check` and `terraform validate` with AzureRM 4.81.0. The Ubuntu Gen2 Jammy image catalog includes `22.04.202612030`. The specific image and Kubernetes/containerd runtime remain pilot decisions subject to compatibility verification. The scripts have not created any ARM resources or performed a cluster bootstrap. Keep the Terraform state and SSH configuration local.
+The module passed `terraform fmt -check` and `terraform validate` with AzureRM 4.81.0. The `22.04.202612030` Ubuntu Gen2 Jammy image catalog lists x64 and NVMe support. The exact SKU memory and core counts were checked in the eastus2 regional catalog. A saved Terraform plan listed 17 creations, including exactly the four prescribed VM sizes, with zero changes or deletions. The plan checker rejected a modified copy with a D16s_v7 VM. Keep the raw plan, Terraform state and SSH configuration local.
 
 The four 64 GiB disks each have a published E6 LRS rate of USD 4.80 per month. Each Standard static IPv4 meter is USD 0.005 per hour. This adds USD 0.020 per hour for IP addresses while allocated. Disk transactions, bandwidth and account-specific rates remain unverified. Consult the saved catalog responses for meter units and the effective date.
+
+## Point 2 hardware qualification
+
+`pilot_session.py` verifies the enabled default FHIR subscription, checks remaining quotas, validates the saved resource plan and applies it to the dedicated resource group. `bootstrap_pilot.py` reaches the private hosts through the pilot VM. It runs the node inventory, checks the active security modules, enables BPF-LSM on the two workers if required, checks that their boot IDs changed after reboot, installs the pinned Kubernetes and containerd versions, and joins both workers to the control plane. It checks the links for the three RuntimeGuard LSM programs by program ID. It uses the previously built local RuntimeGuard images, pinned Calico v3.28.2 content, Kubernetes v1.30.14 and containerd v2.2.1. Host commands print only selected capability checks to the candidate records. The private output also holds the bootstrap traces and SSH trust information.
+
+To reproduce the session, keep the plan and keys in a restricted working directory outside the repository. Set the Terraform variables in `infra/variables.tf` using the selected subscription ID, the workstation IPv4 `/32`, a dedicated SSH public key, and the NVMe-compatible image version above. Build the two RuntimeGuard images with the tags used in the kind orchestration report. Build the signer and the two fixture helpers before enabling the direct file check.
+
+```sh
+camp=campaigns/r1-r2-cpu-v2-20261209
+go -C operator build -o bin/r1r2-gen-keypair ./cmd/gen-keypair
+go -C operator build -o bin/r1r2-lsm-probe ./cmd/lsm-probe
+go -C operator build -o bin/r1r2-mint-test-decision ./cmd/mint-test-decision
+terraform -chdir="$camp/azure/infra" init
+terraform -chdir="$camp/azure/infra" plan -out="$private_dir/pilot.tfplan"
+terraform -chdir="$camp/azure/infra" show -json "$private_dir/pilot.tfplan" \
+  | python3 "$camp/azure/plan_summary.py"
+python3 "$camp/azure/pilot_session.py" --plan "$private_dir/pilot.tfplan" \
+  --ssh-key "$private_dir/id_ed25519" --private-out "$private_dir/session" --verify-file-policy
+```
+
+The session invokes the scoped deallocation helper on completion, failure or a handled interruption. The journal includes the power state of each campaign VM found. The executable covers hardware and RuntimeGuard hook qualification. The functional, timing, load, loss and comparator checks prescribed for the common pilot have their own acceptance criteria and remain tracked in the protocol.
+
+An existing deallocated group with a recorded ready cluster can qualify the archived kernel separately. The one-boot selection uses the signed Ubuntu package and leaves the image kernel as the default. The `--image-kernel` option instead checks the ordinary Marketplace-image boot. Each run uses its own private output directory and performs a new final deallocation. Build the existing direct file probe and signed-decision helper before the check.
+
+```sh
+python3 "$camp/azure/verify_archived_kernel.py" --previous-session "$private_dir/session" \
+  --ssh-key "$private_dir/id_ed25519" --private-out "$private_dir/archive-check"
+python3 "$camp/azure/verify_archived_kernel.py" --previous-session "$private_dir/session" \
+  --ssh-key "$private_dir/id_ed25519" --private-out "$private_dir/worker-check" \
+  --image-kernel --worker-kernel 6.8.0-1077-azure
+```
+
+For the recorded `6.8.0-1077-azure` worker check, both workers had the Canonical `linux-image-6.8.0-1077-azure` and matching `linux-tools-6.8.0-1077-azure` packages at `6.8.0-1077.86~22.04.1`. On a fresh cluster, install those exact packages on the two dedicated workers and reboot them before running that check. The verifier checks the kernel the workers actually booted and records the control-plane kernel separately. The current bootstrap's ABI-specific tools installation preserves the booted image kernel unless a replacement is explicitly selected.
+
+After saving and replaying the outputs, remove the deallocated group with the scoped teardown. The command checks the group tag, exact resource inventory and VM power states, then waits for Azure to confirm deletion.
+
+```sh
+python3 "$camp/azure/remove_campaign.py" --archived-session "$private_dir/session" \
+  --out "$private_dir/final-group-cleanup.jsonl"
+```

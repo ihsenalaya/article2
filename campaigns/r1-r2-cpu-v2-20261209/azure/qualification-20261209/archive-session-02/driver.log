@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "./campaigns/r1-r2-cpu-v2-20261209/azure/verify_archived_kernel.py", line 95, in <module>
+    config = ssh_config(out, key, ipaddress.IPv4Address(address))
+  File "./campaigns/r1-r2-cpu-v2-20261209/azure/verify_archived_kernel.py", line 74, in main
+    out = args.private_out.resolve()
+  File "./campaigns/r1-r2-cpu-v2-20261209/azure/bootstrap_pilot.py", line 130, in kubectl
+    return self.record(label, self.ssh(PILOT, f"{KUBECTL} {arguments}", body=body, timeout=timeout))
+  File "./campaigns/r1-r2-cpu-v2-20261209/azure/bootstrap_pilot.py", line 45, in record
+    raise RuntimeError(f"{label} failed; see its local command record")
+RuntimeError: archive-nodes-ready failed; see its local command record

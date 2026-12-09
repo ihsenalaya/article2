@@ -1,0 +1,18 @@
+{
+  "command": [
+    "az",
+    "vm",
+    "list-usage",
+    "--location",
+    "eastus2",
+    "--query",
+    "[?name.value=='StandardDsv7Family' || name.value=='cores'].{name:name.value,currentValue:currentValue,limit:limit}",
+    "-o",
+    "json"
+  ],
+  "started_at": "2026-12-09T13:26:41.414785+00:00",
+  "finished_at": "2026-12-09T13:26:44.159703+00:00",
+  "exit_code": 0,
+  "stdout": "[\n  {\n    \"currentValue\": \"0\",\n    \"limit\": \"96\",\n    \"name\": \"cores\"\n  },\n  {\n    \"currentValue\": \"0\",\n    \"limit\": \"24\",\n    \"name\": \"StandardDsv7Family\"\n  }\n]\n",
+  "stderr": ""
+}

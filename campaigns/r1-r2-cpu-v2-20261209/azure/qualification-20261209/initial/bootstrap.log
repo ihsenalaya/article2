@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "./campaigns/r1-r2-cpu-v2-20261209/azure/bootstrap_pilot.py", line 216, in <module>
+
+  File "./campaigns/r1-r2-cpu-v2-20261209/azure/bootstrap_pilot.py", line 212, in main
+    parser.add_argument("--ssh-config", type=Path, required=True)
+  File "./campaigns/r1-r2-cpu-v2-20261209/azure/bootstrap_pilot.py", line 204, in run
+    list(pool.map(lambda host: self.worker_bpf(host, inventory[host][0]), WORKERS))
+  File "./campaigns/r1-r2-cpu-v2-20261209/azure/bootstrap_pilot.py", line 191, in runtimeguard_hooks
+    def check_links(self):
+  File "./campaigns/r1-r2-cpu-v2-20261209/azure/bootstrap_pilot.py", line 45, in record
+    raise RuntimeError(f"{label} failed; see its local command record")
+RuntimeError: runtimeguard-worker-a-bpf-programs failed; see its local command record

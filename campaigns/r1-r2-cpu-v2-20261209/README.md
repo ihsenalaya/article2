@@ -1,10 +1,10 @@
 # RuntimeGuard R1/R2 CPU revision
 
-**Status: incomplete.** This directory contains historical reanalysis, implementation changes, local validation evidence and the Azure preflight. There is no pilot, frozen experimental revision or new formal result. The public Zenodo v1.0.0 baseline is git commit `bd26492b78b6b5d469f06a7aa07e2cf3152eeaa4`, DOI `10.5281/zenodo.22945789`.
+**Status: incomplete.** This directory contains historical reanalysis, implementation changes, local validation and Azure hardware qualification. The common pilot and experimental freeze remain open. Formal repetitions completed remain zero. The public Zenodo v1.0.0 baseline is git commit `bd26492b78b6b5d469f06a7aa07e2cf3152eeaa4`, DOI `10.5281/zenodo.22945789`.
 
 - [Original V2 roadmap](protocol/roadmap-v2-original.md), [experiment matrix](protocol/experiment-matrix.csv), [reviewer matrix](protocol/reviewer-matrix.csv), [provenance](protocol/provenance.json).
 - [Historical reanalysis and data dictionary](historical/README.md), [historical figure PDF](historical/historical-a3-e4.pdf), [PNG](historical/historical-a3-e4.png).
-- [Local validation record](local/README.md), [follow-up tooling and checks](local/continuation/README.md), [paced workload validation](local/paced-workload/README.md), [short orchestration and replay on kind](local/orchestration/README.md), [Azure preflight](azure/README.md), [missing results by block](formal/STATUS.md).
+- [Local validation record](local/README.md), [follow-up tooling and checks](local/continuation/README.md), [paced workload validation](local/paced-workload/README.md), [short orchestration and replay on kind](local/orchestration/README.md), [Azure preflight](azure/README.md), [Azure hardware qualification](azure/qualification-20261209/README.md), [missing results by block](formal/STATUS.md).
 - [Historical manuscript insert and response notes](manuscript/revision-notes.md). The revised manuscript source and original reviewer wording were unavailable in the searched workspace.
 
 ## Reproduction of completed work
