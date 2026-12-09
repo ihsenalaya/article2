@@ -1,0 +1,19 @@
+{
+  "command": [
+    "kubectl.exe",
+    "--kubeconfig",
+    "./operator\\bin\\r1r2-runtimeguard-point2-local.qBCl2c.kubeconfig",
+    "--context",
+    "kind-runtimeguard-r1r2-orchestration",
+    "-n",
+    "runtime-guard-agent-system",
+    "rollout",
+    "status",
+    "daemonset/runtime-guard-agent",
+    "--timeout=150s"
+  ],
+  "exit_code": 0,
+  "duration_ns": 365506659,
+  "stdout": "daemon set \"runtime-guard-agent\" successfully rolled out\n",
+  "stderr": ""
+}

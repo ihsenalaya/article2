@@ -1,0 +1,19 @@
+{
+  "command": [
+    "kubectl.exe",
+    "--kubeconfig",
+    "./operator\\bin\\r1r2-runtimeguard-point2-local.qBCl2c.kubeconfig",
+    "--context",
+    "kind-runtimeguard-r1r2-orchestration",
+    "-n",
+    "runtimeguard-pilot-file-2fbc5c56",
+    "wait",
+    "--for=condition=Ready",
+    "pod/file-fixture-1",
+    "--timeout=90s"
+  ],
+  "exit_code": 0,
+  "duration_ns": 5570780266,
+  "stdout": "pod/file-fixture-1 condition met\n",
+  "stderr": ""
+}

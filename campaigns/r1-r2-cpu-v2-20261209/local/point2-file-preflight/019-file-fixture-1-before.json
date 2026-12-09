@@ -1,0 +1,21 @@
+{
+  "command": [
+    "kubectl.exe",
+    "--kubeconfig",
+    "./operator\\bin\\r1r2-runtimeguard-point2-local.qBCl2c.kubeconfig",
+    "--context",
+    "kind-runtimeguard-r1r2-orchestration",
+    "-n",
+    "runtimeguard-pilot-file-2fbc5c56",
+    "exec",
+    "file-fixture-1",
+    "--",
+    "/tmp/lsm-probe",
+    "--op=file",
+    "--target=/validation/pilot.txt"
+  ],
+  "exit_code": 0,
+  "duration_ns": 719635281,
+  "stdout": "{\"op\":\"file\",\"target\":\"/validation/pilot.txt\",\"success\":true,\"errno_is_eperm\":false,\"side_effect_observed\":true}\n",
+  "stderr": ""
+}

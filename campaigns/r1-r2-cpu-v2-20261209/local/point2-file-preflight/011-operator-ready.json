@@ -1,0 +1,19 @@
+{
+  "command": [
+    "kubectl.exe",
+    "--kubeconfig",
+    "./operator\\bin\\r1r2-runtimeguard-point2-local.qBCl2c.kubeconfig",
+    "--context",
+    "kind-runtimeguard-r1r2-orchestration",
+    "-n",
+    "runtime-guard-operator-system",
+    "rollout",
+    "status",
+    "deployment/runtime-guard-operator-controller-manager",
+    "--timeout=150s"
+  ],
+  "exit_code": 0,
+  "duration_ns": 13643373269,
+  "stdout": "Waiting for deployment \"runtime-guard-operator-controller-manager\" rollout to finish: 0 of 1 updated replicas are available...\ndeployment \"runtime-guard-operator-controller-manager\" successfully rolled out\n",
+  "stderr": ""
+}

@@ -1,0 +1,57 @@
+{
+  "checked_at_utc": "2026-12-09T14:39:03.845416+00:00",
+  "region": "eastus2",
+  "account": {
+    "isDefault": true,
+    "name": "FHIR",
+    "state": "Enabled"
+  },
+  "campaign_group_exists": false,
+  "responses": {
+    "compute_usage": {
+      "request": "https://management.azure.com/subscriptions/[subscription redacted]/providers/Microsoft.Compute/locations/eastus2/usages?api-version=2025-04-01",
+      "exit_code": 0,
+      "response": [
+        {
+          "currentValue": 12,
+          "limit": 24,
+          "name": {
+            "localizedValue": "Standard Dsv7 Family vCPUs",
+            "value": "StandardDsv7Family"
+          },
+          "unit": "Count"
+        },
+        {
+          "currentValue": 12,
+          "limit": 96,
+          "name": {
+            "localizedValue": "Total Regional vCPUs",
+            "value": "cores"
+          },
+          "unit": "Count"
+        }
+      ],
+      "error": ""
+    },
+    "family_usage": {
+      "request": "https://management.azure.com/subscriptions/[subscription redacted]/providers/Microsoft.Compute/locations/eastus2/providers/Microsoft.Quota/usages/standardDsv7Family?api-version=2025-09-01",
+      "exit_code": 0,
+      "response": {
+        "resource": "StandardDsv7Family",
+        "unit": "Count",
+        "usage": 12
+      },
+      "error": ""
+    },
+    "family_limit": {
+      "request": "https://management.azure.com/subscriptions/[subscription redacted]/providers/Microsoft.Compute/locations/eastus2/providers/Microsoft.Quota/quotas/standardDsv7Family?api-version=2025-09-01",
+      "exit_code": 0,
+      "response": {
+        "limit": 24,
+        "resource": "StandardDsv7Family",
+        "unit": "Count"
+      },
+      "error": ""
+    }
+  }
+}

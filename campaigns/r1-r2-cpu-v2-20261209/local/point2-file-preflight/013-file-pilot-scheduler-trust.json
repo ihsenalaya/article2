@@ -1,0 +1,20 @@
+{
+  "command": [
+    "kubectl.exe",
+    "--kubeconfig",
+    "./operator\\bin\\r1r2-runtimeguard-point2-local.qBCl2c.kubeconfig",
+    "--context",
+    "kind-runtimeguard-r1r2-orchestration",
+    "-n",
+    "aiops-system",
+    "get",
+    "configmap",
+    "attestation-scheduler-public-key",
+    "-o",
+    "jsonpath={.data.publicKeyHex}"
+  ],
+  "exit_code": 0,
+  "duration_ns": 315061327,
+  "stdout": "7b34724ae79cf34ed5e46001aa9ea307add6723ed0093715abcbaaaa65a26acb",
+  "stderr": ""
+}
