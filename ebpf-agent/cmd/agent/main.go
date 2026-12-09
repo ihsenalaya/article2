@@ -1155,6 +1155,7 @@ func emitEvidence(ctx context.Context, logger *slog.Logger, c client.Client, pol
 		IssuedAt:      metav1.NewTime(sig.IssuedAt),
 		ExpiresAt:     metav1.NewTime(sig.ExpiresAt),
 	}
+	obj.Status.RevokedAt = nil
 	if info.revokedAt != nil {
 		// As of Task 06/C4, RevokedAt IS part of the signed payload (see
 		// evidence.Payload.RevokedAtUnix) -- the security-relevant fact

@@ -22,7 +22,17 @@ func TestEmitEvidenceBindsDecisionPolicyMonitorAndFreshness(t *testing.T) {
 	if err := aiopsv1alpha1.AddToScheme(scheme); err != nil {
 		t.Fatalf("register scheme: %v", err)
 	}
+	revokedAt := metav1.NewTime(time.Now().Add(-time.Minute).UTC())
+	previous := &aiopsv1alpha1.RuntimePlacementEvidence{
+		ObjectMeta: metav1.ObjectMeta{Name: "guarded-policy", Namespace: "aiops-system"},
+		Status: aiopsv1alpha1.RuntimePlacementEvidenceStatus{
+			PodUID:             "previous-pod-uid",
+			AuthorizationState: "revoked",
+			RevokedAt:          &revokedAt,
+		},
+	}
 	kubeClient := fake.NewClientBuilder().
+		WithObjects(previous).
 		WithScheme(scheme).
 		WithStatusSubresource(&aiopsv1alpha1.RuntimePlacementEvidence{}).
 		Build()
@@ -92,6 +102,10 @@ func TestEmitEvidenceBindsDecisionPolicyMonitorAndFreshness(t *testing.T) {
 	}
 	if err := evidence.Verify(pub, evidence.PayloadFromObject(&got), evidence.SignatureFromObject(&got)); err != nil {
 		t.Fatalf("expected emitted evidence signature to verify: %v", err)
+	}
+	if got.Status.RevokedAt != nil || got.Status.AuthorizationState != "authorized" {
+		t.Fatalf("expected a fresh authorization, got state %q and revocation %v",
+			got.Status.AuthorizationState, got.Status.RevokedAt)
 	}
 	if got.Status.Conformance != "conform" {
 		t.Fatalf("expected conform with no drops/violations, got %q", got.Status.Conformance)
