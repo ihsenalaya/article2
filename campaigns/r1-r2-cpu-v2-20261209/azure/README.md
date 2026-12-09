@@ -65,6 +65,14 @@ python3 "$camp/azure/verify_archived_kernel.py" --previous-session "$private_dir
   --archive-workers-only --tetragon-manifest "$private_dir/tetragon-1.7.1.yaml"
 ```
 
+Pass `--permission-transition` with `--archive-workers-only` for the [continuous file permission qualification](qualification-20261209/permission-transition-20261209T1830Z/). The check uses the RuntimeGuard condition, one disposable fixture and the original scheduler trust anchor. It creates a new restricted output directory.
+
+```sh
+python3 "$camp/azure/verify_archived_kernel.py" --previous-session "$private_dir/session" \
+  --ssh-key "$private_dir/id_ed25519" --private-out "$private_dir/permission-transition" \
+  --archive-workers-only --permission-transition
+```
+
 For the recorded `6.8.0-1077-azure` worker check, both workers had the Canonical `linux-image-6.8.0-1077-azure` and matching `linux-tools-6.8.0-1077-azure` packages at `6.8.0-1077.86~22.04.1`. On a fresh cluster, install those exact packages on the two dedicated workers and reboot them before running that check. The verifier checks the kernel the workers actually booted and records the control-plane kernel separately. The current bootstrap's ABI-specific tools installation preserves the booted image kernel unless a replacement is explicitly selected.
 
 The [explicit deployment](qualification-20261209/deployment-submission-20261209T1445Z/) booted `6.8.0-1074-azure` and used `--image-kernel --worker-kernel 6.8.0-1074-azure` for the file-policy retry. Reuse the restricted initial session directory so the retry checks its original scheduler signer against the deployed trust anchor. The fixture deletion wait allows for Kubernetes' default Pod termination grace period.
