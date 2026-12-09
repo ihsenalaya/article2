@@ -179,6 +179,21 @@ class KindRun:
         self.cmd("tetragon-manifest", ["helm", "get", "manifest", TETRAGON, *scope])
         self.k("comparator", "-n", "kube-system", "get", "pods", "-l", "app.kubernetes.io/instance="+TETRAGON, "-o", "json")
 
+    def resume_before_tetragon(self, previous):
+        summary = json.loads((previous/"status.json").read_text())
+        former = summary["conditions"]
+        if (summary["context"] != CONTEXT or summary["status"] != "failed"
+                or former.get("runtimeguard", {}).get("status") != "failed" or "tetragon" in former):
+            raise RuntimeError("recovery requires a recorded failure before the comparator was started")
+        self.workers()
+        recorded, = previous.glob("*-listener-identity.json")
+        identity = json.loads(json.loads(recorded.read_text())["stdout"])
+        listener = self.obj("listener-identity", NS, "pod", "listener")
+        if (identity["metadata"]["uid"] != listener["metadata"]["uid"]
+                or listener["status"]["phase"] != "Running"):
+            raise RuntimeError("the original TCP listener is unavailable")
+        self.target = listener["status"]["podIP"] + ":8080"
+
     def sign(self, name, pod_uid):
         proc = self.cmd("mint-signed-test-decision", [str(BIN/"r1r2-mint-test-decision"),
             "--name="+name, "--namespace="+NS, "--target-name="+name, "--pod-uid="+pod_uid,
@@ -467,12 +482,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out",type=Path,required=True)
     parser.add_argument("--kubeconfig",type=Path,required=True)
+    parser.add_argument("--resume-tetragon-from", type=Path,
+                        help="run the remaining isolated comparator condition from a failed local trial")
     args = parser.parse_args()
     run = KindRun(args.out.resolve(),args.kubeconfig)
     overview = {"formal":False,"context":CONTEXT,"status":"failed","conditions":{}}
     try:
-        run.setup_common()
-        for mode in ("reference","interrupted","runtimeguard","tetragon"):
+        if args.resume_tetragon_from is None:
+            run.setup_common()
+            conditions = ("reference", "interrupted", "runtimeguard", "tetragon")
+        else:
+            overview["resumes"] = args.resume_tetragon_from.name
+            run.resume_before_tetragon(args.resume_tetragon_from)
+            conditions = ("tetragon",)
+        for mode in conditions:
             if mode=="runtimeguard":
                 run.setup_runtimeguard()
             if mode=="tetragon":

@@ -24,11 +24,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
+    all_conditions = ("reference", "runtimeguard", "tetragon", "interrupted")
+    parser.add_argument("--condition", choices=all_conditions,
+                        help="replay only an explicitly selected condition from an archived run")
     args = parser.parse_args()
     overview = data(args.run/"status.json")
-    require(overview["status"]=="passed" and overview["formal"] is False, "local trial did not pass")
+    require(overview["formal"] is False, "expected a short kind validation record")
+    if args.condition is None:
+        require(overview["status"] == "passed", "local trial did not pass")
+    conditions = (args.condition,) if args.condition else all_conditions
     report = {"formal":False, "conditions":{}}
-    for case in ("reference", "runtimeguard", "tetragon"):
+    for case in conditions:
+        if case == "interrupted":
+            report["conditions"][case] = replay_interruption(args.run/case)
+            continue
         folder = args.run/case
         status = data(folder/"status.json")
         require(status["status"]=="passed", f"{case}: failed check")
@@ -140,8 +149,12 @@ def main():
                         "missing Tetragon workload binary observations")
             summary["tetragon_workload_binary_events"] = targeted
         report["conditions"][case] = summary
+    with args.out.open("x") as out:
+        json.dump(report,out,indent=2)
+        out.write("\n")
 
-    folder = args.run/"interrupted"
+
+def replay_interruption(folder):
     status = data(folder/"status.json")
     require(status["status"]=="interrupted_before_measurement", "interrupted condition was marked successful")
     require(status["failure"]["reason"]=="ErrImageNeverPull", "missing recorded startup failure")
@@ -150,10 +163,7 @@ def main():
     require(not any(r["type"] in ("phase_started","phase","attempt") for r in normal_log),
             "interrupted trial performed timed operations")
     require(not (folder/"joined-attempts.jsonl").exists(), "interrupted condition emitted measurement joins")
-    report["conditions"]["interrupted"] = {"status":status["status"],"partial_startup_retained":True,"measurements":0}
-    with args.out.open("x") as out:
-        json.dump(report,out,indent=2)
-        out.write("\n")
+    return {"status":status["status"],"partial_startup_retained":True,"measurements":0}
 
 
 if __name__=="__main__":
