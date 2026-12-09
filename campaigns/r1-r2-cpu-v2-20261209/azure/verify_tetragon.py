@@ -108,7 +108,7 @@ def check_reads(bootstrap, namespace, agents):
     return verified
 
 
-def verify_tetragon(bootstrap, manifest):
+def verify_tetragon(bootstrap, manifest, check=check_reads):
     verify_isolation(bootstrap)
     namespace = "runtimeguard-tetragon-file-" + uuid.uuid4().hex[:8]
     try:
@@ -136,7 +136,7 @@ def verify_tetragon(bootstrap, manifest):
         if not set(WORKERS).issubset(agents):
             raise RuntimeError("Tetragon agents missing on one or both workers")
         bootstrap.kubectl("tetragon-file-namespace", f"create namespace {namespace}")
-        return check_reads(bootstrap, namespace, agents)
+        return check(bootstrap, namespace, agents)
     finally:
         try:
             bootstrap.kubectl("tetragon-file-cleanup", f"delete namespace {namespace} --ignore-not-found --timeout=90s", timeout=100)

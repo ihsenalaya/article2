@@ -14,6 +14,7 @@ import time
 from bootstrap_pilot import Bootstrap, CONTROL, HERE, KUBECTL, PILOT, WORKERS
 from deallocate import EXPECTED, GROUP
 from pilot_session import az, interrupt, ssh_config
+from verify_direct_ops import verify_runtimeguard_ops, verify_tetragon_ops
 from verify_file_policy import check_file_policy
 from verify_tetragon import SELECTOR, restore_runtimeguard, stop_runtimeguard, verify_tetragon
 
@@ -74,7 +75,10 @@ def main():
                       help="boot the archived kernel on the workers with the control plane on the image kernel")
     parser.add_argument("--worker-kernel", help="expected kernel shared by the two workers in an image-kernel check")
     parser.add_argument("--tetragon-manifest", type=Path, help="qualify the rendered Tetragon comparator instead of RuntimeGuard")
+    parser.add_argument("--direct-operations", action="store_true", help="check the benign direct exec and TCP pilot")
     args = parser.parse_args()
+    if args.direct_operations and not args.archive_workers_only:
+        parser.error("--direct-operations requires --archive-workers-only")
     if args.tetragon_manifest and not args.archive_workers_only:
         parser.error("--tetragon-manifest requires --archive-workers-only")
     if args.worker_kernel and (not args.image_kernel or not re.fullmatch(r"\d+\.\d+\.\d+-\d+-azure", args.worker_kernel)):
@@ -144,7 +148,12 @@ def main():
                 raise RuntimeError("The control plane rebooted during worker kernel qualification")
         status["nodes_ready"] = True
         status["control_plane_kernel"] = versions[CONTROL]
-        if tetragon_manifest:
+        if tetragon_manifest and args.direct_operations:
+            result = verify_tetragon(bootstrap, tetragon_manifest, check=verify_tetragon_ops)
+            status["direct_operations"] = result
+            if not result["verified"]:
+                raise RuntimeError("The direct Tetragon operations differed from the pilot checks")
+        elif tetragon_manifest:
             results = verify_tetragon(bootstrap, tetragon_manifest)
             status["tetragon_direct_file_denial"] = results
             if not all(results.values()):
@@ -154,8 +163,15 @@ def main():
                               "daemonset/runtime-guard-agent --timeout=150s", timeout=170)
             bootstrap.check_links()
             status["hooks_verified"] = True
-            check_file_policy(bootstrap, args.previous_session / "bootstrap" / "scheduler-signing-key.json")
-            status["file_policy_verified"] = True
+            signer = args.previous_session / "bootstrap" / "scheduler-signing-key.json"
+            if args.direct_operations:
+                result = verify_runtimeguard_ops(bootstrap, signer)
+                status["direct_operations"] = result
+                if not result["verified"]:
+                    raise RuntimeError("The direct RuntimeGuard operations differed from the pilot checks")
+            else:
+                check_file_policy(bootstrap, signer)
+                status["file_policy_verified"] = True
     finally:
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
         signal.signal(signal.SIGINT, signal.SIG_IGN)
