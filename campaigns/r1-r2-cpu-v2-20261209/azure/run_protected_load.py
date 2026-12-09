@@ -71,6 +71,9 @@ files=sorted(root.glob('tetragon*.log'),key=lambda p:p.stat().st_mtime_ns)
 if not files:
     raise SystemExit('No Tetragon event export files')
 for path in files:
+    info=path.stat()
+    print(json.dumps({'export_file':path.name,'bytes_before_read':info.st_size,'mtime_ns':info.st_mtime_ns}),
+          file=sys.stderr)
     for line in path.open():
         try:
             event=json.loads(line)
@@ -84,7 +87,18 @@ for path in files:
 """
     result = bootstrap.ssh(WORKER, "sudo -n python3 - " + shlex.quote(namespace), body=script, timeout=70)
     (bootstrap.out / "comparison-tetragon-events.jsonl").write_bytes(result.stdout)
-    (bootstrap.out / "comparison-tetragon-events.stderr").write_bytes(result.stderr)
+    export_files, errors = [], []
+    for line in result.stderr.splitlines():
+        try:
+            row = json.loads(line)
+        except (ValueError, UnicodeError):
+            row = {}
+        if "export_file" in row:
+            export_files.append(row)
+        else:
+            errors.append(line)
+    write_json(bootstrap.out, "comparison-tetragon-export-files", export_files)
+    (bootstrap.out / "comparison-tetragon-events.stderr").write_bytes(b"".join(line + b"\n" for line in errors))
     result.check_returncode()
 
 
