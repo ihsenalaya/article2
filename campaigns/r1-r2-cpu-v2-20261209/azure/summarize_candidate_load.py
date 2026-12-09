@@ -42,7 +42,7 @@ def inputs(directory, condition):
     return profile, image["manifest"], image["config"]
 
 
-def batches(directory, condition, result):
+def completed_batch_durations(directory, condition, result):
     raw = directory / "qualification"
     if condition != "reference":
         raw /= condition
@@ -55,6 +55,11 @@ def batches(directory, condition, result):
                 or any(row["run_id"] != result["run_id"] or row["role"] != name or row["scheduled_ops"] != 3 for row in rows)):
             raise ValueError(f"{condition} {name}: the batch journal differs from its workload schedule")
         durations.extend(row["elapsed_ns"] / 1e6 for row in rows if row["succeeded_in_window"] == 3)
+    return scheduled, durations
+
+
+def batches(directory, condition, result):
+    scheduled, durations = completed_batch_durations(directory, condition, result)
     duration_percentiles = statistics.quantiles(durations, n=100, method="inclusive") if len(durations) > 1 else None
     return {
         "scheduled_batches": scheduled, "completed_in_window_batches": len(durations),
