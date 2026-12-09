@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Check Tetragon event identities and summarize RuntimeGuard proof coverage."""
+import argparse
+from collections import Counter
+import json
+from pathlib import Path
+
+
+def rows(filename):
+    with filename.open() as stream:
+        return [json.loads(line) for line in stream]
+
+
+def identities(directory):
+    value = json.loads((directory / "reference-workload-identities.json").read_text())
+    return {entry["uid"]: (container, entry) for container, entry in value.items()}
+
+
+def tetragon(directory):
+    observed = identities(directory)
+    counts, matched, missing_ids = Counter(), Counter(), Counter()
+    for row in rows(directory / "comparison-tetragon-events.jsonl"):
+        for event_type in ("process_lsm", "process_exec", "process_exit"):
+            if event_type not in row:
+                continue
+            body = row[event_type]
+            pod = body.get("process", {}).get("pod", {})
+            uid = pod.get("uid")
+            if uid not in observed:
+                continue
+            container, identity = observed[uid]
+            if pod.get("name") != identity["name"] or container != pod.get("container", {}).get("id", "").removeprefix("containerd://"):
+                missing_ids[event_type] += 1
+                continue
+            matched[identity["name"]] += 1
+            label = body.get("function_name", event_type)
+            action = body.get("action", "")
+            counts[(label, action)] += 1
+    return {"matched_records_per_pod": dict(matched), "identity_mismatches": dict(missing_ids),
+            "events": [{"hook_or_kind": hook, "action": action, "records": count}
+                       for (hook, action), count in sorted(counts.items())]}
+
+
+def runtimeguard(directory, appraisals):
+    observed = identities(directory)
+    receipt_archive = rows(directory / "transition-evidence-watch.jsonl")
+    policy_archive = rows(directory / "transition-policy-watch.jsonl")
+    result = {}
+    for uid, (_, identity) in observed.items():
+        name = identity["name"]
+        journal = appraisals / f"{name}.jsonl"
+        verdicts = rows(journal)
+        count = Counter()
+        sequences = set()
+        for row in verdicts:
+            if row.get("pod_uid") != uid or row.get("status") == "unsigned":
+                continue
+            if row.get("status") != "appraised":
+                count[row.get("status", "unclassified")] += 1
+                continue
+            evidence = receipt_archive[row["evidence_line"] - 1]["object"]
+            policy = policy_archive[row["matching_policy_line"] - 1]["object"]
+            status = evidence["status"]
+            applied = set(map(int, policy["status"].get("appliedCgroupIDs", [])))
+            if (identity["worker"] != evidence["spec"]["nodeName"]
+                    or status["podUID"] != uid or int(status["cgroupID"]) not in applied
+                    or identity["cgroup_id"] not in applied):
+                count["cgroup_binding_unconfirmed"] += 1
+            if row.get("sequence_or_chain_gap"):
+                count["sequence_or_chain_gap"] += 1
+            keyed = (row["monitor_epoch"], row["evidence_sequence"], row["payload_digest"])
+            sequences.add(keyed)
+            count["valid_at_receipt" if row["verdict"]["valid"] else "rejected_at_receipt"] += 1
+        result[name] = {"pod_uid": uid, "distinct_signed_sequences": len(sequences), "observations": dict(count)}
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--record", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--appraisals", type=Path)
+    args = parser.parse_args()
+    qualification = args.record / "qualification"
+    result = {"formal": False}
+    if (qualification / "tetragon/comparison-tetragon-events.jsonl").is_file() and (
+        qualification / "tetragon/reference-workload-identities.json"
+    ).is_file():
+        result["tetragon"] = tetragon(qualification / "tetragon")
+    if args.appraisals:
+        result["runtimeguard"] = runtimeguard(qualification / "runtimeguard", args.appraisals)
+    with args.out.open("x") as stream:
+        json.dump(result, stream, indent=2)
+        stream.write("\n")
+
+
+if __name__ == "__main__":
+    main()
