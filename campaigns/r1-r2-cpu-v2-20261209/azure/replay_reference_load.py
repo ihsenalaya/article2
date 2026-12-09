@@ -37,12 +37,15 @@ def summarize_cgroups(path, identities, begin, end):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--record", type=Path, required=True)
+    parser.add_argument("--condition", choices=("reference", "tetragon", "runtimeguard"), default="reference")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--csv", type=Path, required=True)
     parser.add_argument("--classes-csv", type=Path, help="per-phase operation-class totals")
     args = parser.parse_args()
     raw = args.record / "qualification"
-    result = reconcile(raw)
+    if args.condition != "reference":
+        raw /= args.condition
+    result = reconcile(raw, args.condition)
     saved = json.loads((raw / "reference-summary.json").read_text())
     if not result["valid"] or result != saved:
         raise ValueError("The reference summary differs from its retained observations")
@@ -78,7 +81,7 @@ def main():
             for (phase_name, operation), counts in sorted(totals.items()):
                 writer.writerow([phase_name, operation, counts["attempted"], counts["succeeded"], counts["errors"]])
     result["azure_deallocation_verified"] = True
-    cgroups = args.record / "workload-cgroups.jsonl"
+    cgroups = (args.record if args.condition == "reference" else raw) / "workload-cgroups.jsonl"
     if cgroups.is_file() and cgroups.stat().st_size:
         result["sampled_cgroup_resources"] = summarize_cgroups(cgroups, result["pods"], begin, end)
     with args.out.open("x") as stream:
