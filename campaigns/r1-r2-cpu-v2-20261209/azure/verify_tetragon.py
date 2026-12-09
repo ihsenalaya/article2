@@ -113,8 +113,21 @@ def verify_tetragon(bootstrap, manifest):
     namespace = "runtimeguard-tetragon-file-" + uuid.uuid4().hex[:8]
     try:
         bootstrap.kubectl("tetragon-chart-apply", "apply --server-side -f -", body=manifest, timeout=100)
-        bootstrap.kubectl("tetragon-crd-ready", "wait --for=condition=Established "
-                         "crd/tracingpoliciesnamespaced.cilium.io --timeout=90s", timeout=100)
+        bootstrap.kubectl("tetragon-operator-ready", f"-n kube-system rollout status deployment/{RELEASE}-operator "
+                          "--timeout=155s", timeout=170)
+        crd = "crd/tracingpoliciesnamespaced.cilium.io"
+        deadline = time.monotonic() + 55
+        for attempt in range(1, 21):
+            output = bootstrap.kubectl(f"tetragon-crd-present-{attempt:02}",
+                                      f"--request-timeout=8s get {crd} --ignore-not-found -o name", timeout=15)
+            if output.strip():
+                break
+            if time.monotonic() >= deadline:
+                raise RuntimeError("The Tetragon operator did not create its namespaced policy CRD")
+            time.sleep(3)
+        else:
+            raise RuntimeError("The Tetragon operator did not create its namespaced policy CRD")
+        bootstrap.kubectl("tetragon-crd-ready", f"wait --for=condition=Established {crd} --timeout=45s", timeout=55)
         for name in (RELEASE, RELEASE + "-rthooks"):
             bootstrap.kubectl(f"{name}-ready", f"-n kube-system rollout status daemonset/{name} --timeout=155s", timeout=170)
         pods = json.loads(bootstrap.kubectl("tetragon-pods", f"-n kube-system get pods -l {SELECTOR} -o json"))
