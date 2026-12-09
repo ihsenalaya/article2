@@ -98,6 +98,26 @@ python3 "$camp/azure/verify_archived_kernel.py" --previous-session "$private_dir
 
 Rebuilding a local image may produce a different manifest. Record the new digest and repeat the local validation before Azure. The recorded base image digests and kind proof are in the [corrected-agent validation report](../local/corrected-agent-kind-20261209T1914Z/README.md).
 
+The reference workload uses a verified `perf-workload` bundle and the same archived-worker startup. The run isolates the reference condition, places ten Pods on worker A and runs a private TCP receiver on the pilot VM. At 9 offered operations/s per Pod, it records a 60 s stabilization and a 180 s measured window. It restores the prior RuntimeGuard setup and deallocates all four VMs.
+
+```sh
+bundle=$(mktemp -d)
+source_commit=$(git rev-parse HEAD)
+tag="runtimeguard-r1r2-perf:pilot-$(git rev-parse --short "$source_commit")"
+docker buildx build --platform linux/amd64 --provenance=false --sbom=false --load \
+  --metadata-file "$bundle/build.json" --tag "$tag" -f operator/Dockerfile.perf-workload operator
+docker image save --platform linux/amd64 "$tag" -o "$bundle/workload-image.tar"
+archive_digest="sha256:$(sha256sum "$bundle/workload-image.tar" | cut -d' ' -f1)"
+jq --arg image "docker.io/library/$tag" --arg archive "$archive_digest" --arg source "$source_commit" \
+  '{image:$image, manifest:."containerimage.digest", config:."containerimage.config.digest",
+    archive:$archive, source_commit:$source}' "$bundle/build.json" > "$bundle/workload-image-input.json"
+python3 "$camp/azure/verify_archived_kernel.py" --previous-session "$private_dir/session" \
+  --ssh-key "$private_dir/id_ed25519" --private-out "$bundle/runtimeguard" \
+  --archive-workers-only --reference-workload-bundle "$bundle"
+```
+
+Archive the run in a directory with `qualification/`, the signed-off image metadata, the Azure power states and the captured listener and workload journals. Run `replay_reference_load.py` against that directory to obtain the 10 s throughput series and verify per-operation accounting.
+
 For the recorded `6.8.0-1077-azure` worker check, both workers had the Canonical `linux-image-6.8.0-1077-azure` and matching `linux-tools-6.8.0-1077-azure` packages at `6.8.0-1077.86~22.04.1`. On a fresh cluster, install those exact packages on the two dedicated workers and reboot them before running that check. The verifier checks the kernel the workers actually booted and records the control-plane kernel separately. The current bootstrap's ABI-specific tools installation preserves the booted image kernel unless a replacement is explicitly selected.
 
 The [explicit deployment](qualification-20261209/deployment-submission-20261209T1445Z/) booted `6.8.0-1074-azure` and used `--image-kernel --worker-kernel 6.8.0-1074-azure` for the file-policy retry. Reuse the restricted initial session directory so the retry checks its original scheduler signer against the deployed trust anchor. The fixture deletion wait allows for Kubernetes' default Pod termination grace period.
