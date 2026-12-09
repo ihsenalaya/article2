@@ -13,17 +13,15 @@ TARGET = "/validation/pilot.txt"
 FIXTURE = b"RuntimeGuard Azure policy fixture\n"
 
 
-def keypair():
-    raw = subprocess.check_output([TOOLS / "r1r2-gen-keypair"], text=True, timeout=10)
-    return dict(line.split("=", 1) for line in raw.splitlines() if "=" in line)
-
-
-def check_file_policy(bootstrap):
+def check_file_policy(bootstrap, signer_path):
     namespace = "runtimeguard-pilot-file-" + uuid.uuid4().hex[:8]
-    scheduler = keypair()
-    public = json.dumps({"data": {"publicKeyHex": scheduler["PUBLIC_KEY_HEX"]}}).encode()
-    bootstrap.kubectl("file-pilot-scheduler-trust", "-n aiops-system patch configmap attestation-scheduler-public-key "
-                      "--type merge --patch-file=/dev/stdin", body=public)
+    if signer_path.stat().st_mode & 0o077:
+        raise RuntimeError("Scheduler signing key is not private")
+    scheduler = json.loads(signer_path.read_text())
+    configured = bootstrap.kubectl("file-pilot-scheduler-trust", "-n aiops-system get configmap "
+                                  "attestation-scheduler-public-key -o jsonpath='{.data.publicKeyHex}'").strip()
+    if configured != scheduler["PUBLIC_KEY_HEX"]:
+        raise RuntimeError("The original signer does not match the deployed trust anchor")
     bootstrap.kubectl("file-pilot-namespace", f"create namespace {namespace}")
     for index, host in enumerate(WORKERS, start=1):
         name = f"file-fixture-{index}"

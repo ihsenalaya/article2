@@ -119,7 +119,7 @@ def main():
                           "daemonset/runtime-guard-agent --timeout=150s", timeout=170)
         bootstrap.check_links()
         status["hooks_verified"] = True
-        check_file_policy(bootstrap)
+        check_file_policy(bootstrap, args.previous_session / "bootstrap" / "scheduler-signing-key.json")
         status["file_policy_verified"] = True
     finally:
         signal.signal(signal.SIGTERM, signal.SIG_IGN)

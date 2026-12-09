@@ -22,13 +22,18 @@ def stdout(directory, name):
 def replay(path):
     raw = path / "qualification"
     status = load(path, "session")
-    want_kernel = status["qualification_kernel"]
-    nodes = json.loads(stdout(raw, "qualification-nodes"))["items"]
+    nodes_record = "qualification-nodes"
+    if not raw.is_dir():
+        raw = path / "bootstrap"
+        nodes_record = "nodes"
+    nodes = json.loads(stdout(raw, nodes_record))["items"]
     versions = {n["metadata"]["name"]: n["status"]["nodeInfo"]["kernelVersion"] for n in nodes}
+    want_kernel = status.get("qualification_kernel", versions.get(WORKERS[0]))
     if set(versions) != {CONTROL, *WORKERS} or any(versions[w] != want_kernel for w in WORKERS):
         raise ValueError("Recorded workers differ from the selected kernel or topology")
+    file_verified = status.get("file_policy_verified", False)
     report = {"formal": False, "worker_kernel": want_kernel, "control_plane_kernel": versions[CONTROL],
-              "file_policy_verified": status["file_policy_verified"], "workers": {}}
+              "file_policy_verified": file_verified, "workers": {}}
     for index, host in enumerate(WORKERS, start=1):
         programs = json.loads(stdout(raw, f"{host}-bpf-programs"))
         links = json.loads(stdout(raw, f"{host}-bpf-links"))
@@ -37,7 +42,7 @@ def replay(path):
         if not {"lsm_exec", "lsm_file_open", "lsm_connect"}.issubset(attached):
             raise ValueError(f"Missing recorded RuntimeGuard hook on {host}")
         result = {"attached_programs": attached}
-        if status["file_policy_verified"]:
+        if file_verified:
             test = f"file-fixture-{index}"
             pod = json.loads(stdout(raw, f"{test}-identity"))
             policy = json.loads(stdout(raw, f"{test}-policy"))

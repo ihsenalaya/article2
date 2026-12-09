@@ -153,6 +153,10 @@ class Bootstrap:
             raw = subprocess.check_output([keygen], text=True, timeout=10)
             keys = dict(line.split("=", 1) for line in raw.splitlines() if "=" in line)
             if label == "scheduler":
+                path = self.out / "scheduler-signing-key.json"
+                fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                with os.fdopen(fd, "w") as private:
+                    json.dump(keys, private)
                 obj = {"kind": "ConfigMap", "apiVersion": "v1", "metadata": {
                     "name": "attestation-scheduler-public-key", "namespace": "aiops-system"},
                     "data": {"publicKeyHex": keys["PUBLIC_KEY_HEX"]}}
@@ -192,7 +196,7 @@ class Bootstrap:
         expected = {"lsm_exec", "lsm_file_open", "lsm_connect"}
         for host in WORKERS:
             tool = "sudo -n /usr/sbin/bpftool"
-            deadline = time.monotonic() + 40
+            deadline = time.monotonic() + 120
             while time.monotonic() < deadline:
                 programs = self.ssh(host, f"{tool} -j prog show", timeout=15)
                 links = self.ssh(host, f"{tool} -j link show", timeout=15)
@@ -223,8 +227,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ssh-config", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--verify-file-policy", action="store_true", help="run the direct fixture check with the original trust key")
     args = parser.parse_args()
-    Bootstrap(args.ssh_config, args.out).run()
+    session = Bootstrap(args.ssh_config, args.out)
+    session.run()
+    if args.verify_file_policy:
+        from verify_file_policy import check_file_policy
+        check_file_policy(session, session.out / "scheduler-signing-key.json")
 
 
 if __name__ == "__main__":

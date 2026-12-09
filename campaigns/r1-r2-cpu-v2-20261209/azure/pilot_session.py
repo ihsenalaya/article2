@@ -49,6 +49,7 @@ def main():
     parser.add_argument("--plan", required=True, type=Path)
     parser.add_argument("--ssh-key", required=True, type=Path)
     parser.add_argument("--private-out", required=True, type=Path)
+    parser.add_argument("--verify-file-policy", action="store_true", help="run the direct signed fixture check after bootstrap")
     args = parser.parse_args()
     plan = args.plan.resolve(strict=True)
     key = args.ssh_key.resolve(strict=True)
@@ -89,11 +90,14 @@ def main():
                      "--name", "runtimeguard-pilot-public", "--query", "ipAddress")
         config = ssh_config(out, key, ipaddress.IPv4Address(address))
         print("Checking and bootstrapping the four campaign hosts", flush=True)
-        exit_code = run_logged([sys.executable, HERE / "bootstrap_pilot.py", "--ssh-config", config,
-                                "--out", out / "bootstrap"], out / "bootstrap.log")
+        bootstrap = [sys.executable, HERE / "bootstrap_pilot.py", "--ssh-config", config, "--out", out / "bootstrap"]
+        if args.verify_file_policy:
+            bootstrap.append("--verify-file-policy")
+        exit_code = run_logged(bootstrap, out / "bootstrap.log")
         if exit_code:
             raise RuntimeError(f"Pilot bootstrap returned {exit_code}; inspect the restricted session log")
         status["bootstrap"] = "passed"
+        status["file_policy_verified"] = args.verify_file_policy
     finally:
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
         signal.signal(signal.SIGINT, signal.SIG_IGN)
