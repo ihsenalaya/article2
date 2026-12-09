@@ -1,0 +1,125 @@
+{
+  "calico": [
+    {
+      "pod": "calico-kube-controllers-65dcc554ff-94zrs",
+      "node": "runtimeguard-control-plane",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "calico-kube-controllers",
+          "image": "docker.io/calico/kube-controllers:v3.28.2",
+          "imageID": "docker.io/calico/kube-controllers@sha256:7de855fcbff8650712de6baad464a9a634e8901e521adff2f04301ad82d7c009",
+          "ready": true
+        }
+      ]
+    },
+    {
+      "pod": "calico-node-4tkws",
+      "node": "runtimeguard-worker-a",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "calico-node",
+          "image": "docker.io/calico/node:v3.28.2",
+          "imageID": "docker.io/calico/node@sha256:856ac0c261160e7bb967ab43b31598fa89633b33eb2ee292e17384272d929e22",
+          "ready": true
+        },
+        {
+          "name": "upgrade-ipam",
+          "image": "docker.io/calico/cni:v3.28.2",
+          "imageID": "docker.io/calico/cni@sha256:04bd5d80c32a8751f3f4694fef04a50f20c4fed5e4e8b7c7cce752c79702baf3",
+          "ready": true
+        },
+        {
+          "name": "install-cni",
+          "image": "docker.io/calico/cni:v3.28.2",
+          "imageID": "docker.io/calico/cni@sha256:04bd5d80c32a8751f3f4694fef04a50f20c4fed5e4e8b7c7cce752c79702baf3",
+          "ready": true
+        },
+        {
+          "name": "mount-bpffs",
+          "image": "docker.io/calico/node:v3.28.2",
+          "imageID": "docker.io/calico/node@sha256:856ac0c261160e7bb967ab43b31598fa89633b33eb2ee292e17384272d929e22",
+          "ready": true
+        }
+      ]
+    },
+    {
+      "pod": "calico-node-mxbbs",
+      "node": "runtimeguard-worker-b",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "calico-node",
+          "image": "docker.io/calico/node:v3.28.2",
+          "imageID": "docker.io/calico/node@sha256:856ac0c261160e7bb967ab43b31598fa89633b33eb2ee292e17384272d929e22",
+          "ready": true
+        },
+        {
+          "name": "upgrade-ipam",
+          "image": "docker.io/calico/cni:v3.28.2",
+          "imageID": "docker.io/calico/cni@sha256:04bd5d80c32a8751f3f4694fef04a50f20c4fed5e4e8b7c7cce752c79702baf3",
+          "ready": true
+        },
+        {
+          "name": "install-cni",
+          "image": "docker.io/calico/cni:v3.28.2",
+          "imageID": "docker.io/calico/cni@sha256:04bd5d80c32a8751f3f4694fef04a50f20c4fed5e4e8b7c7cce752c79702baf3",
+          "ready": true
+        },
+        {
+          "name": "mount-bpffs",
+          "image": "docker.io/calico/node:v3.28.2",
+          "imageID": "docker.io/calico/node@sha256:856ac0c261160e7bb967ab43b31598fa89633b33eb2ee292e17384272d929e22",
+          "ready": true
+        }
+      ]
+    },
+    {
+      "pod": "calico-node-sqflw",
+      "node": "runtimeguard-control-plane",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "calico-node",
+          "image": "docker.io/calico/node:v3.28.2",
+          "imageID": "docker.io/calico/node@sha256:856ac0c261160e7bb967ab43b31598fa89633b33eb2ee292e17384272d929e22",
+          "ready": true
+        },
+        {
+          "name": "upgrade-ipam",
+          "image": "docker.io/calico/cni:v3.28.2",
+          "imageID": "docker.io/calico/cni@sha256:04bd5d80c32a8751f3f4694fef04a50f20c4fed5e4e8b7c7cce752c79702baf3",
+          "ready": true
+        },
+        {
+          "name": "install-cni",
+          "image": "docker.io/calico/cni:v3.28.2",
+          "imageID": "docker.io/calico/cni@sha256:04bd5d80c32a8751f3f4694fef04a50f20c4fed5e4e8b7c7cce752c79702baf3",
+          "ready": true
+        },
+        {
+          "name": "mount-bpffs",
+          "image": "docker.io/calico/node:v3.28.2",
+          "imageID": "docker.io/calico/node@sha256:856ac0c261160e7bb967ab43b31598fa89633b33eb2ee292e17384272d929e22",
+          "ready": true
+        }
+      ]
+    }
+  ],
+  "runtimeguard_operator": [
+    {
+      "pod": "runtime-guard-operator-controller-manager-6fc5447b8d-b87zz",
+      "node": "runtimeguard-control-plane",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "manager",
+          "image": "docker.io/library/runtimeguard-r1r2-operator:local",
+          "imageID": "sha256:b9b7e6cd250adec4ac5b5981ac441fe3c0f7b784e745b4eee86c8a82272b1a82",
+          "ready": true
+        }
+      ]
+    }
+  ]
+}

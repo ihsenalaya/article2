@@ -1,0 +1,119 @@
+{
+  "formal": false,
+  "historical": {
+    "archive_commit": "bd26492b78b6b5d469f06a7aa07e2cf3152eeaa4",
+    "calico": [
+      "v3.28.2"
+    ],
+    "calico_record": "artifacts/baseline/deployment-state/kubectl-get-all-A-wide.txt",
+    "containerd": "2.2.1",
+    "environment_record": "artifacts/bpf_lsm_enforcement_overhead/environment.txt",
+    "experiment_environment_records": {
+      "artifacts/experiments/bpf-lsm/environment.json": {
+        "kernel_version": "6.8.0-1064-azure",
+        "kubernetes_version": "v1.30.14"
+      },
+      "artifacts/experiments/closure/environment.json": {
+        "kubernetes_version": "v1.30.14"
+      },
+      "artifacts/experiments/control-plane-tampering/environment.json": {
+        "kernel_version": "6.8.0-1064-azure",
+        "kubernetes_version": "v1.30.14"
+      },
+      "artifacts/experiments/observation-completeness/environment.json": {
+        "kernel_version": "6.8.0-1064-azure",
+        "kubernetes_version": "v1.30.14"
+      },
+      "artifacts/experiments/performance/environment.json": {
+        "kernel_version": "6.8.0-1064-azure",
+        "kubernetes_version": "v1.30.14"
+      },
+      "artifacts/experiments/pod-recreation/environment.json": {
+        "kernel_version": "6.8.0-1064-azure",
+        "kubernetes_version": "v1.30.14"
+      },
+      "artifacts/experiments/revocation/environment.json": {
+        "kernel_version": "6.8.0-1064-azure",
+        "kubernetes_version": "v1.30.14"
+      },
+      "artifacts/experiments/scale/environment.json": {
+        "kernel_version": "6.8.0-1064-azure",
+        "kubernetes_version": "v1.30.14"
+      }
+    },
+    "kernel": "6.8.0-1064-azure",
+    "kubernetes": "v1.30.14",
+    "os": "Ubuntu 22.04.5 LTS",
+    "runtimeguard_commit": "330134e357a73d4397b6e51a9879e08824c00fa3",
+    "runtimeguard_recorded_image_digests": {
+      "ebpf-agent": "sha256:e4d88b1990f52725983b4ec2391ef4eb9b24520d7916082bfef14a6063c217f2",
+      "operator": "sha256:96d7653ea05b88f6c6be0a11562427fa24a6335caa2570f5dd18ff7e650b6960"
+    },
+    "runtimeguard_working_tree_instrumented": true,
+    "worker_size": "Standard_D2s_v7"
+  },
+  "qualification": {
+    "calico": [
+      "v3.28.2"
+    ],
+    "calico_manifest_sha256": "be59408bf990e96276f631d2f9285c2a0f9802194c0ad1cecdb6d9c52623a1c8",
+    "nodes": {
+      "runtimeguard-control-plane": {
+        "architecture": "amd64",
+        "containerRuntimeVersion": "containerd://2.2.1",
+        "kernelVersion": "6.8.0-1074-azure",
+        "kubeletVersion": "v1.30.14",
+        "osImage": "Ubuntu 22.04.5 LTS"
+      },
+      "runtimeguard-worker-a": {
+        "architecture": "amd64",
+        "containerRuntimeVersion": "containerd://2.2.1",
+        "kernelVersion": "6.8.0-1074-azure",
+        "kubeletVersion": "v1.30.14",
+        "osImage": "Ubuntu 22.04.5 LTS"
+      },
+      "runtimeguard-worker-b": {
+        "architecture": "amd64",
+        "containerRuntimeVersion": "containerd://2.2.1",
+        "kernelVersion": "6.8.0-1074-azure",
+        "kubeletVersion": "v1.30.14",
+        "osImage": "Ubuntu 22.04.5 LTS"
+      }
+    },
+    "pilot_host_kernel": "6.8.0-1074-azure",
+    "retry_calico_tags_observed_in_pods": [
+      "v3.28.2"
+    ],
+    "retry_runtimeguard_operator_kubernetes_image_ids": {
+      "runtimeguard-control-plane": [
+        {
+          "image": "docker.io/library/runtimeguard-r1r2-operator:local",
+          "imageID": "sha256:b9b7e6cd250adec4ac5b5981ac441fe3c0f7b784e745b4eee86c8a82272b1a82",
+          "name": "manager",
+          "ready": true
+        }
+      ]
+    },
+    "runtimeguard_agent_kubernetes_image_ids": {
+      "runtimeguard-worker-a": [
+        {
+          "image": "docker.io/library/runtimeguard-r1r2-agent:local",
+          "imageID": "sha256:a3e164527b3077e9cbf771d00cce4d1e29dac99910ca112c7b7bab820614c248"
+        }
+      ],
+      "runtimeguard-worker-b": [
+        {
+          "image": "docker.io/library/runtimeguard-r1r2-agent:local",
+          "imageID": "sha256:a3e164527b3077e9cbf771d00cce4d1e29dac99910ca112c7b7bab820614c248"
+        }
+      ]
+    },
+    "runtimeguard_imported_oci_manifest_digests": {
+      "runtimeguard-control-plane": "sha256:69480dead0ce3be6659d887a830b66ad9a0d10a5b36882464c7c21b99aefe618",
+      "runtimeguard-worker-a": "sha256:0170be35a7dc6fe4bf9caebf0a7507deb0aa93aa1a3847b579a02a4fc364ded6",
+      "runtimeguard-worker-b": "sha256:0170be35a7dc6fe4bf9caebf0a7507deb0aa93aa1a3847b579a02a4fc364ded6"
+    },
+    "worker_size": "Standard_D8s_v7"
+  },
+  "same_kernel": false
+}

@@ -36,6 +36,8 @@ python3 "$camp/azure/pilot_session.py" --plan "$private_dir/pilot.tfplan" \
 
 The session invokes the scoped deallocation helper on completion, failure or a handled interruption. The journal includes the power state of each campaign VM found. The executable covers hardware and RuntimeGuard hook qualification. The functional, timing, load, loss and comparator checks prescribed for the common pilot have their own acceptance criteria and remain tracked in the protocol.
 
+When explicitly requested by the operator, `--submit-with-reported-quota-shortfall` submits the same validated plan even if the quota counters show fewer than 24 vCPUs available. Azure applies its own allocation checks. If Terraform reports a failed apply, the teardown accepts only resources from the exact declared campaign inventory and verifies deallocation before deletion.
+
 An existing deallocated group with a recorded ready cluster can qualify the archived kernel separately. The one-boot selection uses the signed Ubuntu package and leaves the image kernel as the default. The `--image-kernel` option instead checks the ordinary Marketplace-image boot. Each run uses its own private output directory and performs a new final deallocation. Build the existing direct file probe and signed-decision helper before the check.
 
 ```sh
@@ -47,6 +49,8 @@ python3 "$camp/azure/verify_archived_kernel.py" --previous-session "$private_dir
 ```
 
 For the recorded `6.8.0-1077-azure` worker check, both workers had the Canonical `linux-image-6.8.0-1077-azure` and matching `linux-tools-6.8.0-1077-azure` packages at `6.8.0-1077.86~22.04.1`. On a fresh cluster, install those exact packages on the two dedicated workers and reboot them before running that check. The verifier checks the kernel the workers actually booted and records the control-plane kernel separately. The current bootstrap's ABI-specific tools installation preserves the booted image kernel unless a replacement is explicitly selected.
+
+The [explicit deployment](qualification-20261209/deployment-submission-20261209T1445Z/) booted `6.8.0-1074-azure` and used `--image-kernel --worker-kernel 6.8.0-1074-azure` for the file-policy retry. Reuse the restricted initial session directory so the retry checks its original scheduler signer against the deployed trust anchor. The fixture deletion wait allows for Kubernetes' default Pod termination grace period.
 
 After saving and replaying the outputs, remove the deallocated group with the scoped teardown. The command checks the group tag, exact resource inventory and VM power states, then waits for Azure to confirm deletion.
 
