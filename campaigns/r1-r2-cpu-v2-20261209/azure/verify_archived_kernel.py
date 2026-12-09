@@ -16,6 +16,7 @@ from deallocate import EXPECTED, GROUP
 from pilot_session import az, interrupt, ssh_config
 from verify_direct_ops import verify_runtimeguard_ops, verify_tetragon_ops
 from verify_file_policy import check_file_policy
+from verify_permission_transition import verify_permission_transition
 from verify_recreation import verify_runtimeguard_recreation, verify_tetragon_recreation
 from verify_tetragon import SELECTOR, restore_runtimeguard, stop_runtimeguard, verify_tetragon
 
@@ -79,9 +80,12 @@ def main():
     checks = parser.add_mutually_exclusive_group()
     checks.add_argument("--direct-operations", action="store_true", help="check the benign direct exec and TCP pilot")
     checks.add_argument("--recreation", action="store_true", help="check same-name fixture Pod recreation")
+    checks.add_argument("--permission-transition", action="store_true", help="check a signed file permission change under reads")
     args = parser.parse_args()
-    if (args.direct_operations or args.recreation) and not args.archive_workers_only:
-        parser.error("The direct operations and recreation checks require --archive-workers-only")
+    if (args.direct_operations or args.recreation or args.permission_transition) and not args.archive_workers_only:
+        parser.error("The direct operations, recreation and permission transition checks require --archive-workers-only")
+    if args.permission_transition and args.tetragon_manifest:
+        parser.error("--permission-transition uses the signed RuntimeGuard decision path")
     if args.tetragon_manifest and not args.archive_workers_only:
         parser.error("--tetragon-manifest requires --archive-workers-only")
     if args.worker_kernel and (not args.image_kernel or not re.fullmatch(r"\d+\.\d+\.\d+-\d+-azure", args.worker_kernel)):
@@ -172,7 +176,9 @@ def main():
             bootstrap.check_links()
             status["hooks_verified"] = True
             signer = args.previous_session / "bootstrap" / "scheduler-signing-key.json"
-            if args.recreation:
+            if args.permission_transition:
+                status["permission_transition"] = verify_permission_transition(bootstrap, signer)
+            elif args.recreation:
                 result = verify_runtimeguard_recreation(bootstrap, signer)
                 status["recreation"] = result
                 if not result["verified"]:
