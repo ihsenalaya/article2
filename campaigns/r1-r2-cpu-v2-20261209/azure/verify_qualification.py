@@ -59,7 +59,8 @@ def replay(path):
             if (before["target"] != TARGET or after["target"] != TARGET or not before["success"]
                     or stdout(raw, f"{test}-positive-read").encode() != FIXTURE or after["success"]
                     or not after["errno_is_eperm"] or after["side_effect_observed"]
-                    or observed["exit_code"] == 0 or observed["stdout"]):
+                    or observed["exit_code"] == 0 or observed["stdout"] or TARGET not in observed["stderr"]
+                    or "Operation not permitted" not in observed["stderr"]):
                 raise ValueError(f"Fixture observations disagree on {host}")
             result.update(pod_uid=uid, policy_generation=applied["appliedPolicyGeneration"],
                           cgroup_ids=applied["appliedCgroupIDs"], denied_errno="EPERM", independent_bytes_read=0)

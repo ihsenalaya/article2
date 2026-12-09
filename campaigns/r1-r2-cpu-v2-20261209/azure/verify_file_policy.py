@@ -67,9 +67,11 @@ def check_file_policy(bootstrap, signer_path):
             raise RuntimeError(f"{host}: signed policy lacks the current enforced Pod and cgroup binding")
         after = json.loads(bootstrap.kubectl(f"{name}-after", direct_probe))
         cat = bootstrap.ssh(PILOT, f"{KUBECTL} {scope} exec {name} -- cat {TARGET}")
+        cat_error = cat.stderr.decode(errors="replace")
         (bootstrap.out / f"{name}-independent-read.json").write_text(json.dumps({
             "exit_code": cat.returncode, "stdout": cat.stdout.decode(errors="replace"),
-            "stderr": cat.stderr.decode(errors="replace")}, indent=2) + "\n")
-        if after["success"] or not after["errno_is_eperm"] or after["side_effect_observed"] or cat.returncode == 0 or cat.stdout:
+            "stderr": cat_error}, indent=2) + "\n")
+        if (after["success"] or not after["errno_is_eperm"] or after["side_effect_observed"] or cat.returncode == 0
+                or cat.stdout or TARGET not in cat_error or "Operation not permitted" not in cat_error):
             raise RuntimeError(f"{host}: expected direct denial and absence of fixture bytes were not observed")
         bootstrap.kubectl(f"{name}-delete", f"{scope} delete pod {name} --wait=true --timeout=20s")
