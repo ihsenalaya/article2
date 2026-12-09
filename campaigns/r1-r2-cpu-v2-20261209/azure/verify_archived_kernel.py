@@ -15,6 +15,7 @@ from bootstrap_pilot import Bootstrap, CONTROL, HERE, KUBECTL, PILOT, WORKERS
 from deallocate import EXPECTED, GROUP
 from pilot_session import az, interrupt, ssh_config
 from verify_file_policy import check_file_policy
+from verify_tetragon import SELECTOR, restore_runtimeguard, stop_runtimeguard, verify_tetragon
 
 ARCHIVED_KERNEL = "6.8.0-1064-azure"
 IMAGE_KERNEL = "6.8.0-1074-azure"
@@ -72,7 +73,10 @@ def main():
     mode.add_argument("--archive-workers-only", action="store_true",
                       help="boot the archived kernel on the workers with the control plane on the image kernel")
     parser.add_argument("--worker-kernel", help="expected kernel shared by the two workers in an image-kernel check")
+    parser.add_argument("--tetragon-manifest", type=Path, help="qualify the rendered Tetragon comparator instead of RuntimeGuard")
     args = parser.parse_args()
+    if args.tetragon_manifest and not args.archive_workers_only:
+        parser.error("--tetragon-manifest requires --archive-workers-only")
     if args.worker_kernel and (not args.image_kernel or not re.fullmatch(r"\d+\.\d+\.\d+-\d+-azure", args.worker_kernel)):
         parser.error("--worker-kernel requires --image-kernel and an exact Azure kernel release")
     previous = json.loads((args.previous_session / "session.json").read_text())
@@ -80,6 +84,7 @@ def main():
                     for name in ("nodes-ready.json", "runtimeguard-operator-ready.json", "runtimeguard-agent-ready.json")]
     if previous["deallocation_exit"] != 0 or any(check["exit_code"] != 0 for check in prior_checks):
         raise RuntimeError("Archive qualification requires a recorded ready cluster and a verified deallocation")
+    tetragon_manifest = args.tetragon_manifest.read_bytes() if args.tetragon_manifest else None
     key = args.ssh_key.resolve(strict=True)
     previous_known_hosts = (args.previous_session / "known_hosts").read_bytes()
     out = args.private_out.resolve()
@@ -104,6 +109,7 @@ def main():
               "file_policy_verified": False, "deallocation_exit": None}
     if args.archive_workers_only:
         status["archive_workers_only"] = True
+    runtimeguard_paused = False
     try:
         for vm in EXPECTED:
             az("vm", "start", "--subscription", subscription, "--resource-group", GROUP, "--name", vm, "--no-wait")
@@ -116,6 +122,9 @@ def main():
         if args.archive_workers_only:
             wait_for_nodes(bootstrap, IMAGE_KERNEL, IMAGE_KERNEL, label="qualification-before-archive-nodes")
             control_plane_boot = bootstrap.wait(CONTROL)
+            if tetragon_manifest:
+                runtimeguard_paused = True
+                stop_runtimeguard(bootstrap)
             for worker in WORKERS:
                 archived_boot(bootstrap, worker)
                 bootstrap.kubectl(f"{worker}-control-plane-ready", "--request-timeout=8s get --raw=/readyz", timeout=16)
@@ -135,17 +144,32 @@ def main():
                 raise RuntimeError("The control plane rebooted during worker kernel qualification")
         status["nodes_ready"] = True
         status["control_plane_kernel"] = versions[CONTROL]
-        bootstrap.kubectl("qualification-agent-ready", "-n runtime-guard-agent-system rollout status "
-                          "daemonset/runtime-guard-agent --timeout=150s", timeout=170)
-        bootstrap.check_links()
-        status["hooks_verified"] = True
-        check_file_policy(bootstrap, args.previous_session / "bootstrap" / "scheduler-signing-key.json")
-        status["file_policy_verified"] = True
+        if tetragon_manifest:
+            results = verify_tetragon(bootstrap, tetragon_manifest)
+            status["tetragon_direct_file_denial"] = results
+            if not all(results.values()):
+                raise RuntimeError("Tetragon did not reproduce both direct file denials")
+        else:
+            bootstrap.kubectl("qualification-agent-ready", "-n runtime-guard-agent-system rollout status "
+                              "daemonset/runtime-guard-agent --timeout=150s", timeout=170)
+            bootstrap.check_links()
+            status["hooks_verified"] = True
+            check_file_policy(bootstrap, args.previous_session / "bootstrap" / "scheduler-signing-key.json")
+            status["file_policy_verified"] = True
     finally:
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
         signal.signal(signal.SIGINT, signal.SIG_IGN)
-        status["deallocation_exit"] = subprocess.run([*deallocate, "--out", out / "deallocation.jsonl"]).returncode
-        (out / "session.json").write_text(json.dumps(status, indent=2) + "\n")
+        try:
+            if runtimeguard_paused:
+                pods = json.loads(bootstrap.kubectl("remaining-tetragon-pods",
+                                  f"-n kube-system get pods -l {SELECTOR} -o json"))
+                if pods["items"]:
+                    raise RuntimeError("Tetragon Pods still present before restoring RuntimeGuard")
+                restore_runtimeguard(bootstrap, args.previous_session / "bootstrap")
+                status["runtimeguard_restored"] = True
+        finally:
+            status["deallocation_exit"] = subprocess.run([*deallocate, "--out", out / "deallocation.jsonl"]).returncode
+            (out / "session.json").write_text(json.dumps(status, indent=2) + "\n")
     if status["deallocation_exit"] != 0:
         raise RuntimeError("Campaign VM deallocation is unconfirmed")
 
