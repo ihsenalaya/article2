@@ -4,11 +4,11 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import uuid
 
 from bootstrap_pilot import CAMPAIGN, PILOT, WORKERS, KUBECTL
 
 TOOLS = CAMPAIGN.parent.parent / "operator/bin"
-NS = "runtimeguard-pilot-file-check"
 TARGET = "/validation/pilot.txt"
 FIXTURE = b"RuntimeGuard Azure policy fixture\n"
 
@@ -19,26 +19,27 @@ def keypair():
 
 
 def check_file_policy(bootstrap):
+    namespace = "runtimeguard-pilot-file-" + uuid.uuid4().hex[:8]
     scheduler = keypair()
     public = json.dumps({"data": {"publicKeyHex": scheduler["PUBLIC_KEY_HEX"]}}).encode()
     bootstrap.kubectl("file-pilot-scheduler-trust", "-n aiops-system patch configmap attestation-scheduler-public-key "
                       "--type merge --patch-file=/dev/stdin", body=public)
-    bootstrap.kubectl("file-pilot-namespace", f"create namespace {NS}")
+    bootstrap.kubectl("file-pilot-namespace", f"create namespace {namespace}")
     for index, host in enumerate(WORKERS, start=1):
         name = f"file-fixture-{index}"
-        pod = {"apiVersion": "v1", "kind": "Pod", "metadata": {"name": name, "namespace": NS},
+        pod = {"apiVersion": "v1", "kind": "Pod", "metadata": {"name": name, "namespace": namespace},
                          "spec": {"nodeName": host, "restartPolicy": "Never", "automountServiceAccountToken": False,
                                   "containers": [{"name": "fixture", "image": "busybox:1.36",
-                                                  "command": ["sleep", "180"],
+                                                  "command": ["sh", "-c", f"printf '%s' \"$PILOT_FIXTURE\" > {TARGET} && exec sleep 180"],
+                                                  "env": [{"name": "PILOT_FIXTURE", "value": FIXTURE.decode()}],
                                                   "volumeMounts": [{"name": "fixture", "mountPath": "/validation"}]}],
                                   "volumes": [{"name": "fixture", "emptyDir": {}}]}}
         bootstrap.kubectl(f"create-{name}", "create -f -", body=json.dumps(pod).encode())
-        scope = f"-n {NS}"
+        scope = f"-n {namespace}"
         bootstrap.kubectl(f"{name}-ready", f"{scope} wait --for=condition=Ready pod/{name} --timeout=90s", timeout=100)
         data = json.loads(bootstrap.kubectl(f"{name}-identity", f"{scope} get pod {name} -o json"))
         uid = data["metadata"]["uid"]
         inside = f"{scope} exec -i {name} --"
-        bootstrap.kubectl(f"{name}-fixture", f"{inside} sh -c 'cat > {TARGET}'", body=FIXTURE)
         probe = (TOOLS / "r1r2-lsm-probe").read_bytes()
         bootstrap.kubectl(f"{name}-probe", f"{inside} sh -c 'cat > /tmp/lsm-probe && chmod 0755 /tmp/lsm-probe'", body=probe)
         direct_probe = f"{scope} exec {name} -- /tmp/lsm-probe --op=file --target={TARGET}"
@@ -46,7 +47,7 @@ def check_file_policy(bootstrap):
         bytes_read = bootstrap.kubectl(f"{name}-positive-read", f"{scope} exec {name} -- cat {TARGET}")
         if not before["success"] or bytes_read.encode() != FIXTURE:
             raise RuntimeError(f"{host}: the independent fixture read control failed")
-        decision = subprocess.check_output([TOOLS / "r1r2-mint-test-decision", f"--name={name}", f"--namespace={NS}",
+        decision = subprocess.check_output([TOOLS / "r1r2-mint-test-decision", f"--name={name}", f"--namespace={namespace}",
             f"--target-name={name}", f"--pod-uid={uid}", f"--node-identity={host}", "--exec-enforcement-mode=enforce",
             "--exec-default-action=allow", "--file-default-action=allow", f"--file-denied-paths={TARGET}",
             "--network-default-action=allow"], env=dict(os.environ, TRUST_ANCHOR_PRIVATE_KEY_HEX=scheduler["PRIVATE_KEY_HEX"]),
