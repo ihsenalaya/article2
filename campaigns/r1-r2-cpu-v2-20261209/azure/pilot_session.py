@@ -66,10 +66,10 @@ def main():
         raise RuntimeError("The campaign group already exists; preserve its state before recovery")
     quota = az("vm", "list-usage", "--subscription", subscription, "--location", "eastus2", "--query",
                "[?name.value=='StandardDsv7Family'||name.value=='cores'].{family:name.value,used:currentValue,limit:limit}")
+    (out / "quota.json").write_text(json.dumps(quota, indent=2) + "\n")
     available = {row["family"]: int(row["limit"]) - int(row["used"]) for row in quota}
     if any(available.get(family, -1) < 24 for family in ("cores", "StandardDsv7Family")):
         raise RuntimeError("The campaign requires 24 available regional and Dsv7-family vCPUs")
-    (out / "quota.json").write_text(json.dumps(quota, indent=2) + "\n")
     raw = subprocess.check_output([*TERRAFORM, "show", "-json", plan], timeout=30)
     variables = json.loads(raw)["variables"]
     actual_key = subprocess.check_output(["ssh-keygen", "-y", "-f", key], text=True, timeout=10).split()[:2]
