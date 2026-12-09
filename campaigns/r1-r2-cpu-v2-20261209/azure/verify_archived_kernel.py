@@ -15,6 +15,7 @@ import time
 from bootstrap_pilot import Bootstrap, CONTROL, HERE, KUBECTL, PILOT, WORKERS
 from deallocate import EXPECTED, GROUP
 from pilot_session import az, interrupt, ssh_config
+from run_reference_load import read_workload_bundle, run_reference_load
 from transition_agent_image import read_image_bundle, replacement_agent
 from verify_direct_ops import verify_runtimeguard_ops, verify_tetragon_ops
 from verify_file_policy import TOOLS, check_file_policy
@@ -83,11 +84,16 @@ def main():
     checks.add_argument("--direct-operations", action="store_true", help="check the benign direct exec and TCP pilot")
     checks.add_argument("--recreation", action="store_true", help="check same-name fixture Pod recreation")
     checks.add_argument("--permission-transition", action="store_true", help="check a signed file permission change under reads")
+    checks.add_argument("--reference-workload-bundle", type=Path,
+                        help="run the ten-Pod, positive reference load pilot with this verified OCI bundle")
     parser.add_argument("--transition-watch-proofs", action="store_true",
                         help="collect each signed permission generation before continuing")
     parser.add_argument("--transition-agent-bundle", type=Path,
                         help="replace the RuntimeGuard agent temporarily with this verified OCI bundle")
     args = parser.parse_args()
+    if args.reference_workload_bundle and (not args.archive_workers_only or args.tetragon_manifest):
+        parser.error("--reference-workload-bundle requires isolated archived workers")
+    workload_image = read_workload_bundle(args.reference_workload_bundle) if args.reference_workload_bundle else None
     if args.transition_agent_bundle and not args.transition_watch_proofs:
         parser.error("--transition-agent-bundle requires --transition-watch-proofs")
     agent_image = read_image_bundle(args.transition_agent_bundle) if args.transition_agent_bundle else None
@@ -146,7 +152,7 @@ def main():
         if args.archive_workers_only:
             wait_for_nodes(bootstrap, IMAGE_KERNEL, IMAGE_KERNEL, label="qualification-before-archive-nodes")
             control_plane_boot = bootstrap.wait(CONTROL)
-            if tetragon_manifest:
+            if tetragon_manifest or workload_image:
                 runtimeguard_paused = True
                 stop_runtimeguard(bootstrap)
             for worker in WORKERS:
@@ -168,7 +174,9 @@ def main():
                 raise RuntimeError("The control plane rebooted during worker kernel qualification")
         status["nodes_ready"] = True
         status["control_plane_kernel"] = versions[CONTROL]
-        if tetragon_manifest and args.recreation:
+        if workload_image:
+            status["reference_load"] = run_reference_load(bootstrap, args.reference_workload_bundle, workload_image)
+        elif tetragon_manifest and args.recreation:
             result = verify_tetragon(bootstrap, tetragon_manifest, check=verify_tetragon_recreation)
             status["recreation"] = result
             if not result["verified"]:
