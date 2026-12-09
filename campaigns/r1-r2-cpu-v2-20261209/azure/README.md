@@ -73,6 +73,31 @@ python3 "$camp/azure/verify_archived_kernel.py" --previous-session "$private_dir
   --archive-workers-only --permission-transition
 ```
 
+For the per-generation proof check, build the collector and add `--transition-watch-proofs`. To test a corrected agent image, build the pinned source in a separate directory and prepare its archive alongside the manifest and config digests. The driver validates the archive checksum before starting Azure. It verifies the imported manifest and running image on both workers, restores the prior deployment after the pilot, and verifies deallocation.
+
+```sh
+source_commit=b123e68480289f555620349baa0ef6b84db7bafe
+bundle=$(mktemp -d)
+mkdir "$bundle/source"
+git archive "$source_commit" .dockerignore ebpf-agent operator | tar -xf - -C "$bundle/source"
+tag="runtimeguard-r1r2-agent:pilot-$(git rev-parse --short "$source_commit")"
+docker buildx build --platform linux/amd64 --provenance=false --sbom=false --load \
+  --tag "$tag" --metadata-file "$bundle/build.json" \
+  --file "$bundle/source/ebpf-agent/Dockerfile" "$bundle/source"
+docker image save --platform linux/amd64 "$tag" -o "$bundle/agent-image.tar"
+archive_digest="sha256:$(sha256sum "$bundle/agent-image.tar" | cut -d' ' -f1)"
+jq --arg image "docker.io/library/$tag" --arg archive "$archive_digest" --arg source "$source_commit" \
+  '{image:$image, manifest:."containerimage.digest", config:."containerimage.config.digest",
+    archive:$archive, source_commit:$source}' "$bundle/build.json" > "$bundle/agent-image-input.json"
+
+go -C operator build -o bin/r1r2-collect-evidence ./cmd/collect-evidence
+python3 "$camp/azure/verify_archived_kernel.py" --previous-session "$private_dir/session" \
+  --ssh-key "$private_dir/id_ed25519" --private-out "$private_dir/corrected-permission-transition" \
+  --archive-workers-only --permission-transition --transition-watch-proofs --transition-agent-bundle "$bundle"
+```
+
+Rebuilding a local image may produce a different manifest. Record the new digest and repeat the local validation before Azure. The recorded base image digests and kind proof are in the [corrected-agent validation report](../local/corrected-agent-kind-20261209T1914Z/README.md).
+
 For the recorded `6.8.0-1077-azure` worker check, both workers had the Canonical `linux-image-6.8.0-1077-azure` and matching `linux-tools-6.8.0-1077-azure` packages at `6.8.0-1077.86~22.04.1`. On a fresh cluster, install those exact packages on the two dedicated workers and reboot them before running that check. The verifier checks the kernel the workers actually booted and records the control-plane kernel separately. The current bootstrap's ABI-specific tools installation preserves the booted image kernel unless a replacement is explicitly selected.
 
 The [explicit deployment](qualification-20261209/deployment-submission-20261209T1445Z/) booted `6.8.0-1074-azure` and used `--image-kernel --worker-kernel 6.8.0-1074-azure` for the file-policy retry. Reuse the restricted initial session directory so the retry checks its original scheduler signer against the deployed trust anchor. The fixture deletion wait allows for Kubernetes' default Pod termination grace period.

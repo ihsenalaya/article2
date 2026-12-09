@@ -1,0 +1,107 @@
+{
+  "apiVersion": "aiops.imperium.io/v1alpha1",
+  "kind": "RuntimeSecurityPolicy",
+  "metadata": {
+    "creationTimestamp": "2026-12-09T19:13:57Z",
+    "generation": 2,
+    "name": "proof-fixture",
+    "namespace": "runtimeguard-proof-check",
+    "ownerReferences": [
+      {
+        "apiVersion": "aiops.imperium.io/v1alpha1",
+        "blockOwnerDeletion": true,
+        "controller": true,
+        "kind": "AIPlacementDecision",
+        "name": "proof-fixture",
+        "uid": "f91b059b-8de5-42fe-8522-c8f005869b5c"
+      }
+    ],
+    "resourceVersion": "812",
+    "uid": "7254f4f6-97e1-4640-b52f-3f7c886c3f06"
+  },
+  "spec": {
+    "agentIntegrity": {
+      "expectedImageDigest": "docker.io/library/runtimeguard-r1r2-agent@sha256:92e279c18aefa13d61a20a53853ed84d31f15e6c443e5e7ba4b71780813fc1dc"
+    },
+    "binding": {
+      "decisionEpoch": 1,
+      "decisionID": "runtimeguard-proof-check/proof-fixture",
+      "decisionNonce": "1796843637450234403",
+      "decisionVersion": 1,
+      "imageDigest": "test-image-digest",
+      "modelDigest": "test-model-digest",
+      "nodeIdentity": "runtimeguard-proof-recheck-worker",
+      "podSpecHash": "test-pod-spec-hash",
+      "podUID": "78d6bbc8-f083-466f-923b-4b0ee9c9519e",
+      "runtimeClass": "kata-qemu-snp"
+    },
+    "bpfLock": {},
+    "derivation": {
+      "decisionHash": "0924c3628de4535d12d752a0bacc7a3be4e30e9ef41cd2a2902314929a0f1035",
+      "derivationVersion": "runtime-guard-policy-derivation/v1",
+      "evidenceHash": "test-evidence-hash",
+      "policyHash": "8b71f0709a9c22df6adc0e135fc78d02b4afc24e8ac56194db2198c6ec2e6687",
+      "tokenHash": "59b292d71a9e80b7d5b03aef1652b3d7d51cb6a842e102ddeca74b463f1cbea5",
+      "upstreamPolicyHash": "test-policy-hash"
+    },
+    "deviceAccess": {
+      "defaultAction": "deny"
+    },
+    "enforcementMode": "audit",
+    "exec": {
+      "defaultAction": "allow"
+    },
+    "fileAccess": {
+      "defaultAction": "allow"
+    },
+    "networkEgress": {
+      "defaultAction": "allow"
+    },
+    "placementDecisionRef": {
+      "name": "proof-fixture",
+      "namespace": "runtimeguard-proof-check"
+    },
+    "targetRef": {
+      "name": "proof-fixture",
+      "namespace": "runtimeguard-proof-check"
+    }
+  },
+  "status": {
+    "appliedCgroupIDs": [
+      "73307",
+      "73375"
+    ],
+    "appliedNodeName": "runtimeguard-proof-recheck-worker",
+    "appliedPolicyGeneration": 2,
+    "conditions": [
+      {
+        "lastTransitionTime": "2026-12-09T19:13:57Z",
+        "message": "policy schema accepted; agent integrity/enforcement status pending node agent (Phase 4)",
+        "reason": "PolicyAccepted",
+        "status": "True",
+        "type": "Ready"
+      },
+      {
+        "lastTransitionTime": "2026-12-09T19:13:58Z",
+        "message": "placement token verified against trust anchor",
+        "reason": "Verified",
+        "status": "True",
+        "type": "Verified"
+      },
+      {
+        "lastTransitionTime": "2026-12-09T19:14:01Z",
+        "message": "policy generation 2 applied to 2 cgroup(s) on node runtimeguard-proof-recheck-worker",
+        "observedGeneration": 2,
+        "reason": "PolicyApplied",
+        "status": "True",
+        "type": "EnforcementReady"
+      }
+    ],
+    "decision": "active",
+    "enforcementReadyAt": "2026-12-09T19:14:01Z",
+    "enforcementReadyMonotonicNs": 31910383457874,
+    "evidenceMode": "simulated",
+    "observedGeneration": 2,
+    "verificationStatus": "Verified"
+  }
+}

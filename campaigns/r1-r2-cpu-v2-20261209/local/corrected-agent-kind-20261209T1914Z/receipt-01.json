@@ -1,0 +1,57 @@
+{
+  "apiVersion": "aiops.imperium.io/v1alpha1",
+  "kind": "RuntimePlacementEvidence",
+  "metadata": {
+    "creationTimestamp": "2026-12-09T19:14:11Z",
+    "generation": 1,
+    "name": "proof-fixture",
+    "namespace": "aiops-system",
+    "resourceVersion": "835",
+    "uid": "8d23a811-e5c0-4850-aadb-5ef1af55b119"
+  },
+  "spec": {
+    "nodeName": "runtimeguard-proof-recheck-worker",
+    "policyRef": {
+      "name": "proof-fixture",
+      "namespace": "runtimeguard-proof-check"
+    },
+    "targetRef": {
+      "name": "proof-fixture",
+      "namespace": "runtimeguard-proof-check"
+    }
+  },
+  "status": {
+    "agentIntegrity": {
+      "digestVerified": true,
+      "imageDigest": "docker.io/library/runtimeguard-r1r2-agent@sha256:92e279c18aefa13d61a20a53853ed84d31f15e6c443e5e7ba4b71780813fc1dc"
+    },
+    "authorizationState": "authorized",
+    "behavior": {
+      "deviceAccessDenied": 10,
+      "execAllowed": 10,
+      "fileOpenAllowed": 160
+    },
+    "cgroupID": "73307",
+    "conformance": "violation",
+    "decisionHash": "0924c3628de4535d12d752a0bacc7a3be4e30e9ef41cd2a2902314929a0f1035",
+    "decisionID": "runtimeguard-proof-check/proof-fixture",
+    "evidenceMode": "simulated",
+    "evidenceSequence": 1,
+    "hookSetDigest": "b3435473634b9c7a5885b94d45376e5e065fdb26cac3977f1def37d8ce09ea99",
+    "lastAuthorizationSync": "2026-12-09T19:14:06Z",
+    "lastHeartbeat": "2026-12-09T19:14:11Z",
+    "monitorEpoch": "47a3892f1b3e25d5e0922e3176456ce3",
+    "monitorID": "agent-runtimeguard-proof-recheck-worker",
+    "podUID": "78d6bbc8-f083-466f-923b-4b0ee9c9519e",
+    "policyGeneration": 2,
+    "policyHash": "8b71f0709a9c22df6adc0e135fc78d02b4afc24e8ac56194db2198c6ec2e6687",
+    "signature": {
+      "algorithm": "ed25519",
+      "expiresAt": "2026-12-09T19:24:11Z",
+      "issuedAt": "2026-12-09T19:14:11Z",
+      "keyIdentifier": "agent-runtimeguard-proof-recheck-worker",
+      "payloadDigest": "3f042999c3fb8211fa5fab634a9dc66d7f0e06bde53dc43a0d5a21c574686f5c",
+      "signature": "21a1b6cd7013fde652b6e4573f4b9ddcdb0095a38d3dd0cc029c7fbebd3e483d7a3aaa6b95c65be505135383cb9f31bd534824ecf74e284e4bc781e14b3e3e08"
+    }
+  }
+}
