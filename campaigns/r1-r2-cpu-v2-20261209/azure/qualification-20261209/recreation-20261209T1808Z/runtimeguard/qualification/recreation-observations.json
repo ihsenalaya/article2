@@ -1,0 +1,52 @@
+{
+  "original": {
+    "uid": "18d004cc-59d6-417e-a025-755ed5fc10f2",
+    "worker": "runtimeguard-worker-a",
+    "cgroup": "/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod18d004cc_59d6_417e_a025_755ed5fc10f2.slice/cri-containerd-573019980862c821a12fb0395433de0449ca600277b51d38d9867bc81d28b0b9.scope",
+    "cgroup_id": 7856,
+    "container_id": "573019980862c821a12fb0395433de0449ca600277b51d38d9867bc81d28b0b9",
+    "before": "read_34_bytes",
+    "after": "eperm_zero_bytes",
+    "policy": {
+      "name": "recreation-original",
+      "generation": 2,
+      "bound_pod_uid": "18d004cc-59d6-417e-a025-755ed5fc10f2"
+    },
+    "prior_bindings": []
+  },
+  "same-worker": {
+    "uid": "634010df-2471-4219-a7e1-91cf10542ebd",
+    "worker": "runtimeguard-worker-a",
+    "cgroup": "/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod634010df_2471_4219_a7e1_91cf10542ebd.slice/cri-containerd-ebb593cec8117f6c7dc14cb50b58694638012db5c44a423249386c2f1ece02f9.scope",
+    "cgroup_id": 8429,
+    "container_id": "ebb593cec8117f6c7dc14cb50b58694638012db5c44a423249386c2f1ece02f9",
+    "before": "read_34_bytes",
+    "after": "eperm_zero_bytes",
+    "policy": {
+      "name": "recreation-same-worker",
+      "generation": 2,
+      "bound_pod_uid": "634010df-2471-4219-a7e1-91cf10542ebd"
+    },
+    "prior_bindings": [
+      "18d004cc-59d6-417e-a025-755ed5fc10f2"
+    ]
+  },
+  "other-worker": {
+    "uid": "b468a948-1124-4422-963d-d1a1eb352664",
+    "worker": "runtimeguard-worker-b",
+    "cgroup": "/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-podb468a948_1124_4422_963d_d1a1eb352664.slice/cri-containerd-ab13fa511ab29f0f627ebb24319ee83fe06d3df16d2a9c3392feb24117dc291c.scope",
+    "cgroup_id": 7789,
+    "container_id": "ab13fa511ab29f0f627ebb24319ee83fe06d3df16d2a9c3392feb24117dc291c",
+    "before": "read_34_bytes",
+    "after": "eperm_zero_bytes",
+    "policy": {
+      "name": "recreation-other-worker",
+      "generation": 2,
+      "bound_pod_uid": "b468a948-1124-4422-963d-d1a1eb352664"
+    },
+    "prior_bindings": [
+      "18d004cc-59d6-417e-a025-755ed5fc10f2",
+      "634010df-2471-4219-a7e1-91cf10542ebd"
+    ]
+  }
+}

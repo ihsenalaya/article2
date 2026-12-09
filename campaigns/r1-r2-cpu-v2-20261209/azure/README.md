@@ -55,6 +55,8 @@ The worker-only option first verifies all three Kubernetes nodes on `6.8.0-1074-
 
 The [Tetragon comparator qualification](qualification-20261209/tetragon-file-20261209T1557Z/) uses the worker-only startup with the archived 1.7.1 chart rendering. Verify its SHA-256 against the [input record](qualification-20261209/tetragon-file-20261209T1557Z/version-1.7.1/digests.json). The comparator option stops RuntimeGuard before restarting the workers, verifies isolation, exercises the direct file control in a disposable namespace, removes Tetragon and reapplies the existing RuntimeGuard manifests before deallocating the VMs.
 
+Pass `--recreation` with `--archive-workers-only` for the [same-name Pod recreation qualification](qualification-20261209/recreation-20261209T1808Z/). Run the RuntimeGuard condition first and wait for its deallocation. Run the separate Tetragon condition with the verified `--tetragon-manifest` from the command below. Both sessions use their own restricted output directories.
+
 ```sh
 q="$camp/azure/qualification-20261209/tetragon-file-20261209T1557Z/version-1.7.1"
 gzip -dc "$q/tetragon-rendered.yaml.gz" > "$private_dir/tetragon-1.7.1.yaml"

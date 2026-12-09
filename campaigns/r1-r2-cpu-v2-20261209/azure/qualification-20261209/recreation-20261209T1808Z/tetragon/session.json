@@ -1,0 +1,63 @@
+{
+  "qualification_kernel": "6.8.0-1064-azure",
+  "booted_archive_kernel": true,
+  "nodes_ready": true,
+  "hooks_verified": false,
+  "file_policy_verified": false,
+  "deallocation_exit": 0,
+  "archive_workers_only": true,
+  "control_plane_boot_preserved": true,
+  "control_plane_kernel": "6.8.0-1074-azure",
+  "recreation": {
+    "formal": false,
+    "verified": true,
+    "phases": {
+      "original": {
+        "uid": "6b705e19-212c-42f1-b1c2-e44a11ad94f3",
+        "worker": "runtimeguard-worker-a",
+        "cgroup": "/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod6b705e19_212c_42f1_b1c2_e44a11ad94f3.slice/cri-containerd-405fe767b170b234a1176a68caacd6399548c1137de9fe7813411b11811beeb6.scope",
+        "cgroup_id": 8439,
+        "container_id": "405fe767b170b234a1176a68caacd6399548c1137de9fe7813411b11811beeb6",
+        "before": "read_34_bytes",
+        "after": "eperm_zero_bytes",
+        "policy": {
+          "name": "recreation-read-restriction",
+          "worker_policy_id": "2",
+          "namespace": "runtimeguard-tetragon-file-585e28a7"
+        },
+        "prior_bindings": []
+      },
+      "same-worker": {
+        "uid": "91504781-940b-4221-a65a-4f08a938dcc3",
+        "worker": "runtimeguard-worker-a",
+        "cgroup": "/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod91504781_940b_4221_a65a_4f08a938dcc3.slice/cri-containerd-ea50cb69c439ad2beabf743c6a8cb9504de4634cbff499994155a2c937291d5b.scope",
+        "cgroup_id": 9133,
+        "container_id": "ea50cb69c439ad2beabf743c6a8cb9504de4634cbff499994155a2c937291d5b",
+        "before": "eperm_zero_bytes",
+        "after": "eperm_zero_bytes",
+        "policy": {
+          "name": "recreation-read-restriction",
+          "worker_policy_id": "2",
+          "namespace": "runtimeguard-tetragon-file-585e28a7"
+        },
+        "prior_bindings": []
+      },
+      "other-worker": {
+        "uid": "9f249112-f5fa-4962-9219-da6fffb5265b",
+        "worker": "runtimeguard-worker-b",
+        "cgroup": "/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod9f249112_f5fa_4962_9219_da6fffb5265b.slice/cri-containerd-d1be901694c7bca2f293e17023bdf55a6a7c36060e8e6cc0f80d95d76a6b2fb3.scope",
+        "cgroup_id": 8209,
+        "container_id": "d1be901694c7bca2f293e17023bdf55a6a7c36060e8e6cc0f80d95d76a6b2fb3",
+        "before": "eperm_zero_bytes",
+        "after": "eperm_zero_bytes",
+        "policy": {
+          "name": "recreation-read-restriction",
+          "worker_policy_id": "2",
+          "namespace": "runtimeguard-tetragon-file-585e28a7"
+        },
+        "prior_bindings": []
+      }
+    }
+  },
+  "runtimeguard_restored": true
+}
