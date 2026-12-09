@@ -19,6 +19,13 @@ def stop_runtimeguard(bootstrap):
         bootstrap.kubectl(f"stop-runtimeguard-{label}",
                          f"-n {namespace} delete {resource} --cascade=foreground --timeout=90s", timeout=100)
         pods = json.loads(bootstrap.kubectl(f"remaining-runtimeguard-{label}", f"-n {namespace} get pods -o json"))
+        for pod in pods["items"]:
+            metadata = pod["metadata"]
+            if not metadata.get("deletionTimestamp"):
+                raise RuntimeError(f"Unexpected active RuntimeGuard {label} Pod")
+            bootstrap.kubectl(f"wait-runtimeguard-{label}-{metadata['name']}",
+                             f"-n {namespace} wait pod/{metadata['name']} --for=delete --timeout=105s", timeout=115)
+        pods = json.loads(bootstrap.kubectl(f"isolated-runtimeguard-{label}", f"-n {namespace} get pods -o json"))
         if pods["items"]:
             raise RuntimeError(f"RuntimeGuard {label} Pods still present")
 
