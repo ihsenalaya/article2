@@ -1,0 +1,102 @@
+{
+  "formal": false,
+  "versions": {
+    "runtimeguard-control-plane": "6.8.0-1074-azure",
+    "runtimeguard-worker-a": "6.8.0-1064-azure",
+    "runtimeguard-worker-b": "6.8.0-1064-azure"
+  },
+  "workers": {
+    "runtimeguard-worker-a": {
+      "pod_uid": "40389e40-32be-4a32-87d8-8710c31dbd2b",
+      "before": {
+        "allow": {
+          "exec_expected_effect": true,
+          "tcp_expected_return": true
+        },
+        "deny": {
+          "exec_expected_effect": true,
+          "tcp_expected_return": true
+        }
+      },
+      "after": {
+        "allow": {
+          "exec_expected_effect": true,
+          "tcp_expected_return": true
+        },
+        "deny": {
+          "exec_expected_effect": true,
+          "tcp_expected_return": true
+        }
+      }
+    },
+    "runtimeguard-worker-b": {
+      "pod_uid": "40bb94b0-4d4c-4739-abef-e52692368ed9",
+      "before": {
+        "allow": {
+          "exec_expected_effect": true,
+          "tcp_expected_return": true
+        },
+        "deny": {
+          "exec_expected_effect": true,
+          "tcp_expected_return": true
+        }
+      },
+      "after": {
+        "allow": {
+          "exec_expected_effect": true,
+          "tcp_expected_return": true
+        },
+        "deny": {
+          "exec_expected_effect": true,
+          "tcp_expected_return": true
+        }
+      }
+    }
+  },
+  "listeners": {
+    "allow": {
+      "verified": true,
+      "accepted": 4,
+      "markers": [
+        "runtimeguard-tetragon-file-0a020b22-direct-fixture-1-before-allow-1",
+        "runtimeguard-tetragon-file-0a020b22-direct-fixture-2-before-allow-1",
+        "runtimeguard-tetragon-file-0a020b22-direct-fixture-1-after-allow-1",
+        "runtimeguard-tetragon-file-0a020b22-direct-fixture-2-after-allow-1"
+      ],
+      "expected_markers": [
+        "runtimeguard-tetragon-file-0a020b22-direct-fixture-1-after-allow-1",
+        "runtimeguard-tetragon-file-0a020b22-direct-fixture-1-before-allow-1",
+        "runtimeguard-tetragon-file-0a020b22-direct-fixture-2-after-allow-1",
+        "runtimeguard-tetragon-file-0a020b22-direct-fixture-2-before-allow-1"
+      ]
+    },
+    "deny": {
+      "verified": true,
+      "accepted": 2,
+      "markers": [
+        "runtimeguard-tetragon-file-0a020b22-direct-fixture-1-before-deny-1",
+        "runtimeguard-tetragon-file-0a020b22-direct-fixture-2-before-deny-1"
+      ],
+      "expected_markers": [
+        "runtimeguard-tetragon-file-0a020b22-direct-fixture-1-before-deny-1",
+        "runtimeguard-tetragon-file-0a020b22-direct-fixture-2-before-deny-1"
+      ]
+    }
+  },
+  "tetragon_overrides": {
+    "runtimeguard-worker-a": 2,
+    "runtimeguard-worker-b": 2
+  },
+  "nri_registration_verified": true,
+  "bounded_tetragon_export_counts": {
+    "runtimeguard-worker-a": {
+      "bprm_check_security": 10,
+      "socket_connect": 1
+    },
+    "runtimeguard-worker-b": {
+      "bprm_check_security": 3,
+      "socket_connect": 11
+    }
+  },
+  "verified": true
+}

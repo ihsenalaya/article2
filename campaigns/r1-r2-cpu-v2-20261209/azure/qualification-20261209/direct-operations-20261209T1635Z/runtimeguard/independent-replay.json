@@ -1,0 +1,87 @@
+{
+  "formal": false,
+  "versions": {
+    "runtimeguard-control-plane": "6.8.0-1074-azure",
+    "runtimeguard-worker-a": "6.8.0-1064-azure",
+    "runtimeguard-worker-b": "6.8.0-1064-azure"
+  },
+  "workers": {
+    "runtimeguard-worker-a": {
+      "pod_uid": "c3d2ceda-ed18-4c7f-9ce6-9e9fc5035a49",
+      "before": {
+        "allow": {
+          "exec_expected_effect": true,
+          "tcp_expected_return": true
+        },
+        "deny": {
+          "exec_expected_effect": true,
+          "tcp_expected_return": true
+        }
+      },
+      "after": {
+        "allow": {
+          "exec_expected_effect": true,
+          "tcp_expected_return": true
+        },
+        "deny": {
+          "exec_expected_effect": true,
+          "tcp_expected_return": true
+        }
+      }
+    },
+    "runtimeguard-worker-b": {
+      "pod_uid": "00b86ac8-4778-4792-9cb3-12bd3fadc57e",
+      "before": {
+        "allow": {
+          "exec_expected_effect": true,
+          "tcp_expected_return": true
+        },
+        "deny": {
+          "exec_expected_effect": true,
+          "tcp_expected_return": true
+        }
+      },
+      "after": {
+        "allow": {
+          "exec_expected_effect": true,
+          "tcp_expected_return": true
+        },
+        "deny": {
+          "exec_expected_effect": true,
+          "tcp_expected_return": true
+        }
+      }
+    }
+  },
+  "listeners": {
+    "allow": {
+      "verified": true,
+      "accepted": 4,
+      "markers": [
+        "runtimeguard-direct-70c2161b-direct-fixture-1-before-allow-1",
+        "runtimeguard-direct-70c2161b-direct-fixture-2-before-allow-1",
+        "runtimeguard-direct-70c2161b-direct-fixture-1-after-allow-1",
+        "runtimeguard-direct-70c2161b-direct-fixture-2-after-allow-1"
+      ],
+      "expected_markers": [
+        "runtimeguard-direct-70c2161b-direct-fixture-1-after-allow-1",
+        "runtimeguard-direct-70c2161b-direct-fixture-1-before-allow-1",
+        "runtimeguard-direct-70c2161b-direct-fixture-2-after-allow-1",
+        "runtimeguard-direct-70c2161b-direct-fixture-2-before-allow-1"
+      ]
+    },
+    "deny": {
+      "verified": true,
+      "accepted": 2,
+      "markers": [
+        "runtimeguard-direct-70c2161b-direct-fixture-1-before-deny-1",
+        "runtimeguard-direct-70c2161b-direct-fixture-2-before-deny-1"
+      ],
+      "expected_markers": [
+        "runtimeguard-direct-70c2161b-direct-fixture-1-before-deny-1",
+        "runtimeguard-direct-70c2161b-direct-fixture-2-before-deny-1"
+      ]
+    }
+  },
+  "verified": true
+}

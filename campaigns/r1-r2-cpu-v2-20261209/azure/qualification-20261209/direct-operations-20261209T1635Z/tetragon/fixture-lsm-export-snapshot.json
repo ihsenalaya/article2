@@ -1,0 +1,2191 @@
+{
+  "runtimeguard-worker-a": {
+    "exit_code": 0,
+    "scope": "filtered export-stdout snapshot up to 1000 lines",
+    "events": [
+      {
+        "process_lsm": {
+          "process": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzNjI2OTQxMTozNjUx",
+            "pid": 3651,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-1-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve",
+            "start_time": "2026-12-09T16:48:17.615174809Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-1",
+              "uid": "40389e40-32be-4a32-87d8-8710c31dbd2b",
+              "container": {
+                "id": "containerd://a2d51f423b5c21063ccddab1b876ed12cd44306390d540dc7fb9cf01d58459a1",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:14Z",
+                "pid": 79,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-1",
+              "workload_kind": "Pod"
+            },
+            "docker": "a2d51f423b5c21063ccddab1b876ed1",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzMzIzNDYyNjozNjM4",
+            "refcnt": 1,
+            "tid": 3651,
+            "in_init_tree": false
+          },
+          "parent": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzMzIzNDYyNjozNjM4",
+            "pid": 3638,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-1-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve rootcwd clone",
+            "start_time": "2026-12-09T16:48:17.612139866Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-1",
+              "uid": "40389e40-32be-4a32-87d8-8710c31dbd2b",
+              "container": {
+                "id": "containerd://a2d51f423b5c21063ccddab1b876ed12cd44306390d540dc7fb9cf01d58459a1",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:14Z",
+                "pid": 66,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-1",
+              "workload_kind": "Pod"
+            },
+            "docker": "a2d51f423b5c21063ccddab1b876ed1",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjEwMzA3MDg2NTM2NDoyNzU0",
+            "tid": 3638,
+            "in_init_tree": false
+          },
+          "function_name": "bprm_check_security",
+          "policy_name": "direct-exec-and-tcp",
+          "args": [
+            {
+              "linux_binprm_arg": {
+                "path": "/tmp/pilot-exec-deny",
+                "permission": "-rwxr-xr-x"
+              }
+            }
+          ],
+          "action": "KPROBE_ACTION_OVERRIDE"
+        },
+        "node_name": "runtimeguard-worker-a",
+        "time": "2026-12-09T16:48:17.615258271Z",
+        "node_labels": {
+          "beta.kubernetes.io/arch": "amd64",
+          "beta.kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "kubernetes.io/hostname": "runtimeguard-worker-a",
+          "kubernetes.io/os": "linux",
+          "runtimeguard-pilot-worker": "true"
+        }
+      },
+      {
+        "process_lsm": {
+          "process": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzMzIzNDYyNjozNjM4",
+            "pid": 3638,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-1-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve rootcwd clone",
+            "start_time": "2026-12-09T16:48:17.612139866Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-1",
+              "uid": "40389e40-32be-4a32-87d8-8710c31dbd2b",
+              "container": {
+                "id": "containerd://a2d51f423b5c21063ccddab1b876ed12cd44306390d540dc7fb9cf01d58459a1",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:14Z",
+                "pid": 66,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-1",
+              "workload_kind": "Pod"
+            },
+            "docker": "a2d51f423b5c21063ccddab1b876ed1",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjEwMzA3MDg2NTM2NDoyNzU0",
+            "refcnt": 1,
+            "tid": 3638,
+            "in_init_tree": false
+          },
+          "parent": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjEwMzA3MDg2NTM2NDoyNzU0",
+            "pid": 2754,
+            "uid": 0,
+            "cwd": "/run/containerd/io.containerd.runtime.v2.task/k8s.io/cdec36bb05625ded090019f865945d8952b4be723a4b5d6b2adcfdb35292b669",
+            "binary": "/usr/local/bin/containerd-shim-runc-v2",
+            "arguments": "-namespace k8s.io -id cdec36bb05625ded090019f865945d8952b4be723a4b5d6b2adcfdb35292b669 -address /run/containerd/containerd.sock",
+            "flags": "execve clone",
+            "start_time": "2026-12-09T16:47:14.649770646Z",
+            "auid": 4294967295,
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjEwMzA2NzUzMDU5MjoyNzQ2",
+            "tid": 2754,
+            "in_init_tree": false
+          },
+          "function_name": "socket_connect",
+          "policy_name": "direct-exec-and-tcp",
+          "args": [
+            {
+              "sockaddr_arg": {
+                "family": "AF_INET",
+                "addr": "10.44.1.30",
+                "port": 32191
+              }
+            }
+          ],
+          "action": "KPROBE_ACTION_OVERRIDE"
+        },
+        "node_name": "runtimeguard-worker-a",
+        "time": "2026-12-09T16:48:17.620901439Z",
+        "node_labels": {
+          "beta.kubernetes.io/arch": "amd64",
+          "beta.kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "kubernetes.io/hostname": "runtimeguard-worker-a",
+          "kubernetes.io/os": "linux",
+          "runtimeguard-pilot-worker": "true"
+        }
+      },
+      {
+        "process_lsm": {
+          "process": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzNjI2OTQxMTozNjUx",
+            "pid": 3651,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-1-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve",
+            "start_time": "2026-12-09T16:48:17.615174809Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-1",
+              "uid": "40389e40-32be-4a32-87d8-8710c31dbd2b",
+              "container": {
+                "id": "containerd://a2d51f423b5c21063ccddab1b876ed12cd44306390d540dc7fb9cf01d58459a1",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:14Z",
+                "pid": 79,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-1",
+              "workload_kind": "Pod"
+            },
+            "docker": "a2d51f423b5c21063ccddab1b876ed1",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzMzIzNDYyNjozNjM4",
+            "tid": 3651,
+            "in_init_tree": false
+          },
+          "parent": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzMzIzNDYyNjozNjM4",
+            "pid": 3638,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-1-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve rootcwd clone",
+            "start_time": "2026-12-09T16:48:17.612139866Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-1",
+              "uid": "40389e40-32be-4a32-87d8-8710c31dbd2b",
+              "container": {
+                "id": "containerd://a2d51f423b5c21063ccddab1b876ed12cd44306390d540dc7fb9cf01d58459a1",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:14Z",
+                "pid": 66,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-1",
+              "workload_kind": "Pod"
+            },
+            "docker": "a2d51f423b5c21063ccddab1b876ed1",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjEwMzA3MDg2NTM2NDoyNzU0",
+            "tid": 3638,
+            "in_init_tree": false
+          },
+          "function_name": "bprm_check_security",
+          "policy_name": "direct-exec-and-tcp",
+          "args": [
+            {
+              "linux_binprm_arg": {
+                "path": "/tmp/pilot-exec-deny",
+                "permission": "-rwxr-xr-x"
+              }
+            }
+          ],
+          "action": "KPROBE_ACTION_OVERRIDE"
+        },
+        "node_name": "runtimeguard-worker-a",
+        "time": "2026-12-09T16:48:17.615258275Z",
+        "node_labels": {
+          "beta.kubernetes.io/arch": "amd64",
+          "beta.kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "kubernetes.io/hostname": "runtimeguard-worker-a",
+          "kubernetes.io/os": "linux",
+          "runtimeguard-pilot-worker": "true"
+        }
+      },
+      {
+        "process_lsm": {
+          "process": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzNjI2OTQxMTozNjUx",
+            "pid": 3651,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-1-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve",
+            "start_time": "2026-12-09T16:48:17.615174809Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-1",
+              "uid": "40389e40-32be-4a32-87d8-8710c31dbd2b",
+              "container": {
+                "id": "containerd://a2d51f423b5c21063ccddab1b876ed12cd44306390d540dc7fb9cf01d58459a1",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:14Z",
+                "pid": 79,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-1",
+              "workload_kind": "Pod"
+            },
+            "docker": "a2d51f423b5c21063ccddab1b876ed1",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzMzIzNDYyNjozNjM4",
+            "tid": 3651,
+            "in_init_tree": false
+          },
+          "parent": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzMzIzNDYyNjozNjM4",
+            "pid": 3638,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-1-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve rootcwd clone",
+            "start_time": "2026-12-09T16:48:17.612139866Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-1",
+              "uid": "40389e40-32be-4a32-87d8-8710c31dbd2b",
+              "container": {
+                "id": "containerd://a2d51f423b5c21063ccddab1b876ed12cd44306390d540dc7fb9cf01d58459a1",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:14Z",
+                "pid": 66,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-1",
+              "workload_kind": "Pod"
+            },
+            "docker": "a2d51f423b5c21063ccddab1b876ed1",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjEwMzA3MDg2NTM2NDoyNzU0",
+            "tid": 3638,
+            "in_init_tree": false
+          },
+          "function_name": "bprm_check_security",
+          "policy_name": "direct-exec-and-tcp",
+          "args": [
+            {
+              "linux_binprm_arg": {
+                "path": "/tmp/pilot-exec-deny",
+                "permission": "-rwxr-xr-x"
+              }
+            }
+          ],
+          "action": "KPROBE_ACTION_OVERRIDE"
+        },
+        "node_name": "runtimeguard-worker-a",
+        "time": "2026-12-09T16:48:17.615258361Z",
+        "node_labels": {
+          "beta.kubernetes.io/arch": "amd64",
+          "beta.kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "kubernetes.io/hostname": "runtimeguard-worker-a",
+          "kubernetes.io/os": "linux",
+          "runtimeguard-pilot-worker": "true"
+        }
+      },
+      {
+        "process_lsm": {
+          "process": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzNjI2OTQxMTozNjUx",
+            "pid": 3651,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-1-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve",
+            "start_time": "2026-12-09T16:48:17.615174809Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-1",
+              "uid": "40389e40-32be-4a32-87d8-8710c31dbd2b",
+              "container": {
+                "id": "containerd://a2d51f423b5c21063ccddab1b876ed12cd44306390d540dc7fb9cf01d58459a1",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:14Z",
+                "pid": 79,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-1",
+              "workload_kind": "Pod"
+            },
+            "docker": "a2d51f423b5c21063ccddab1b876ed1",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzMzIzNDYyNjozNjM4",
+            "tid": 3651,
+            "in_init_tree": false
+          },
+          "parent": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzMzIzNDYyNjozNjM4",
+            "pid": 3638,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-1-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve rootcwd clone",
+            "start_time": "2026-12-09T16:48:17.612139866Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-1",
+              "uid": "40389e40-32be-4a32-87d8-8710c31dbd2b",
+              "container": {
+                "id": "containerd://a2d51f423b5c21063ccddab1b876ed12cd44306390d540dc7fb9cf01d58459a1",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:14Z",
+                "pid": 66,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-1",
+              "workload_kind": "Pod"
+            },
+            "docker": "a2d51f423b5c21063ccddab1b876ed1",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjEwMzA3MDg2NTM2NDoyNzU0",
+            "tid": 3638,
+            "in_init_tree": false
+          },
+          "function_name": "bprm_check_security",
+          "policy_name": "direct-exec-and-tcp",
+          "args": [
+            {
+              "linux_binprm_arg": {
+                "path": "/tmp/pilot-exec-deny",
+                "permission": "-rwxr-xr-x"
+              }
+            }
+          ],
+          "action": "KPROBE_ACTION_OVERRIDE"
+        },
+        "node_name": "runtimeguard-worker-a",
+        "time": "2026-12-09T16:48:17.615258982Z",
+        "node_labels": {
+          "beta.kubernetes.io/arch": "amd64",
+          "beta.kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "kubernetes.io/hostname": "runtimeguard-worker-a",
+          "kubernetes.io/os": "linux",
+          "runtimeguard-pilot-worker": "true"
+        }
+      },
+      {
+        "process_lsm": {
+          "process": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzNjI2OTQxMTozNjUx",
+            "pid": 3651,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-1-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve",
+            "start_time": "2026-12-09T16:48:17.615174809Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-1",
+              "uid": "40389e40-32be-4a32-87d8-8710c31dbd2b",
+              "container": {
+                "id": "containerd://a2d51f423b5c21063ccddab1b876ed12cd44306390d540dc7fb9cf01d58459a1",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:14Z",
+                "pid": 79,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-1",
+              "workload_kind": "Pod"
+            },
+            "docker": "a2d51f423b5c21063ccddab1b876ed1",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzMzIzNDYyNjozNjM4",
+            "tid": 3651,
+            "in_init_tree": false
+          },
+          "parent": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzMzIzNDYyNjozNjM4",
+            "pid": 3638,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-1-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve rootcwd clone",
+            "start_time": "2026-12-09T16:48:17.612139866Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-1",
+              "uid": "40389e40-32be-4a32-87d8-8710c31dbd2b",
+              "container": {
+                "id": "containerd://a2d51f423b5c21063ccddab1b876ed12cd44306390d540dc7fb9cf01d58459a1",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:14Z",
+                "pid": 66,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-1",
+              "workload_kind": "Pod"
+            },
+            "docker": "a2d51f423b5c21063ccddab1b876ed1",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjEwMzA3MDg2NTM2NDoyNzU0",
+            "tid": 3638,
+            "in_init_tree": false
+          },
+          "function_name": "bprm_check_security",
+          "policy_name": "direct-exec-and-tcp",
+          "args": [
+            {
+              "linux_binprm_arg": {
+                "path": "/tmp/pilot-exec-deny",
+                "permission": "-rwxr-xr-x"
+              }
+            }
+          ],
+          "action": "KPROBE_ACTION_OVERRIDE"
+        },
+        "node_name": "runtimeguard-worker-a",
+        "time": "2026-12-09T16:48:17.615258321Z",
+        "node_labels": {
+          "beta.kubernetes.io/arch": "amd64",
+          "beta.kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "kubernetes.io/hostname": "runtimeguard-worker-a",
+          "kubernetes.io/os": "linux",
+          "runtimeguard-pilot-worker": "true"
+        }
+      },
+      {
+        "process_lsm": {
+          "process": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzNjI2OTQxMTozNjUx",
+            "pid": 3651,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-1-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve",
+            "start_time": "2026-12-09T16:48:17.615174809Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-1",
+              "uid": "40389e40-32be-4a32-87d8-8710c31dbd2b",
+              "container": {
+                "id": "containerd://a2d51f423b5c21063ccddab1b876ed12cd44306390d540dc7fb9cf01d58459a1",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:14Z",
+                "pid": 79,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-1",
+              "workload_kind": "Pod"
+            },
+            "docker": "a2d51f423b5c21063ccddab1b876ed1",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzMzIzNDYyNjozNjM4",
+            "tid": 3651,
+            "in_init_tree": false
+          },
+          "parent": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzMzIzNDYyNjozNjM4",
+            "pid": 3638,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-1-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve rootcwd clone",
+            "start_time": "2026-12-09T16:48:17.612139866Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-1",
+              "uid": "40389e40-32be-4a32-87d8-8710c31dbd2b",
+              "container": {
+                "id": "containerd://a2d51f423b5c21063ccddab1b876ed12cd44306390d540dc7fb9cf01d58459a1",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:14Z",
+                "pid": 66,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-1",
+              "workload_kind": "Pod"
+            },
+            "docker": "a2d51f423b5c21063ccddab1b876ed1",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjEwMzA3MDg2NTM2NDoyNzU0",
+            "tid": 3638,
+            "in_init_tree": false
+          },
+          "function_name": "bprm_check_security",
+          "policy_name": "direct-exec-and-tcp",
+          "args": [
+            {
+              "linux_binprm_arg": {
+                "path": "/tmp/pilot-exec-deny",
+                "permission": "-rwxr-xr-x"
+              }
+            }
+          ],
+          "action": "KPROBE_ACTION_OVERRIDE"
+        },
+        "node_name": "runtimeguard-worker-a",
+        "time": "2026-12-09T16:48:17.615258291Z",
+        "node_labels": {
+          "beta.kubernetes.io/arch": "amd64",
+          "beta.kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "kubernetes.io/hostname": "runtimeguard-worker-a",
+          "kubernetes.io/os": "linux",
+          "runtimeguard-pilot-worker": "true"
+        }
+      },
+      {
+        "process_lsm": {
+          "process": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzNjI2OTQxMTozNjUx",
+            "pid": 3651,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-1-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve",
+            "start_time": "2026-12-09T16:48:17.615174809Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-1",
+              "uid": "40389e40-32be-4a32-87d8-8710c31dbd2b",
+              "container": {
+                "id": "containerd://a2d51f423b5c21063ccddab1b876ed12cd44306390d540dc7fb9cf01d58459a1",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:14Z",
+                "pid": 79,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-1",
+              "workload_kind": "Pod"
+            },
+            "docker": "a2d51f423b5c21063ccddab1b876ed1",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzMzIzNDYyNjozNjM4",
+            "tid": 3651,
+            "in_init_tree": false
+          },
+          "parent": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzMzIzNDYyNjozNjM4",
+            "pid": 3638,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-1-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve rootcwd clone",
+            "start_time": "2026-12-09T16:48:17.612139866Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-1",
+              "uid": "40389e40-32be-4a32-87d8-8710c31dbd2b",
+              "container": {
+                "id": "containerd://a2d51f423b5c21063ccddab1b876ed12cd44306390d540dc7fb9cf01d58459a1",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:14Z",
+                "pid": 66,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-1",
+              "workload_kind": "Pod"
+            },
+            "docker": "a2d51f423b5c21063ccddab1b876ed1",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjEwMzA3MDg2NTM2NDoyNzU0",
+            "tid": 3638,
+            "in_init_tree": false
+          },
+          "function_name": "bprm_check_security",
+          "policy_name": "direct-exec-and-tcp",
+          "args": [
+            {
+              "linux_binprm_arg": {
+                "path": "/tmp/pilot-exec-deny",
+                "permission": "-rwxr-xr-x"
+              }
+            }
+          ],
+          "action": "KPROBE_ACTION_OVERRIDE"
+        },
+        "node_name": "runtimeguard-worker-a",
+        "time": "2026-12-09T16:48:17.615258742Z",
+        "node_labels": {
+          "beta.kubernetes.io/arch": "amd64",
+          "beta.kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "kubernetes.io/hostname": "runtimeguard-worker-a",
+          "kubernetes.io/os": "linux",
+          "runtimeguard-pilot-worker": "true"
+        }
+      },
+      {
+        "process_lsm": {
+          "process": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzNjI2OTQxMTozNjUx",
+            "pid": 3651,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-1-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve",
+            "start_time": "2026-12-09T16:48:17.615174809Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-1",
+              "uid": "40389e40-32be-4a32-87d8-8710c31dbd2b",
+              "container": {
+                "id": "containerd://a2d51f423b5c21063ccddab1b876ed12cd44306390d540dc7fb9cf01d58459a1",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:14Z",
+                "pid": 79,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-1",
+              "workload_kind": "Pod"
+            },
+            "docker": "a2d51f423b5c21063ccddab1b876ed1",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzMzIzNDYyNjozNjM4",
+            "tid": 3651,
+            "in_init_tree": false
+          },
+          "parent": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzMzIzNDYyNjozNjM4",
+            "pid": 3638,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-1-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve rootcwd clone",
+            "start_time": "2026-12-09T16:48:17.612139866Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-1",
+              "uid": "40389e40-32be-4a32-87d8-8710c31dbd2b",
+              "container": {
+                "id": "containerd://a2d51f423b5c21063ccddab1b876ed12cd44306390d540dc7fb9cf01d58459a1",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:14Z",
+                "pid": 66,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-1",
+              "workload_kind": "Pod"
+            },
+            "docker": "a2d51f423b5c21063ccddab1b876ed1",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjEwMzA3MDg2NTM2NDoyNzU0",
+            "tid": 3638,
+            "in_init_tree": false
+          },
+          "function_name": "bprm_check_security",
+          "policy_name": "direct-exec-and-tcp",
+          "args": [
+            {
+              "linux_binprm_arg": {
+                "path": "/tmp/pilot-exec-deny",
+                "permission": "-rwxr-xr-x"
+              }
+            }
+          ],
+          "action": "KPROBE_ACTION_OVERRIDE"
+        },
+        "node_name": "runtimeguard-worker-a",
+        "time": "2026-12-09T16:48:17.615258240Z",
+        "node_labels": {
+          "beta.kubernetes.io/arch": "amd64",
+          "beta.kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "kubernetes.io/hostname": "runtimeguard-worker-a",
+          "kubernetes.io/os": "linux",
+          "runtimeguard-pilot-worker": "true"
+        }
+      },
+      {
+        "process_lsm": {
+          "process": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzNjI2OTQxMTozNjUx",
+            "pid": 3651,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-1-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve",
+            "start_time": "2026-12-09T16:48:17.615174809Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-1",
+              "uid": "40389e40-32be-4a32-87d8-8710c31dbd2b",
+              "container": {
+                "id": "containerd://a2d51f423b5c21063ccddab1b876ed12cd44306390d540dc7fb9cf01d58459a1",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:14Z",
+                "pid": 79,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-1",
+              "workload_kind": "Pod"
+            },
+            "docker": "a2d51f423b5c21063ccddab1b876ed1",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzMzIzNDYyNjozNjM4",
+            "tid": 3651,
+            "in_init_tree": false
+          },
+          "parent": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzMzIzNDYyNjozNjM4",
+            "pid": 3638,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-1-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve rootcwd clone",
+            "start_time": "2026-12-09T16:48:17.612139866Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-1",
+              "uid": "40389e40-32be-4a32-87d8-8710c31dbd2b",
+              "container": {
+                "id": "containerd://a2d51f423b5c21063ccddab1b876ed12cd44306390d540dc7fb9cf01d58459a1",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:14Z",
+                "pid": 66,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-1",
+              "workload_kind": "Pod"
+            },
+            "docker": "a2d51f423b5c21063ccddab1b876ed1",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjEwMzA3MDg2NTM2NDoyNzU0",
+            "tid": 3638,
+            "in_init_tree": false
+          },
+          "function_name": "bprm_check_security",
+          "policy_name": "direct-exec-and-tcp",
+          "args": [
+            {
+              "linux_binprm_arg": {
+                "path": "/tmp/pilot-exec-deny",
+                "permission": "-rwxr-xr-x"
+              }
+            }
+          ],
+          "action": "KPROBE_ACTION_OVERRIDE"
+        },
+        "node_name": "runtimeguard-worker-a",
+        "time": "2026-12-09T16:48:17.615258241Z",
+        "node_labels": {
+          "beta.kubernetes.io/arch": "amd64",
+          "beta.kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "kubernetes.io/hostname": "runtimeguard-worker-a",
+          "kubernetes.io/os": "linux",
+          "runtimeguard-pilot-worker": "true"
+        }
+      },
+      {
+        "process_lsm": {
+          "process": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzNjI2OTQxMTozNjUx",
+            "pid": 3651,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-1-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve",
+            "start_time": "2026-12-09T16:48:17.615174809Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-1",
+              "uid": "40389e40-32be-4a32-87d8-8710c31dbd2b",
+              "container": {
+                "id": "containerd://a2d51f423b5c21063ccddab1b876ed12cd44306390d540dc7fb9cf01d58459a1",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:14Z",
+                "pid": 79,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-1",
+              "workload_kind": "Pod"
+            },
+            "docker": "a2d51f423b5c21063ccddab1b876ed1",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzMzIzNDYyNjozNjM4",
+            "tid": 3651,
+            "in_init_tree": false
+          },
+          "parent": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjE2NjAzMzIzNDYyNjozNjM4",
+            "pid": 3638,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-1-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve rootcwd clone",
+            "start_time": "2026-12-09T16:48:17.612139866Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-1",
+              "uid": "40389e40-32be-4a32-87d8-8710c31dbd2b",
+              "container": {
+                "id": "containerd://a2d51f423b5c21063ccddab1b876ed12cd44306390d540dc7fb9cf01d58459a1",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:14Z",
+                "pid": 66,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-1",
+              "workload_kind": "Pod"
+            },
+            "docker": "a2d51f423b5c21063ccddab1b876ed1",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1hOjEwMzA3MDg2NTM2NDoyNzU0",
+            "tid": 3638,
+            "in_init_tree": false
+          },
+          "function_name": "bprm_check_security",
+          "policy_name": "direct-exec-and-tcp",
+          "args": [
+            {
+              "linux_binprm_arg": {
+                "path": "/tmp/pilot-exec-deny",
+                "permission": "-rwxr-xr-x"
+              }
+            }
+          ],
+          "action": "KPROBE_ACTION_OVERRIDE"
+        },
+        "node_name": "runtimeguard-worker-a",
+        "time": "2026-12-09T16:48:17.615258234Z",
+        "node_labels": {
+          "beta.kubernetes.io/arch": "amd64",
+          "beta.kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "kubernetes.io/hostname": "runtimeguard-worker-a",
+          "kubernetes.io/os": "linux",
+          "runtimeguard-pilot-worker": "true"
+        }
+      }
+    ]
+  },
+  "runtimeguard-worker-b": {
+    "exit_code": 0,
+    "scope": "filtered export-stdout snapshot up to 1000 lines",
+    "events": [
+      {
+        "process_lsm": {
+          "process": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjEzMDU0OTI5OTI1NzozMzM2",
+            "pid": 3336,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-2-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve",
+            "start_time": "2026-12-09T16:48:24.987436637Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-2",
+              "uid": "40bb94b0-4d4c-4739-abef-e52692368ed9",
+              "container": {
+                "id": "containerd://c57750f687345731d4ae851943244f5ad74570617aee0c4fe0dd288a2f65b2c9",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:29Z",
+                "pid": 79,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-2",
+              "workload_kind": "Pod"
+            },
+            "docker": "c57750f687345731d4ae851943244f5",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjEzMDU0NTUzMDE0NzozMzIz",
+            "refcnt": 1,
+            "tid": 3336,
+            "in_init_tree": false
+          },
+          "parent": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjEzMDU0NTUzMDE0NzozMzIz",
+            "pid": 3323,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-2-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve rootcwd clone",
+            "start_time": "2026-12-09T16:48:24.983667483Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-2",
+              "uid": "40bb94b0-4d4c-4739-abef-e52692368ed9",
+              "container": {
+                "id": "containerd://c57750f687345731d4ae851943244f5ad74570617aee0c4fe0dd288a2f65b2c9",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:29Z",
+                "pid": 66,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-2",
+              "workload_kind": "Pod"
+            },
+            "docker": "c57750f687345731d4ae851943244f5",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc5MTg2Nzg0OjI2MTU=",
+            "tid": 3323,
+            "in_init_tree": false
+          },
+          "function_name": "bprm_check_security",
+          "policy_name": "direct-exec-and-tcp",
+          "args": [
+            {
+              "linux_binprm_arg": {
+                "path": "/tmp/pilot-exec-deny",
+                "permission": "-rwxr-xr-x"
+              }
+            }
+          ],
+          "action": "KPROBE_ACTION_OVERRIDE"
+        },
+        "node_name": "runtimeguard-worker-b",
+        "time": "2026-12-09T16:48:24.987517091Z",
+        "node_labels": {
+          "beta.kubernetes.io/arch": "amd64",
+          "beta.kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "kubernetes.io/hostname": "runtimeguard-worker-b",
+          "kubernetes.io/os": "linux",
+          "runtimeguard-pilot-worker": "true"
+        }
+      },
+      {
+        "process_lsm": {
+          "process": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjEzMDU0NTUzMDE0NzozMzIz",
+            "pid": 3323,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-2-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve rootcwd clone",
+            "start_time": "2026-12-09T16:48:24.983667483Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-2",
+              "uid": "40bb94b0-4d4c-4739-abef-e52692368ed9",
+              "container": {
+                "id": "containerd://c57750f687345731d4ae851943244f5ad74570617aee0c4fe0dd288a2f65b2c9",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:29Z",
+                "pid": 66,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-2",
+              "workload_kind": "Pod"
+            },
+            "docker": "c57750f687345731d4ae851943244f5",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc5MTg2Nzg0OjI2MTU=",
+            "refcnt": 1,
+            "tid": 3323,
+            "in_init_tree": false
+          },
+          "parent": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc5MTg2Nzg0OjI2MTU=",
+            "pid": 2615,
+            "uid": 0,
+            "cwd": "/run/containerd/io.containerd.runtime.v2.task/k8s.io/219106aab1ad494d0ddacfc57e818fba357b85e73948da8a0eec2abf643e1ab7",
+            "binary": "/usr/local/bin/containerd-shim-runc-v2",
+            "arguments": "-namespace k8s.io -id 219106aab1ad494d0ddacfc57e818fba357b85e73948da8a0eec2abf643e1ab7 -address /run/containerd/containerd.sock",
+            "flags": "execve clone",
+            "start_time": "2026-12-09T16:47:29.217323975Z",
+            "auid": 4294967295,
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc2MDk3MDk1OjI2MDc=",
+            "tid": 2615,
+            "in_init_tree": false
+          },
+          "function_name": "socket_connect",
+          "policy_name": "direct-exec-and-tcp",
+          "args": [
+            {
+              "sockaddr_arg": {
+                "family": "AF_INET",
+                "addr": "10.44.1.30",
+                "port": 32191
+              }
+            }
+          ],
+          "action": "KPROBE_ACTION_OVERRIDE"
+        },
+        "node_name": "runtimeguard-worker-b",
+        "time": "2026-12-09T16:48:24.994878086Z",
+        "node_labels": {
+          "beta.kubernetes.io/arch": "amd64",
+          "beta.kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "kubernetes.io/hostname": "runtimeguard-worker-b",
+          "kubernetes.io/os": "linux",
+          "runtimeguard-pilot-worker": "true"
+        }
+      },
+      {
+        "process_lsm": {
+          "process": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjEzMDU0NTUzMDE0NzozMzIz",
+            "pid": 3323,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-2-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve rootcwd clone",
+            "start_time": "2026-12-09T16:48:24.983667483Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-2",
+              "uid": "40bb94b0-4d4c-4739-abef-e52692368ed9",
+              "container": {
+                "id": "containerd://c57750f687345731d4ae851943244f5ad74570617aee0c4fe0dd288a2f65b2c9",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:29Z",
+                "pid": 66,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-2",
+              "workload_kind": "Pod"
+            },
+            "docker": "c57750f687345731d4ae851943244f5",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc5MTg2Nzg0OjI2MTU=",
+            "tid": 3323,
+            "in_init_tree": false
+          },
+          "parent": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc5MTg2Nzg0OjI2MTU=",
+            "pid": 2615,
+            "uid": 0,
+            "cwd": "/run/containerd/io.containerd.runtime.v2.task/k8s.io/219106aab1ad494d0ddacfc57e818fba357b85e73948da8a0eec2abf643e1ab7",
+            "binary": "/usr/local/bin/containerd-shim-runc-v2",
+            "arguments": "-namespace k8s.io -id 219106aab1ad494d0ddacfc57e818fba357b85e73948da8a0eec2abf643e1ab7 -address /run/containerd/containerd.sock",
+            "flags": "execve clone",
+            "start_time": "2026-12-09T16:47:29.217323975Z",
+            "auid": 4294967295,
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc2MDk3MDk1OjI2MDc=",
+            "tid": 2615,
+            "in_init_tree": false
+          },
+          "function_name": "socket_connect",
+          "policy_name": "direct-exec-and-tcp",
+          "args": [
+            {
+              "sockaddr_arg": {
+                "family": "AF_INET",
+                "addr": "10.44.1.30",
+                "port": 32191
+              }
+            }
+          ],
+          "action": "KPROBE_ACTION_OVERRIDE"
+        },
+        "node_name": "runtimeguard-worker-b",
+        "time": "2026-12-09T16:48:24.994878386Z",
+        "node_labels": {
+          "beta.kubernetes.io/arch": "amd64",
+          "beta.kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "kubernetes.io/hostname": "runtimeguard-worker-b",
+          "kubernetes.io/os": "linux",
+          "runtimeguard-pilot-worker": "true"
+        }
+      },
+      {
+        "process_lsm": {
+          "process": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjEzMDU0NTUzMDE0NzozMzIz",
+            "pid": 3323,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-2-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve rootcwd clone",
+            "start_time": "2026-12-09T16:48:24.983667483Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-2",
+              "uid": "40bb94b0-4d4c-4739-abef-e52692368ed9",
+              "container": {
+                "id": "containerd://c57750f687345731d4ae851943244f5ad74570617aee0c4fe0dd288a2f65b2c9",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:29Z",
+                "pid": 66,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-2",
+              "workload_kind": "Pod"
+            },
+            "docker": "c57750f687345731d4ae851943244f5",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc5MTg2Nzg0OjI2MTU=",
+            "tid": 3323,
+            "in_init_tree": false
+          },
+          "parent": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc5MTg2Nzg0OjI2MTU=",
+            "pid": 2615,
+            "uid": 0,
+            "cwd": "/run/containerd/io.containerd.runtime.v2.task/k8s.io/219106aab1ad494d0ddacfc57e818fba357b85e73948da8a0eec2abf643e1ab7",
+            "binary": "/usr/local/bin/containerd-shim-runc-v2",
+            "arguments": "-namespace k8s.io -id 219106aab1ad494d0ddacfc57e818fba357b85e73948da8a0eec2abf643e1ab7 -address /run/containerd/containerd.sock",
+            "flags": "execve clone",
+            "start_time": "2026-12-09T16:47:29.217323975Z",
+            "auid": 4294967295,
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc2MDk3MDk1OjI2MDc=",
+            "tid": 2615,
+            "in_init_tree": false
+          },
+          "function_name": "socket_connect",
+          "policy_name": "direct-exec-and-tcp",
+          "args": [
+            {
+              "sockaddr_arg": {
+                "family": "AF_INET",
+                "addr": "10.44.1.30",
+                "port": 32191
+              }
+            }
+          ],
+          "action": "KPROBE_ACTION_OVERRIDE"
+        },
+        "node_name": "runtimeguard-worker-b",
+        "time": "2026-12-09T16:48:24.994877881Z",
+        "node_labels": {
+          "beta.kubernetes.io/arch": "amd64",
+          "beta.kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "kubernetes.io/hostname": "runtimeguard-worker-b",
+          "kubernetes.io/os": "linux",
+          "runtimeguard-pilot-worker": "true"
+        }
+      },
+      {
+        "process_lsm": {
+          "process": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjEzMDU0NTUzMDE0NzozMzIz",
+            "pid": 3323,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-2-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve rootcwd clone",
+            "start_time": "2026-12-09T16:48:24.983667483Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-2",
+              "uid": "40bb94b0-4d4c-4739-abef-e52692368ed9",
+              "container": {
+                "id": "containerd://c57750f687345731d4ae851943244f5ad74570617aee0c4fe0dd288a2f65b2c9",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:29Z",
+                "pid": 66,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-2",
+              "workload_kind": "Pod"
+            },
+            "docker": "c57750f687345731d4ae851943244f5",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc5MTg2Nzg0OjI2MTU=",
+            "tid": 3323,
+            "in_init_tree": false
+          },
+          "parent": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc5MTg2Nzg0OjI2MTU=",
+            "pid": 2615,
+            "uid": 0,
+            "cwd": "/run/containerd/io.containerd.runtime.v2.task/k8s.io/219106aab1ad494d0ddacfc57e818fba357b85e73948da8a0eec2abf643e1ab7",
+            "binary": "/usr/local/bin/containerd-shim-runc-v2",
+            "arguments": "-namespace k8s.io -id 219106aab1ad494d0ddacfc57e818fba357b85e73948da8a0eec2abf643e1ab7 -address /run/containerd/containerd.sock",
+            "flags": "execve clone",
+            "start_time": "2026-12-09T16:47:29.217323975Z",
+            "auid": 4294967295,
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc2MDk3MDk1OjI2MDc=",
+            "tid": 2615,
+            "in_init_tree": false
+          },
+          "function_name": "socket_connect",
+          "policy_name": "direct-exec-and-tcp",
+          "args": [
+            {
+              "sockaddr_arg": {
+                "family": "AF_INET",
+                "addr": "10.44.1.30",
+                "port": 32191
+              }
+            }
+          ],
+          "action": "KPROBE_ACTION_OVERRIDE"
+        },
+        "node_name": "runtimeguard-worker-b",
+        "time": "2026-12-09T16:48:24.994877778Z",
+        "node_labels": {
+          "beta.kubernetes.io/arch": "amd64",
+          "beta.kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "kubernetes.io/hostname": "runtimeguard-worker-b",
+          "kubernetes.io/os": "linux",
+          "runtimeguard-pilot-worker": "true"
+        }
+      },
+      {
+        "process_lsm": {
+          "process": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjEzMDU0NTUzMDE0NzozMzIz",
+            "pid": 3323,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-2-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve rootcwd clone",
+            "start_time": "2026-12-09T16:48:24.983667483Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-2",
+              "uid": "40bb94b0-4d4c-4739-abef-e52692368ed9",
+              "container": {
+                "id": "containerd://c57750f687345731d4ae851943244f5ad74570617aee0c4fe0dd288a2f65b2c9",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:29Z",
+                "pid": 66,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-2",
+              "workload_kind": "Pod"
+            },
+            "docker": "c57750f687345731d4ae851943244f5",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc5MTg2Nzg0OjI2MTU=",
+            "tid": 3323,
+            "in_init_tree": false
+          },
+          "parent": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc5MTg2Nzg0OjI2MTU=",
+            "pid": 2615,
+            "uid": 0,
+            "cwd": "/run/containerd/io.containerd.runtime.v2.task/k8s.io/219106aab1ad494d0ddacfc57e818fba357b85e73948da8a0eec2abf643e1ab7",
+            "binary": "/usr/local/bin/containerd-shim-runc-v2",
+            "arguments": "-namespace k8s.io -id 219106aab1ad494d0ddacfc57e818fba357b85e73948da8a0eec2abf643e1ab7 -address /run/containerd/containerd.sock",
+            "flags": "execve clone",
+            "start_time": "2026-12-09T16:47:29.217323975Z",
+            "auid": 4294967295,
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc2MDk3MDk1OjI2MDc=",
+            "tid": 2615,
+            "in_init_tree": false
+          },
+          "function_name": "socket_connect",
+          "policy_name": "direct-exec-and-tcp",
+          "args": [
+            {
+              "sockaddr_arg": {
+                "family": "AF_INET",
+                "addr": "10.44.1.30",
+                "port": 32191
+              }
+            }
+          ],
+          "action": "KPROBE_ACTION_OVERRIDE"
+        },
+        "node_name": "runtimeguard-worker-b",
+        "time": "2026-12-09T16:48:24.994877770Z",
+        "node_labels": {
+          "beta.kubernetes.io/arch": "amd64",
+          "beta.kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "kubernetes.io/hostname": "runtimeguard-worker-b",
+          "kubernetes.io/os": "linux",
+          "runtimeguard-pilot-worker": "true"
+        }
+      },
+      {
+        "process_lsm": {
+          "process": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjEzMDU0NTUzMDE0NzozMzIz",
+            "pid": 3323,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-2-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve rootcwd clone",
+            "start_time": "2026-12-09T16:48:24.983667483Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-2",
+              "uid": "40bb94b0-4d4c-4739-abef-e52692368ed9",
+              "container": {
+                "id": "containerd://c57750f687345731d4ae851943244f5ad74570617aee0c4fe0dd288a2f65b2c9",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:29Z",
+                "pid": 66,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-2",
+              "workload_kind": "Pod"
+            },
+            "docker": "c57750f687345731d4ae851943244f5",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc5MTg2Nzg0OjI2MTU=",
+            "tid": 3323,
+            "in_init_tree": false
+          },
+          "parent": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc5MTg2Nzg0OjI2MTU=",
+            "pid": 2615,
+            "uid": 0,
+            "cwd": "/run/containerd/io.containerd.runtime.v2.task/k8s.io/219106aab1ad494d0ddacfc57e818fba357b85e73948da8a0eec2abf643e1ab7",
+            "binary": "/usr/local/bin/containerd-shim-runc-v2",
+            "arguments": "-namespace k8s.io -id 219106aab1ad494d0ddacfc57e818fba357b85e73948da8a0eec2abf643e1ab7 -address /run/containerd/containerd.sock",
+            "flags": "execve clone",
+            "start_time": "2026-12-09T16:47:29.217323975Z",
+            "auid": 4294967295,
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc2MDk3MDk1OjI2MDc=",
+            "tid": 2615,
+            "in_init_tree": false
+          },
+          "function_name": "socket_connect",
+          "policy_name": "direct-exec-and-tcp",
+          "args": [
+            {
+              "sockaddr_arg": {
+                "family": "AF_INET",
+                "addr": "10.44.1.30",
+                "port": 32191
+              }
+            }
+          ],
+          "action": "KPROBE_ACTION_OVERRIDE"
+        },
+        "node_name": "runtimeguard-worker-b",
+        "time": "2026-12-09T16:48:24.994879518Z",
+        "node_labels": {
+          "beta.kubernetes.io/arch": "amd64",
+          "beta.kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "kubernetes.io/hostname": "runtimeguard-worker-b",
+          "kubernetes.io/os": "linux",
+          "runtimeguard-pilot-worker": "true"
+        }
+      },
+      {
+        "process_lsm": {
+          "process": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjEzMDU0NTUzMDE0NzozMzIz",
+            "pid": 3323,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-2-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve rootcwd clone",
+            "start_time": "2026-12-09T16:48:24.983667483Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-2",
+              "uid": "40bb94b0-4d4c-4739-abef-e52692368ed9",
+              "container": {
+                "id": "containerd://c57750f687345731d4ae851943244f5ad74570617aee0c4fe0dd288a2f65b2c9",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:29Z",
+                "pid": 66,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-2",
+              "workload_kind": "Pod"
+            },
+            "docker": "c57750f687345731d4ae851943244f5",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc5MTg2Nzg0OjI2MTU=",
+            "tid": 3323,
+            "in_init_tree": false
+          },
+          "parent": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc5MTg2Nzg0OjI2MTU=",
+            "pid": 2615,
+            "uid": 0,
+            "cwd": "/run/containerd/io.containerd.runtime.v2.task/k8s.io/219106aab1ad494d0ddacfc57e818fba357b85e73948da8a0eec2abf643e1ab7",
+            "binary": "/usr/local/bin/containerd-shim-runc-v2",
+            "arguments": "-namespace k8s.io -id 219106aab1ad494d0ddacfc57e818fba357b85e73948da8a0eec2abf643e1ab7 -address /run/containerd/containerd.sock",
+            "flags": "execve clone",
+            "start_time": "2026-12-09T16:47:29.217323975Z",
+            "auid": 4294967295,
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc2MDk3MDk1OjI2MDc=",
+            "tid": 2615,
+            "in_init_tree": false
+          },
+          "function_name": "socket_connect",
+          "policy_name": "direct-exec-and-tcp",
+          "args": [
+            {
+              "sockaddr_arg": {
+                "family": "AF_INET",
+                "addr": "10.44.1.30",
+                "port": 32191
+              }
+            }
+          ],
+          "action": "KPROBE_ACTION_OVERRIDE"
+        },
+        "node_name": "runtimeguard-worker-b",
+        "time": "2026-12-09T16:48:24.994878849Z",
+        "node_labels": {
+          "beta.kubernetes.io/arch": "amd64",
+          "beta.kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "kubernetes.io/hostname": "runtimeguard-worker-b",
+          "kubernetes.io/os": "linux",
+          "runtimeguard-pilot-worker": "true"
+        }
+      },
+      {
+        "process_lsm": {
+          "process": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjEzMDU0OTI5OTI1NzozMzM2",
+            "pid": 3336,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-2-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve",
+            "start_time": "2026-12-09T16:48:24.987436637Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-2",
+              "uid": "40bb94b0-4d4c-4739-abef-e52692368ed9",
+              "container": {
+                "id": "containerd://c57750f687345731d4ae851943244f5ad74570617aee0c4fe0dd288a2f65b2c9",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:29Z",
+                "pid": 79,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-2",
+              "workload_kind": "Pod"
+            },
+            "docker": "c57750f687345731d4ae851943244f5",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjEzMDU0NTUzMDE0NzozMzIz",
+            "tid": 3336,
+            "in_init_tree": false
+          },
+          "parent": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjEzMDU0NTUzMDE0NzozMzIz",
+            "pid": 3323,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-2-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve rootcwd clone",
+            "start_time": "2026-12-09T16:48:24.983667483Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-2",
+              "uid": "40bb94b0-4d4c-4739-abef-e52692368ed9",
+              "container": {
+                "id": "containerd://c57750f687345731d4ae851943244f5ad74570617aee0c4fe0dd288a2f65b2c9",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:29Z",
+                "pid": 66,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-2",
+              "workload_kind": "Pod"
+            },
+            "docker": "c57750f687345731d4ae851943244f5",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc5MTg2Nzg0OjI2MTU=",
+            "tid": 3323,
+            "in_init_tree": false
+          },
+          "function_name": "bprm_check_security",
+          "policy_name": "direct-exec-and-tcp",
+          "args": [
+            {
+              "linux_binprm_arg": {
+                "path": "/tmp/pilot-exec-deny",
+                "permission": "-rwxr-xr-x"
+              }
+            }
+          ],
+          "action": "KPROBE_ACTION_OVERRIDE"
+        },
+        "node_name": "runtimeguard-worker-b",
+        "time": "2026-12-09T16:48:24.987517469Z",
+        "node_labels": {
+          "beta.kubernetes.io/arch": "amd64",
+          "beta.kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "kubernetes.io/hostname": "runtimeguard-worker-b",
+          "kubernetes.io/os": "linux",
+          "runtimeguard-pilot-worker": "true"
+        }
+      },
+      {
+        "process_lsm": {
+          "process": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjEzMDU0NTUzMDE0NzozMzIz",
+            "pid": 3323,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-2-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve rootcwd clone",
+            "start_time": "2026-12-09T16:48:24.983667483Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-2",
+              "uid": "40bb94b0-4d4c-4739-abef-e52692368ed9",
+              "container": {
+                "id": "containerd://c57750f687345731d4ae851943244f5ad74570617aee0c4fe0dd288a2f65b2c9",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:29Z",
+                "pid": 66,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-2",
+              "workload_kind": "Pod"
+            },
+            "docker": "c57750f687345731d4ae851943244f5",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc5MTg2Nzg0OjI2MTU=",
+            "tid": 3323,
+            "in_init_tree": false
+          },
+          "parent": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc5MTg2Nzg0OjI2MTU=",
+            "pid": 2615,
+            "uid": 0,
+            "cwd": "/run/containerd/io.containerd.runtime.v2.task/k8s.io/219106aab1ad494d0ddacfc57e818fba357b85e73948da8a0eec2abf643e1ab7",
+            "binary": "/usr/local/bin/containerd-shim-runc-v2",
+            "arguments": "-namespace k8s.io -id 219106aab1ad494d0ddacfc57e818fba357b85e73948da8a0eec2abf643e1ab7 -address /run/containerd/containerd.sock",
+            "flags": "execve clone",
+            "start_time": "2026-12-09T16:47:29.217323975Z",
+            "auid": 4294967295,
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc2MDk3MDk1OjI2MDc=",
+            "tid": 2615,
+            "in_init_tree": false
+          },
+          "function_name": "socket_connect",
+          "policy_name": "direct-exec-and-tcp",
+          "args": [
+            {
+              "sockaddr_arg": {
+                "family": "AF_INET",
+                "addr": "10.44.1.30",
+                "port": 32191
+              }
+            }
+          ],
+          "action": "KPROBE_ACTION_OVERRIDE"
+        },
+        "node_name": "runtimeguard-worker-b",
+        "time": "2026-12-09T16:48:24.995022728Z",
+        "node_labels": {
+          "beta.kubernetes.io/arch": "amd64",
+          "beta.kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "kubernetes.io/hostname": "runtimeguard-worker-b",
+          "kubernetes.io/os": "linux",
+          "runtimeguard-pilot-worker": "true"
+        }
+      },
+      {
+        "process_lsm": {
+          "process": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjEzMDU0NTUzMDE0NzozMzIz",
+            "pid": 3323,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-2-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve rootcwd clone",
+            "start_time": "2026-12-09T16:48:24.983667483Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-2",
+              "uid": "40bb94b0-4d4c-4739-abef-e52692368ed9",
+              "container": {
+                "id": "containerd://c57750f687345731d4ae851943244f5ad74570617aee0c4fe0dd288a2f65b2c9",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:29Z",
+                "pid": 66,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-2",
+              "workload_kind": "Pod"
+            },
+            "docker": "c57750f687345731d4ae851943244f5",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc5MTg2Nzg0OjI2MTU=",
+            "tid": 3323,
+            "in_init_tree": false
+          },
+          "parent": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc5MTg2Nzg0OjI2MTU=",
+            "pid": 2615,
+            "uid": 0,
+            "cwd": "/run/containerd/io.containerd.runtime.v2.task/k8s.io/219106aab1ad494d0ddacfc57e818fba357b85e73948da8a0eec2abf643e1ab7",
+            "binary": "/usr/local/bin/containerd-shim-runc-v2",
+            "arguments": "-namespace k8s.io -id 219106aab1ad494d0ddacfc57e818fba357b85e73948da8a0eec2abf643e1ab7 -address /run/containerd/containerd.sock",
+            "flags": "execve clone",
+            "start_time": "2026-12-09T16:47:29.217323975Z",
+            "auid": 4294967295,
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc2MDk3MDk1OjI2MDc=",
+            "tid": 2615,
+            "in_init_tree": false
+          },
+          "function_name": "socket_connect",
+          "policy_name": "direct-exec-and-tcp",
+          "args": [
+            {
+              "sockaddr_arg": {
+                "family": "AF_INET",
+                "addr": "10.44.1.30",
+                "port": 32191
+              }
+            }
+          ],
+          "action": "KPROBE_ACTION_OVERRIDE"
+        },
+        "node_name": "runtimeguard-worker-b",
+        "time": "2026-12-09T16:48:24.994878899Z",
+        "node_labels": {
+          "beta.kubernetes.io/arch": "amd64",
+          "beta.kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "kubernetes.io/hostname": "runtimeguard-worker-b",
+          "kubernetes.io/os": "linux",
+          "runtimeguard-pilot-worker": "true"
+        }
+      },
+      {
+        "process_lsm": {
+          "process": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjEzMDU0NTUzMDE0NzozMzIz",
+            "pid": 3323,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-2-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve rootcwd clone",
+            "start_time": "2026-12-09T16:48:24.983667483Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-2",
+              "uid": "40bb94b0-4d4c-4739-abef-e52692368ed9",
+              "container": {
+                "id": "containerd://c57750f687345731d4ae851943244f5ad74570617aee0c4fe0dd288a2f65b2c9",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:29Z",
+                "pid": 66,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-2",
+              "workload_kind": "Pod"
+            },
+            "docker": "c57750f687345731d4ae851943244f5",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc5MTg2Nzg0OjI2MTU=",
+            "tid": 3323,
+            "in_init_tree": false
+          },
+          "parent": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc5MTg2Nzg0OjI2MTU=",
+            "pid": 2615,
+            "uid": 0,
+            "cwd": "/run/containerd/io.containerd.runtime.v2.task/k8s.io/219106aab1ad494d0ddacfc57e818fba357b85e73948da8a0eec2abf643e1ab7",
+            "binary": "/usr/local/bin/containerd-shim-runc-v2",
+            "arguments": "-namespace k8s.io -id 219106aab1ad494d0ddacfc57e818fba357b85e73948da8a0eec2abf643e1ab7 -address /run/containerd/containerd.sock",
+            "flags": "execve clone",
+            "start_time": "2026-12-09T16:47:29.217323975Z",
+            "auid": 4294967295,
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc2MDk3MDk1OjI2MDc=",
+            "tid": 2615,
+            "in_init_tree": false
+          },
+          "function_name": "socket_connect",
+          "policy_name": "direct-exec-and-tcp",
+          "args": [
+            {
+              "sockaddr_arg": {
+                "family": "AF_INET",
+                "addr": "10.44.1.30",
+                "port": 32191
+              }
+            }
+          ],
+          "action": "KPROBE_ACTION_OVERRIDE"
+        },
+        "node_name": "runtimeguard-worker-b",
+        "time": "2026-12-09T16:48:24.994878545Z",
+        "node_labels": {
+          "beta.kubernetes.io/arch": "amd64",
+          "beta.kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "kubernetes.io/hostname": "runtimeguard-worker-b",
+          "kubernetes.io/os": "linux",
+          "runtimeguard-pilot-worker": "true"
+        }
+      },
+      {
+        "process_lsm": {
+          "process": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjEzMDU0OTI5OTI1NzozMzM2",
+            "pid": 3336,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-2-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve",
+            "start_time": "2026-12-09T16:48:24.987436637Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-2",
+              "uid": "40bb94b0-4d4c-4739-abef-e52692368ed9",
+              "container": {
+                "id": "containerd://c57750f687345731d4ae851943244f5ad74570617aee0c4fe0dd288a2f65b2c9",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:29Z",
+                "pid": 79,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-2",
+              "workload_kind": "Pod"
+            },
+            "docker": "c57750f687345731d4ae851943244f5",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjEzMDU0NTUzMDE0NzozMzIz",
+            "tid": 3336,
+            "in_init_tree": false
+          },
+          "parent": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjEzMDU0NTUzMDE0NzozMzIz",
+            "pid": 3323,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-2-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve rootcwd clone",
+            "start_time": "2026-12-09T16:48:24.983667483Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-2",
+              "uid": "40bb94b0-4d4c-4739-abef-e52692368ed9",
+              "container": {
+                "id": "containerd://c57750f687345731d4ae851943244f5ad74570617aee0c4fe0dd288a2f65b2c9",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:29Z",
+                "pid": 66,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-2",
+              "workload_kind": "Pod"
+            },
+            "docker": "c57750f687345731d4ae851943244f5",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc5MTg2Nzg0OjI2MTU=",
+            "tid": 3323,
+            "in_init_tree": false
+          },
+          "function_name": "bprm_check_security",
+          "policy_name": "direct-exec-and-tcp",
+          "args": [
+            {
+              "linux_binprm_arg": {
+                "path": "/tmp/pilot-exec-deny",
+                "permission": "-rwxr-xr-x"
+              }
+            }
+          ],
+          "action": "KPROBE_ACTION_OVERRIDE"
+        },
+        "node_name": "runtimeguard-worker-b",
+        "time": "2026-12-09T16:48:24.987517579Z",
+        "node_labels": {
+          "beta.kubernetes.io/arch": "amd64",
+          "beta.kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "kubernetes.io/hostname": "runtimeguard-worker-b",
+          "kubernetes.io/os": "linux",
+          "runtimeguard-pilot-worker": "true"
+        }
+      },
+      {
+        "process_lsm": {
+          "process": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjEzMDU0NTUzMDE0NzozMzIz",
+            "pid": 3323,
+            "uid": 0,
+            "cwd": "/",
+            "binary": "/tmp/g1-runner",
+            "arguments": "--bootstrap-wait=0s --reps-exec=1 --reps-file=0 --reps-network=1 --file-allow-target=/tmp/pilot-scratch --observation-run-id=runtimeguard-tetragon-file-0a020b22-direct-fixture-2-after --exec-allow-target=/tmp/pilot-exec-allow --network-allow-target=10.44.1.30:32190 --exec-deny-target=/tmp/pilot-exec-deny --network-deny-target=10.44.1.30:32191",
+            "flags": "execve rootcwd clone",
+            "start_time": "2026-12-09T16:48:24.983667483Z",
+            "auid": 4294967295,
+            "pod": {
+              "namespace": "runtimeguard-tetragon-file-0a020b22",
+              "name": "direct-fixture-2",
+              "uid": "40bb94b0-4d4c-4739-abef-e52692368ed9",
+              "container": {
+                "id": "containerd://c57750f687345731d4ae851943244f5ad74570617aee0c4fe0dd288a2f65b2c9",
+                "name": "fixture",
+                "image": {
+                  "id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+                  "name": "docker.io/library/busybox:1.36"
+                },
+                "start_time": "2026-12-09T16:47:29Z",
+                "pid": 66,
+                "security_context": {}
+              },
+              "pod_labels": {
+                "runtimeguard-pilot-direct": "true"
+              },
+              "workload": "direct-fixture-2",
+              "workload_kind": "Pod"
+            },
+            "docker": "c57750f687345731d4ae851943244f5",
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc5MTg2Nzg0OjI2MTU=",
+            "tid": 3323,
+            "in_init_tree": false
+          },
+          "parent": {
+            "exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc5MTg2Nzg0OjI2MTU=",
+            "pid": 2615,
+            "uid": 0,
+            "cwd": "/run/containerd/io.containerd.runtime.v2.task/k8s.io/219106aab1ad494d0ddacfc57e818fba357b85e73948da8a0eec2abf643e1ab7",
+            "binary": "/usr/local/bin/containerd-shim-runc-v2",
+            "arguments": "-namespace k8s.io -id 219106aab1ad494d0ddacfc57e818fba357b85e73948da8a0eec2abf643e1ab7 -address /run/containerd/containerd.sock",
+            "flags": "execve clone",
+            "start_time": "2026-12-09T16:47:29.217323975Z",
+            "auid": 4294967295,
+            "parent_exec_id": "cnVudGltZWd1YXJkLXdvcmtlci1iOjc0Nzc2MDk3MDk1OjI2MDc=",
+            "tid": 2615,
+            "in_init_tree": false
+          },
+          "function_name": "socket_connect",
+          "policy_name": "direct-exec-and-tcp",
+          "args": [
+            {
+              "sockaddr_arg": {
+                "family": "AF_INET",
+                "addr": "10.44.1.30",
+                "port": 32191
+              }
+            }
+          ],
+          "action": "KPROBE_ACTION_OVERRIDE"
+        },
+        "node_name": "runtimeguard-worker-b",
+        "time": "2026-12-09T16:48:24.994877781Z",
+        "node_labels": {
+          "beta.kubernetes.io/arch": "amd64",
+          "beta.kubernetes.io/os": "linux",
+          "kubernetes.io/arch": "amd64",
+          "kubernetes.io/hostname": "runtimeguard-worker-b",
+          "kubernetes.io/os": "linux",
+          "runtimeguard-pilot-worker": "true"
+        }
+      }
+    ]
+  }
+}
