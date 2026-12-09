@@ -129,6 +129,10 @@ class Bootstrap:
     def kubectl(self, label, arguments, body=None, timeout=90):
         return self.record(label, self.ssh(PILOT, f"{KUBECTL} {arguments}", body=body, timeout=timeout))
 
+    def create_signed_decision(self, label, decision):
+        result = self.ssh(PILOT, f"{KUBECTL} create -f -", body=decision)
+        self.record(label, subprocess.CompletedProcess(result.args, result.returncode, b"", b""))
+
     def import_image(self, host, image):
         docker = os.environ.get("RUNTIMEGUARD_DOCKER", "docker.exe")
         with subprocess.Popen([docker, "image", "save", "--platform", "linux/amd64", image], stdout=subprocess.PIPE) as saved:

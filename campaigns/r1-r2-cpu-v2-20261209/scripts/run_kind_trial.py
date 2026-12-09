@@ -62,7 +62,11 @@ class KindRun:
         started = time.monotonic_ns()
         self.journal("command_started", record=stem)
         try:
-            proc = subprocess.run(argv, input=body, capture_output=True, text=True, timeout=timeout, env=env)
+            binary = isinstance(body, bytes)
+            proc = subprocess.run(argv, input=body, capture_output=True, text=not binary, timeout=timeout, env=env)
+            if binary:
+                proc.stdout = proc.stdout.decode(errors="replace")
+                proc.stderr = proc.stderr.decode(errors="replace")
         except subprocess.TimeoutExpired:
             self.journal("command_timeout", record=stem, command=argv)
             raise

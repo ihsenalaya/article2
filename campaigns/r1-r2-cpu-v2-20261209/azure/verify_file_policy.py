@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Check a signed direct file rule against a benign fixture on each worker."""
 import json
+from itertools import count
 import os
 from pathlib import Path
 import subprocess
+import time
 import uuid
 
 from bootstrap_pilot import CAMPAIGN, PILOT, WORKERS, KUBECTL
@@ -13,7 +15,7 @@ TARGET = "/validation/pilot.txt"
 FIXTURE = b"RuntimeGuard Azure policy fixture\n"
 
 
-def check_file_policy(bootstrap, signer_path):
+def prepare_file_policy_checks(bootstrap, signer_path, workers, evidence_mode):
     namespace = "runtimeguard-pilot-file-" + uuid.uuid4().hex[:8]
     if signer_path.stat().st_mode & 0o077:
         raise RuntimeError("Scheduler signing key is not private")
@@ -23,7 +25,7 @@ def check_file_policy(bootstrap, signer_path):
     if configured != scheduler["PUBLIC_KEY_HEX"]:
         raise RuntimeError("The original signer does not match the deployed trust anchor")
     bootstrap.kubectl("file-pilot-namespace", f"create namespace {namespace}")
-    for index, host in enumerate(WORKERS, start=1):
+    for index, host in enumerate(workers, start=1):
         name = f"file-fixture-{index}"
         pod = {"apiVersion": "v1", "kind": "Pod", "metadata": {"name": name, "namespace": namespace},
                          "spec": {"nodeName": host, "restartPolicy": "Never", "automountServiceAccountToken": False,
@@ -50,21 +52,35 @@ def check_file_policy(bootstrap, signer_path):
             "--exec-default-action=allow", "--file-default-action=allow", f"--file-denied-paths={TARGET}",
             "--network-default-action=allow"], env=dict(os.environ, TRUST_ANCHOR_PRIVATE_KEY_HEX=scheduler["PRIVATE_KEY_HEX"]),
             timeout=10)
-        result = bootstrap.ssh(PILOT, f"{KUBECTL} create -f -", body=decision)
-        if result.returncode:
-            raise RuntimeError(f"{host}: signed decision create failed")
-        status = json.dumps({"status": {"decision": "allow"}}).encode()
+        bootstrap.create_signed_decision(f"{name}-signed-decision", decision)
         bootstrap.kubectl(f"{name}-approve", f"{scope} patch aiplacementdecision {name} --subresource=status "
-                          "--type merge --patch-file=/dev/stdin", body=status)
+                          "--type merge -p '{\"status\":{\"decision\":\"allow\"}}'")
+        # The controller creates the policy asynchronously after approval.
+        deadline = time.monotonic() + 30
+        for attempt in count(1):
+            if bootstrap.kubectl(f"{name}-policy-created-{attempt}", f"{scope} get runtimesecuritypolicy {name} "
+                                 "--ignore-not-found -o name", timeout=12).strip():
+                break
+            if time.monotonic() >= deadline:
+                raise RuntimeError(f"{host}: the controller did not create the policy")
+            time.sleep(1)
         bootstrap.kubectl(f"{name}-policy-ready", f"{scope} wait --for=condition=EnforcementReady "
                           f"runtimesecuritypolicy/{name} --timeout=75s", timeout=85)
         policy = json.loads(bootstrap.kubectl(f"{name}-policy", f"{scope} get runtimesecuritypolicy {name} -o json"))
         applied = policy["status"]
-        if (policy["spec"]["binding"]["podUID"] != uid or applied.get("evidenceMode") != "real"
+        file_access = policy["spec"].get("fileAccess", {})
+        if file_access.get("defaultAction") != "allow" or file_access.get("deniedPathPrefixes") != [TARGET]:
+            raise RuntimeError(f"{host}: derived file rule differs from the signed fixture restriction")
+        if (policy["spec"]["binding"]["podUID"] != uid or applied.get("evidenceMode") != evidence_mode
                 or applied.get("appliedPolicyGeneration") != policy["metadata"]["generation"]
                 or applied.get("appliedNodeName") != host or not applied.get("appliedCgroupIDs")
                 or applied.get("verificationStatus") != "Verified" or applied.get("decision") != "active"):
-            raise RuntimeError(f"{host}: signed policy lacks the current enforced Pod and cgroup binding")
+            raise RuntimeError(f"{host}: signed policy lacks the current Pod and cgroup binding in {evidence_mode} mode")
+        yield host, scope, name, direct_probe
+
+
+def check_file_policy(bootstrap, signer_path):
+    for host, scope, name, direct_probe in prepare_file_policy_checks(bootstrap, signer_path, WORKERS, "real"):
         after = json.loads(bootstrap.kubectl(f"{name}-after", direct_probe))
         cat = bootstrap.ssh(PILOT, f"{KUBECTL} {scope} exec {name} -- cat {TARGET}")
         cat_error = cat.stderr.decode(errors="replace")
