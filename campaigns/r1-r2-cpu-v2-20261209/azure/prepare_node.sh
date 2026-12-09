@@ -91,7 +91,7 @@ install_kubernetes() {
   apt-get -o Acquire::Retries=3 update -qq
   apt-get install -y --no-install-recommends ca-certificates curl gpg runc conntrack
   if [[ $(hostname -s) == runtimeguard-worker-* ]]; then
-    apt-get install -y --no-install-recommends linux-tools-common linux-tools-azure
+    apt-get install -y --no-install-recommends linux-tools-common "linux-tools-$(uname -r)"
   fi
   modprobe overlay
   modprobe br_netfilter

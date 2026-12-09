@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 import ipaddress
 import json
 from pathlib import Path
+import re
 import signal
 import subprocess
 import sys
@@ -32,7 +33,7 @@ def archived_boot(bootstrap, host):
         bootstrap.prepare(host, "verify-bpf")
 
 
-def wait_for_nodes(bootstrap, kernel):
+def wait_for_nodes(bootstrap, kernel, require_control_plane_kernel):
     deadline = time.monotonic() + 180
     attempt = 0
     while time.monotonic() < deadline:
@@ -51,9 +52,11 @@ def wait_for_nodes(bootstrap, kernel):
             versions = {n["metadata"]["name"]: n["status"]["nodeInfo"]["kernelVersion"] for n in nodes}
             ready = {n["metadata"]["name"] for n in nodes
                      if any(c["type"] == "Ready" and c["status"] == "True" for c in n["status"]["conditions"])}
-            if versions == {host: kernel for host in (CONTROL, *WORKERS)} and ready == {CONTROL, *WORKERS}:
+            same_workers = all(versions.get(host) == kernel for host in WORKERS)
+            control_plane_matches = not require_control_plane_kernel or versions.get(CONTROL) == kernel
+            if same_workers and control_plane_matches and ready == {CONTROL, *WORKERS} and set(versions) == ready:
                 bootstrap.record("qualification-nodes", output)
-                return
+                return versions
             path.write_text(json.dumps({"versions": versions, "ready": sorted(ready)}, indent=2) + "\n")
         time.sleep(4)
     raise RuntimeError(f"The Kubernetes nodes did not converge on {kernel} before the qualification deadline")
@@ -65,7 +68,10 @@ def main():
     parser.add_argument("--ssh-key", type=Path, required=True)
     parser.add_argument("--private-out", type=Path, required=True)
     parser.add_argument("--image-kernel", action="store_true", help="qualify the Marketplace image kernel without a GRUB override")
+    parser.add_argument("--worker-kernel", help="expected kernel shared by the two workers in an image-kernel check")
     args = parser.parse_args()
+    if args.worker_kernel and (not args.image_kernel or not re.fullmatch(r"\d+\.\d+\.\d+-\d+-azure", args.worker_kernel)):
+        parser.error("--worker-kernel requires --image-kernel and an exact Azure kernel release")
     previous = json.loads((args.previous_session / "session.json").read_text())
     prior_checks = [json.loads((args.previous_session / "bootstrap" / name).read_text())
                     for name in ("nodes-ready.json", "runtimeguard-operator-ready.json", "runtimeguard-agent-ready.json")]
@@ -87,7 +93,7 @@ def main():
         raise RuntimeError("Incomplete campaign host inventory")
 
     signal.signal(signal.SIGTERM, interrupt)
-    kernel = IMAGE_KERNEL if args.image_kernel else ARCHIVED_KERNEL
+    kernel = (args.worker_kernel or IMAGE_KERNEL) if args.image_kernel else ARCHIVED_KERNEL
     status = {"qualification_kernel": kernel, "booted_archive_kernel": False, "nodes_ready": False, "hooks_verified": False,
               "file_policy_verified": False, "deallocation_exit": None}
     try:
@@ -106,8 +112,9 @@ def main():
             else:
                 list(pool.map(lambda host: archived_boot(bootstrap, host), (CONTROL, *WORKERS)))
                 status["booted_archive_kernel"] = True
-        wait_for_nodes(bootstrap, kernel)
+        versions = wait_for_nodes(bootstrap, kernel, require_control_plane_kernel=not args.image_kernel)
         status["nodes_ready"] = True
+        status["control_plane_kernel"] = versions[CONTROL]
         bootstrap.kubectl("qualification-agent-ready", "-n runtime-guard-agent-system rollout status "
                           "daemonset/runtime-guard-agent --timeout=150s", timeout=170)
         bootstrap.check_links()
