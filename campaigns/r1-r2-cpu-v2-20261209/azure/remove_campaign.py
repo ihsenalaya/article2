@@ -47,10 +47,12 @@ def main():
                        "--query", "[].{name:name,type:type}")
         actual = {(item["type"].lower(), item["name"]) for item in resources}
         expected = {(typ, name) for typ, names in RESOURCE_NAMES.items() for name in names}
-        if actual != expected:
+        apply_exit = archive.get("terraform_apply_exit")
+        partial_apply = type(apply_exit) is int and apply_exit != 0
+        if actual - expected or (not partial_apply and expected - actual):
             emit("inventory_mismatch", resources=resources)
             raise RuntimeError("Resource inventory differs from the dedicated pilot plan")
-        emit("inventory_verified", group=group, resources=resources)
+        emit("inventory_verified", group=group, resources=resources, partial_apply=partial_apply)
         check = args.out.with_suffix(".power-states.jsonl")
         subprocess.run([sys.executable, HERE / "deallocate.py", "--verify-only", "--subscription", subscription,
                         "--out", check], check=True)

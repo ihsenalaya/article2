@@ -50,6 +50,8 @@ def main():
     parser.add_argument("--ssh-key", required=True, type=Path)
     parser.add_argument("--private-out", required=True, type=Path)
     parser.add_argument("--verify-file-policy", action="store_true", help="run the direct signed fixture check after bootstrap")
+    parser.add_argument("--submit-with-reported-quota-shortfall", action="store_true",
+                        help="submit the unchanged plan to Azure when the operator explicitly requests an allocation attempt")
     args = parser.parse_args()
     plan = args.plan.resolve(strict=True)
     key = args.ssh_key.resolve(strict=True)
@@ -68,7 +70,10 @@ def main():
                "[?name.value=='StandardDsv7Family'||name.value=='cores'].{family:name.value,used:currentValue,limit:limit}")
     (out / "quota.json").write_text(json.dumps(quota, indent=2) + "\n")
     available = {row["family"]: int(row["limit"]) - int(row["used"]) for row in quota}
-    if any(available.get(family, -1) < 24 for family in ("cores", "StandardDsv7Family")):
+    if not {"cores", "StandardDsv7Family"}.issubset(available):
+        raise RuntimeError("Both Azure quota counters are required")
+    quota_shortfall = min(available["cores"], available["StandardDsv7Family"]) < 24
+    if quota_shortfall and not args.submit_with_reported_quota_shortfall:
         raise RuntimeError("The campaign requires 24 available regional and Dsv7-family vCPUs")
     raw = subprocess.check_output([*TERRAFORM, "show", "-json", plan], timeout=30)
     variables = json.loads(raw)["variables"]
@@ -80,10 +85,12 @@ def main():
     summary = subprocess.check_output([sys.executable, HERE / "plan_summary.py"], input=raw, timeout=30)
     (out / "plan-summary.json").write_bytes(summary)
     signal.signal(signal.SIGTERM, interrupt)
-    status = {"bootstrap": "not_completed", "deallocation_exit": None}
+    status = {"bootstrap": "not_completed", "deallocation_exit": None,
+              "quota_shortfall_reported": quota_shortfall, "terraform_apply_exit": None}
     try:
         print("Applying the validated, create-only campaign plan", flush=True)
         exit_code = run_logged([*TERRAFORM, "apply", "-input=false", "-no-color", plan], out / "terraform-apply.log")
+        status["terraform_apply_exit"] = exit_code
         if exit_code:
             raise RuntimeError(f"Terraform apply returned {exit_code}; inspect the restricted session log")
         address = az("network", "public-ip", "show", "--subscription", subscription, "--resource-group", GROUP,
