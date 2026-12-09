@@ -4,7 +4,7 @@
 
 - [Original V2 roadmap](protocol/roadmap-v2-original.md), [experiment matrix](protocol/experiment-matrix.csv), [reviewer matrix](protocol/reviewer-matrix.csv), [provenance](protocol/provenance.json).
 - [Historical reanalysis and data dictionary](historical/README.md), [historical figure PDF](historical/historical-a3-e4.pdf), [PNG](historical/historical-a3-e4.png).
-- [Local validation record](local/README.md), [Azure preflight](azure/README.md), [missing results by block](formal/STATUS.md).
+- [Local validation record](local/README.md), [follow-up tooling and checks](local/continuation/README.md), [Azure preflight](azure/README.md), [missing results by block](formal/STATUS.md).
 - [Historical manuscript insert and response notes](manuscript/revision-notes.md). The revised manuscript source and original reviewer wording were unavailable in the searched workspace.
 
 ## Reproduction of completed work

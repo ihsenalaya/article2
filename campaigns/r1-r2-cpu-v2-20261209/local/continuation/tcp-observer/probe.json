@@ -1,0 +1,45 @@
+{
+  "formal": false,
+  "command": [
+    "operator/bin/r1r2-g1-runner",
+    "--bootstrap-wait=0s",
+    "--reps-exec=0",
+    "--reps-file=0",
+    "--reps-network=1",
+    "--observation-run-id=local-direct-positive-control",
+    "--file-allow-target=/tmp/tmps6xzlbi1/file",
+    "--network-allow-target=127.0.0.1:37761",
+    "--network-deny-target=127.0.0.1:34043"
+  ],
+  "stderr": "warmup exec-allow probe: success=true errno=\"\" eperm=false raw=\"\"\n",
+  "probe": [
+    {
+      "op": "network",
+      "condition": "allow",
+      "rep": 1,
+      "target": "127.0.0.1:37761",
+      "success": true,
+      "errno_is_eperm": false,
+      "side_effect_observed": null,
+      "effect_observation_source": "not independently observed by g1-runner; external oracle required",
+      "observation_id": "local-direct-positive-control-allow-1",
+      "started_utc": "2026-12-09T12:30:57.799723737Z",
+      "finished_utc": "2026-12-09T12:30:57.79996598Z",
+      "elapsed_ns": 242253
+    },
+    {
+      "op": "network",
+      "condition": "deny",
+      "rep": 1,
+      "target": "127.0.0.1:34043",
+      "success": true,
+      "errno_is_eperm": false,
+      "side_effect_observed": null,
+      "effect_observation_source": "not independently observed by g1-runner; external oracle required",
+      "observation_id": "local-direct-positive-control-deny-1",
+      "started_utc": "2026-12-09T12:30:57.7999872Z",
+      "finished_utc": "2026-12-09T12:30:57.800123034Z",
+      "elapsed_ns": 135844
+    }
+  ]
+}

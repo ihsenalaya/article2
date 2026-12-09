@@ -23,6 +23,18 @@ def az(name, args):
     return json.loads(r.stdout)
 
 
+def retail(filter_text):
+    url = "https://prices.azure.com/api/retail/prices?"+urllib.parse.urlencode({"$filter":filter_text, "currencyCode":"USD"})
+    items, pages = [], []
+    while url:
+        with urllib.request.urlopen(url, timeout=60) as response:
+            data = json.load(response)
+        pages.append(dict(url=url, response=data))
+        items.extend(data["Items"])
+        url = data.get("NextPageLink")
+    return items, pages
+
+
 def main():
     # Account IDs are used only in memory. Public evidence identifies the
     # selected default account by name and state, without user credentials.
@@ -40,18 +52,12 @@ def main():
     if not gate["quota_sufficient"]:
         gate["reason"] = "Required 24 Dsv7 vCPUs exceed available family quota; no topology or region substitution, no automatic quota increase."
     else:
-        gate["reason"] = "Quota gate passed only; full local validation, pilot readiness, network, pricing, rights and image checks remain required."
+        gate["status"] = "quota_passed"
+        gate["reason"] = "The quota passes. Provisioning depends on the local, price, permission, image and pilot readiness checks."
     (OUT/"gate.json").write_text(json.dumps(gate, indent=2)+"\n")
     print(json.dumps(gate, indent=2), flush=True)
     filter_text = "armRegionName eq 'eastus2' and (armSkuName eq 'Standard_D4s_v7' or armSkuName eq 'Standard_D8s_v7') and priceType eq 'Consumption'"
-    url = "https://prices.azure.com/api/retail/prices?"+urllib.parse.urlencode({"$filter":filter_text, "currencyCode":"USD"})
-    items, pages = [], []
-    while url:
-        with urllib.request.urlopen(url, timeout=60) as response:
-            data = json.load(response)
-        pages.append(dict(url=url, response=data))
-        items.extend(data["Items"])
-        url = data.get("NextPageLink")
+    items, pages = retail(filter_text)
     (OUT/"retail-prices-raw.json").write_text(json.dumps(pages, indent=2)+"\n")
     rates = {}
     for sku in gate["required_skus"]:
@@ -63,11 +69,26 @@ def main():
         else:
             rates[sku] = dict(status="public retail rate only", usd_per_hour=found[0]["retailPrice"], meter_id=found[0]["meterId"])
     compute = sum(gate["required_skus"][s]*rates[s]["usd_per_hour"] for s in rates) if all("usd_per_hour" in rates[s] for s in rates) else None
+    ancillary = {}
+    ancillary_pages = []
+    for label, meter, unit in (("disk_64_gib", "E6 LRS Disk", "1/Month"),
+                               ("public_ipv4", "Standard IPv4 Static Public IP", "1 Hour")):
+        found, responses = retail(f"armRegionName eq 'eastus2' and meterName eq '{meter}' and priceType eq 'Consumption'")
+        ancillary_pages.extend(responses)
+        matching = [i for i in found if i["unitOfMeasure"] == unit]
+        primary = [i for i in matching if i["isPrimaryMeterRegion"]]
+        if primary:
+            matching = primary
+        ancillary[label] = dict(count=4, unit=unit,
+            usd_per_unit=matching[0]["retailPrice"] if len(matching) == 1 else None,
+            meter_id=matching[0]["meterId"] if len(matching) == 1 else None)
+    (OUT/"ancillary-prices-raw.json").write_text(json.dumps(ancillary_pages, indent=2)+"\n")
     (OUT/"cost-scope.json").write_text(json.dumps(dict(rates=rates, compute_usd_per_hour=compute,
         principal_comparison_minimum_vm_hours=24, principal_comparison_compute_usd=None if compute is None else compute*6,
         meaning="Six hours wall time for the main 30x3x240s comparison alone, on all four VMs; not a total campaign estimate.",
         account_discounts="not retrieved; no claim that public retail is the account's contracted rate",
-        disks_network_registry_and_total="not quoted: deployment stopped at quota gate; no complete spend estimate or approval inferred",
+        ancillary_public_rates=ancillary,
+        remaining_costs="actual storage transactions, outbound traffic, account-specific prices and registry use are unverified",
         actual_campaign_compute_usage_hours=0, actual_billing="not queried; no campaign resources created"), indent=2)+"\n")
     raise SystemExit(0 if gate["quota_sufficient"] else 2)
 
