@@ -1,0 +1,16 @@
+{
+  "command": [
+    "docker.exe",
+    "exec",
+    "runtimeguard-r1r2-orchestration-worker",
+    "sh",
+    "-c",
+    "uname -r; stat -fc %T /sys/fs/cgroup; cat /sys/kernel/security/lsm; test -r /sys/kernel/btf/vmlinux && echo BTF-readable"
+  ],
+  "started_at": "2026-12-09T12:50:00.783969+00:00",
+  "finished_at": "2026-12-09T12:50:01.762568+00:00",
+  "elapsed_ns": 978559415,
+  "exit_status": 0,
+  "stdout": "6.6.87.2-microsoft-standard-WSL2\ncgroup2fs\nBTF-readable\n",
+  "stderr": "cat: /sys/kernel/security/lsm: No such file or directory\n"
+}

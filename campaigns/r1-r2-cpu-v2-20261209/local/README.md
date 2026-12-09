@@ -12,6 +12,8 @@ The final smoke record `raw/20261209T111218Z/` exercises the rebuilt agent image
 
 The secret scan flagged seven `spec.derivation.tokenHash` values in policy snapshots. These are hashes of signed placement token content, not key material. Each flagged field was reviewed before publication.
 
+A separate [short orchestration check](orchestration/README.md) records shared-worker scheduling, workload effects, startup interruption and replay of the policy and evidence joins.
+
 ## Reproduce the completed local checks
 
 Build images with the existing Dockerfiles and create the dedicated cluster. Run the scripts from the repository root using the versions recorded in the raw directory. Make sure the dedicated name is unused and PyYAML is installed.

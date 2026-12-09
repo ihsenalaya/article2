@@ -1,0 +1,22 @@
+{
+  "command": [
+    "kubectl.exe",
+    "--kubeconfig",
+    "C:\\Users\\Ihsen\\Documents\\kubebuilder\\article2\\operator\\bin\\r1r2-orchestration.kubeconfig",
+    "--context",
+    "kind-runtimeguard-r1r2-orchestration",
+    "-n",
+    "runtimeguard-orchestration",
+    "patch",
+    "aiplacementdecision",
+    "runtimeguard-a",
+    "--subresource=status",
+    "--type=merge",
+    "-p",
+    "{\"status\":{\"decision\":\"allow\"}}"
+  ],
+  "exit_code": 0,
+  "duration_ns": 378286459,
+  "stdout": "aiplacementdecision.aiops.imperium.io/runtimeguard-a patched\n",
+  "stderr": ""
+}

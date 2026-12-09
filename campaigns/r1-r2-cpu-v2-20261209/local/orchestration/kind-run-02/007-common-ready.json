@@ -1,0 +1,20 @@
+{
+  "command": [
+    "kubectl.exe",
+    "--kubeconfig",
+    "C:\\Users\\Ihsen\\Documents\\kubebuilder\\article2\\operator\\bin\\r1r2-orchestration.kubeconfig",
+    "--context",
+    "kind-runtimeguard-r1r2-orchestration",
+    "-n",
+    "runtimeguard-orchestration",
+    "wait",
+    "pod/listener",
+    "pod/clock",
+    "--for=condition=Ready",
+    "--timeout=150s"
+  ],
+  "exit_code": 0,
+  "duration_ns": 8054487677,
+  "stdout": "pod/listener condition met\npod/clock condition met\n",
+  "stderr": ""
+}

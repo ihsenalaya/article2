@@ -1,0 +1,27 @@
+{
+  "command": [
+    "helm",
+    "install",
+    "runtimeguard-r1r2-orchestration",
+    "cilium/tetragon",
+    "--version",
+    "1.8.0",
+    "--kubeconfig",
+    "/mnt/c/Users/Ihsen/Documents/kubebuilder/article2/operator/bin/r1r2-orchestration.kubeconfig",
+    "--kube-context",
+    "kind-runtimeguard-r1r2-orchestration",
+    "--namespace",
+    "kube-system",
+    "--set",
+    "rthooks.enabled=true",
+    "--set",
+    "rthooks.interface=nri-hook",
+    "--wait",
+    "--timeout",
+    "180s"
+  ],
+  "exit_code": 0,
+  "duration_ns": 64442098409,
+  "stdout": "NAME: runtimeguard-r1r2-orchestration\nLAST DEPLOYED: Wed Dec  9 13:54:50 2026\nNAMESPACE: kube-system\nSTATUS: deployed\nREVISION: 1\nTEST SUITE: None\n",
+  "stderr": ""
+}

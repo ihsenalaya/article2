@@ -1,0 +1,123 @@
+{
+  "formal": false,
+  "context": "kind-runtimeguard-r1r2-orchestration",
+  "status": "failed",
+  "conditions": {
+    "reference": {
+      "formal": false,
+      "condition": "reference",
+      "status": "passed",
+      "pods": {
+        "reference-a": {
+          "pod_uid": "9dbbbbda-8f20-4baf-aa7c-ad5602406de6",
+          "pod_ip": "10.244.1.3",
+          "worker": "runtimeguard-r1r2-orchestration-worker",
+          "stabilization": {
+            "start_skew_ns": 10375056,
+            "operations": 18,
+            "accepted_connects": 6
+          },
+          "measurement": {
+            "start_skew_ns": 1235680,
+            "operations": 36,
+            "accepted_connects": 12
+          }
+        },
+        "reference-b": {
+          "pod_uid": "eaf1bcc0-035e-4d9e-ac55-e6748d988b80",
+          "pod_ip": "10.244.1.4",
+          "worker": "runtimeguard-r1r2-orchestration-worker",
+          "stabilization": {
+            "start_skew_ns": 10412438,
+            "operations": 18,
+            "accepted_connects": 6
+          },
+          "measurement": {
+            "start_skew_ns": 1418082,
+            "operations": 36,
+            "accepted_connects": 12
+          }
+        }
+      },
+      "common_start_monotonic_ns": 9059765765495,
+      "joined_attempts": 108
+    },
+    "interrupted": {
+      "formal": false,
+      "condition": "interrupted",
+      "status": "interrupted_before_measurement",
+      "pods": {
+        "interrupted-a": {
+          "pod_uid": "04b17240-fdfe-42d1-9939-f229325043dd",
+          "pod_ip": "10.244.1.5",
+          "worker": "runtimeguard-r1r2-orchestration-worker"
+        }
+      },
+      "common_start_monotonic_ns": 9085426201463,
+      "failure": {
+        "pod": "interrupted-b",
+        "pod_uid": "d48c0e24-d7dd-4a06-a2ee-0f2f17e7eac2",
+        "reason": "ErrImageNeverPull"
+      }
+    },
+    "runtimeguard": {
+      "formal": false,
+      "condition": "runtimeguard",
+      "status": "failed",
+      "pods": {
+        "runtimeguard-a": {
+          "pod_uid": "f81a1022-65d1-48f0-9df5-ec7ecc3af050",
+          "pod_ip": "10.244.1.9",
+          "worker": "runtimeguard-r1r2-orchestration-worker",
+          "binding": {
+            "policy": "runtimeguard-a",
+            "policy_generation": 2,
+            "decision": "runtimeguard-a",
+            "cgroup_ids": [
+              "51551",
+              "51687"
+            ]
+          },
+          "stabilization": {
+            "start_skew_ns": 19207209,
+            "operations": 18,
+            "accepted_connects": 6
+          },
+          "measurement": {
+            "start_skew_ns": 1357885,
+            "operations": 36,
+            "accepted_connects": 12
+          }
+        },
+        "runtimeguard-b": {
+          "pod_uid": "cac55556-feb2-49a6-b297-5cabba8e64ce",
+          "pod_ip": "10.244.1.10",
+          "worker": "runtimeguard-r1r2-orchestration-worker",
+          "binding": {
+            "policy": "runtimeguard-b",
+            "policy_generation": 2,
+            "decision": "runtimeguard-b",
+            "cgroup_ids": [
+              "51619",
+              "51755"
+            ]
+          },
+          "stabilization": {
+            "start_skew_ns": 19267221,
+            "operations": 18,
+            "accepted_connects": 6
+          },
+          "measurement": {
+            "start_skew_ns": 1295168,
+            "operations": 36,
+            "accepted_connects": 12
+          }
+        }
+      },
+      "common_start_monotonic_ns": 9110497054015,
+      "joined_attempts": 108,
+      "reason": "Command '['/usr/bin/python3', '/mnt/c/Users/Ihsen/Documents/kubebuilder/article2/campaigns/r1-r2-cpu-v2-20261209/scripts/appraise_evidence.py', '--evidence', '/mnt/c/Users/Ihsen/Documents/kubebuilder/article2/campaigns/r1-r2-cpu-v2-20261209/local/orchestration/kind-run-02/runtimeguard/evidence.jsonl', '--policy', '/mnt/c/Users/Ihsen/Documents/kubebuilder/article2/campaigns/r1-r2-cpu-v2-20261209/local/orchestration/kind-run-02/runtimeguard/policy.jsonl', '--verifier', '/mnt/c/Users/Ihsen/Documents/kubebuilder/article2/operator/bin/r1r2-verify-evidence', '--public-key-file', '/mnt/c/Users/Ihsen/Documents/kubebuilder/article2/campaigns/r1-r2-cpu-v2-20261209/local/orchestration/kind-run-02/agent-public-key.txt', '--out', '/mnt/c/Users/Ihsen/Documents/kubebuilder/article2/campaigns/r1-r2-cpu-v2-20261209/local/orchestration/kind-run-02/runtimeguard/appraisal.jsonl']' returned non-zero exit status 2."
+    }
+  },
+  "failure": "Command '['/usr/bin/python3', '/mnt/c/Users/Ihsen/Documents/kubebuilder/article2/campaigns/r1-r2-cpu-v2-20261209/scripts/appraise_evidence.py', '--evidence', '/mnt/c/Users/Ihsen/Documents/kubebuilder/article2/campaigns/r1-r2-cpu-v2-20261209/local/orchestration/kind-run-02/runtimeguard/evidence.jsonl', '--policy', '/mnt/c/Users/Ihsen/Documents/kubebuilder/article2/campaigns/r1-r2-cpu-v2-20261209/local/orchestration/kind-run-02/runtimeguard/policy.jsonl', '--verifier', '/mnt/c/Users/Ihsen/Documents/kubebuilder/article2/operator/bin/r1r2-verify-evidence', '--public-key-file', '/mnt/c/Users/Ihsen/Documents/kubebuilder/article2/campaigns/r1-r2-cpu-v2-20261209/local/orchestration/kind-run-02/agent-public-key.txt', '--out', '/mnt/c/Users/Ihsen/Documents/kubebuilder/article2/campaigns/r1-r2-cpu-v2-20261209/local/orchestration/kind-run-02/runtimeguard/appraisal.jsonl']' returned non-zero exit status 2."
+}

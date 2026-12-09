@@ -1,0 +1,114 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "tetragon-a",
+        "namespace": "runtimeguard-orchestration",
+        "labels": {
+          "runtimeguard-validation-condition": "tetragon"
+        }
+      },
+      "spec": {
+        "restartPolicy": "Never",
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "workload",
+            "image": "runtimeguard-r1r2-perf:orchestration",
+            "imagePullPolicy": "Never",
+            "command": [
+              "/perf-workload"
+            ],
+            "args": [
+              "--op=mixed",
+              "--mixed-cycle=exec,file,network",
+              "--file-target=/validation/expected.txt",
+              "--network-target=10.244.0.5:8080",
+              "--offered-ops-per-second=9",
+              "--stabilization=2s",
+              "--duration=4s",
+              "--run-id=tetragon",
+              "--role=a",
+              "--start-monotonic-ns=8826211982437",
+              "--observe-effects"
+            ],
+            "volumeMounts": [
+              {
+                "name": "fixture",
+                "mountPath": "/validation",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "nodeName": "runtimeguard-r1r2-orchestration-worker",
+        "volumes": [
+          {
+            "name": "fixture",
+            "configMap": {
+              "name": "fixture"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "tetragon-b",
+        "namespace": "runtimeguard-orchestration",
+        "labels": {
+          "runtimeguard-validation-condition": "tetragon"
+        }
+      },
+      "spec": {
+        "restartPolicy": "Never",
+        "automountServiceAccountToken": false,
+        "containers": [
+          {
+            "name": "workload",
+            "image": "runtimeguard-r1r2-perf:orchestration",
+            "imagePullPolicy": "Never",
+            "command": [
+              "/perf-workload"
+            ],
+            "args": [
+              "--op=mixed",
+              "--mixed-cycle=exec,file,network",
+              "--file-target=/validation/expected.txt",
+              "--network-target=10.244.0.5:8080",
+              "--offered-ops-per-second=9",
+              "--stabilization=2s",
+              "--duration=4s",
+              "--run-id=tetragon",
+              "--role=b",
+              "--start-monotonic-ns=8826211982437",
+              "--observe-effects"
+            ],
+            "volumeMounts": [
+              {
+                "name": "fixture",
+                "mountPath": "/validation",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "nodeName": "runtimeguard-r1r2-orchestration-worker",
+        "volumes": [
+          {
+            "name": "fixture",
+            "configMap": {
+              "name": "fixture"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
