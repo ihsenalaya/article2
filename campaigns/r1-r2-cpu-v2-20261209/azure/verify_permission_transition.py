@@ -8,6 +8,7 @@ import uuid
 from bootstrap_pilot import KUBECTL, PILOT, WORKERS
 from verify_file_policy import TARGET, TOOLS
 from verify_recreation import POD, create_fixture, read_fixture, wait_policy
+from watch_permission_evidence import collect_permission_evidence, wait_for_signed_receipt
 
 DECISION = "transition-permission"
 STOP = "/tmp/runtimeguard-transition-stop"
@@ -83,12 +84,12 @@ def replace_decision(bootstrap, scope, namespace, version, pod, key, *, denied):
 
     applied = wait_policy(bootstrap, f"{label}-policy", f"{scope} get runtimesecuritypolicy {DECISION} "
                           "--ignore-not-found -o json", verified, delay=1)
-    return {"version": version, "generation": applied["metadata"]["generation"], "denied": denied,
+    return applied, {"version": version, "generation": applied["metadata"]["generation"], "denied": denied,
             "coordinator_submitted_monotonic_ns": submitted, "coordinator_acknowledged_monotonic_ns": acknowledged,
             "coordinator_observed_generation_monotonic_ns": time.monotonic_ns()}
 
 
-def run_load(bootstrap, scope, namespace, pod, key):
+def run_load(bootstrap, scope, namespace, pod, key, *, watch_directory=None):
     journal = bootstrap.out / "transition-reads.jsonl"
     with journal.open("xb") as output, (bootstrap.out / "transition-load.stderr").open("xb") as errors:
         process = subprocess.Popen(
@@ -102,7 +103,7 @@ def run_load(bootstrap, scope, namespace, pod, key):
             phases = []
             for version, denied in enumerate((False, True, False), start=1):
                 start = len(samples(journal))
-                phase = replace_decision(bootstrap, scope, namespace, version, pod, key, denied=denied)
+                policy, phase = replace_decision(bootstrap, scope, namespace, version, pod, key, denied=denied)
                 phase["samples_received_before_submit"] = start
                 phase["stable_samples"] = wait_reads(journal, process, start, denied=denied)
                 label = f"transition-v{version}-effect"
@@ -111,6 +112,10 @@ def run_load(bootstrap, scope, namespace, pod, key):
                 if phase["independent_effect"] != expected:
                     raise RuntimeError(f"{label}: independent read differs from the signed permission")
                 phases.append(phase)
+                if watch_directory:
+                    (bootstrap.out / "transition-phases.json").write_text(json.dumps(phases, indent=2) + "\n")
+                    phase["signed_receipt"] = wait_for_signed_receipt(
+                        bootstrap, watch_directory, namespace, DECISION, pod, policy)
                 (bootstrap.out / "transition-phases.json").write_text(json.dumps(phases, indent=2) + "\n")
             generations = [phase["generation"] for phase in phases]
             if generations != sorted(set(generations)):
@@ -126,7 +131,7 @@ def run_load(bootstrap, scope, namespace, pod, key):
                     process.wait(timeout=8)
 
 
-def verify_permission_transition(bootstrap, signer_path):
+def verify_permission_transition(bootstrap, signer_path, *, watch_proofs=False):
     if signer_path.stat().st_mode & 0o077:
         raise RuntimeError("The original scheduler signer must be private")
     key = json.loads(signer_path.read_text())
@@ -139,6 +144,9 @@ def verify_permission_transition(bootstrap, signer_path):
     bootstrap.kubectl("transition-namespace", f"create namespace {namespace}")
     try:
         pod = create_fixture(bootstrap, scope, namespace, WORKERS[0], "transition-fixture")
+        if watch_proofs:
+            with collect_permission_evidence(bootstrap, namespace, DECISION) as directory:
+                return run_load(bootstrap, scope, namespace, pod, key["PRIVATE_KEY_HEX"], watch_directory=directory)
         return run_load(bootstrap, scope, namespace, pod, key["PRIVATE_KEY_HEX"])
     finally:
         bootstrap.kubectl("transition-cleanup", f"delete namespace {namespace} --timeout=90s", timeout=105)
