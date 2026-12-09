@@ -4,7 +4,7 @@ import argparse
 from collections import Counter
 from decimal import Decimal
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from bootstrap_pilot import CONTROL, WORKERS
 from deallocate import EXPECTED
@@ -84,6 +84,17 @@ def replay(directory):
     verify_window(saved["baseline_samples"], 0, "allowed")
     last_attempt = saved["baseline_samples"][-1]
     last_generation = last_timestamp = 0
+    evidence = appraisals = None
+    if any("signed_receipt" in phase for phase in phases):
+        parent = PurePosixPath(cgroup).parent
+        parent_inode = int(output("transition-fixture-parent-cgroup"))
+        if (str(parent) != pod["parent_cgroup"] or parent_inode != pod["parent_cgroup_id"]
+                or parent_inode == pod["cgroup_id"]):
+            raise ValueError("The parent and container cgroups do not match the worker record")
+        evidence = [json.loads(line) for line in (directory / "transition-evidence-watch.jsonl").read_text().splitlines()]
+        appraisals = {row["resource_version"]: row for line in
+                      (directory / "transition-appraisals.jsonl").read_text().splitlines()
+                      if (row := json.loads(line)).get("status") == "appraised"}
     replayed = []
     for version, (phase, denied) in enumerate(zip(phases, (False, True, False)), 1):
         label = f"transition-v{version}"
@@ -125,8 +136,26 @@ def replay(directory):
             raise ValueError(f"{label}: the independent read differs")
         last_generation, last_timestamp = phase["generation"], observed
         last_attempt = phase["stable_samples"][-1]
-        replayed.append({"version": version, "generation": last_generation,
-                         "attempts": phase["stable_samples"], "independent_read": expected_independent})
+        result = {"version": version, "generation": last_generation,
+                  "attempts": phase["stable_samples"], "independent_read": expected_independent}
+        if evidence is not None:
+            receipt = phase["signed_receipt"]
+            appraisal = appraisals[receipt["resource_version"]]
+            watched = evidence[appraisal["evidence_line"] - 1]
+            proof = watched["object"]["status"]
+            if (watched["received_utc"] != receipt["received_utc"]
+                    or watched["object"]["metadata"]["resourceVersion"] != receipt["resource_version"]
+                    or proof["signature"]["payloadDigest"] != receipt["payload_digest"]
+                    or proof["evidenceSequence"] != receipt["sequence"] or proof["podUID"] != pod["uid"]
+                    or int(proof["cgroupID"]) != receipt["cgroup_id"]
+                    or receipt["cgroup_id"] not in {parent_inode, pod["cgroup_id"]}
+                    or {parent_inode, pod["cgroup_id"]} - {int(cgroup) for cgroup in status["appliedCgroupIDs"]}
+                    or proof["policyGeneration"] != last_generation
+                    or proof["policyHash"] != spec["derivation"]["policyHash"]):
+                raise ValueError(f"{label}: the signed proof does not bind to the applied policy and Pod")
+            result["signed_receipt"] = receipt
+            result["proof_valid_at_receipt"] = appraisal["verifier_exit"] == 0 and appraisal["verdict"]["valid"]
+        replayed.append(result)
 
     output("transition-load-stop")
     output("transition-cleanup")

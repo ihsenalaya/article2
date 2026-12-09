@@ -26,6 +26,7 @@ def main():
     parser.add_argument("--policy", type=Path, required=True)
     parser.add_argument("--verifier", type=Path, required=True)
     parser.add_argument("--public-key-file", type=Path, required=True)
+    parser.add_argument("--pod-uid", help="appraise only signed observations for this workload identity")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     public_key = args.public_key_file.read_text().strip()
@@ -72,6 +73,9 @@ def main():
                       "events_dropped_since_last_evidence": status.get("eventsDroppedSinceLastEvidence")}
             if not digest:
                 emit({**record, "status": "unsigned"})
+                continue
+            if args.pod_uid and status.get("podUID") != args.pod_uid:
+                emit({**record, "status": "outside_pod_scope"})
                 continue
             signed_count += 1
 

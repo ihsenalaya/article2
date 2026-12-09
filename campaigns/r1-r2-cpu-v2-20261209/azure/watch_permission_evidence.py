@@ -80,6 +80,9 @@ def collect_permission_evidence(bootstrap, namespace, name):
 def wait_for_signed_receipt(bootstrap, remote, namespace, name, pod, policy):
     generation = policy["metadata"]["generation"]
     policy_hash = policy["spec"]["derivation"]["policyHash"]
+    applied_cgroups = {int(cgroup) for cgroup in policy["status"]["appliedCgroupIDs"]}
+    pod_cgroups = {pod["cgroup_id"], pod["parent_cgroup_id"]}
+
 
     def matches(row):
         evidence = row.get("object") or {}
@@ -87,7 +90,7 @@ def wait_for_signed_receipt(bootstrap, remote, namespace, name, pod, policy):
         return (row["type"] in ("ADDED", "MODIFIED")
                 and spec.get("policyRef") == {"name": name, "namespace": namespace}
                 and spec.get("nodeName") == pod["worker"] and status.get("podUID") == pod["uid"]
-                and int(status.get("cgroupID") or 0) == pod["cgroup_id"]
+                and int(status.get("cgroupID") or 0) in pod_cgroups & applied_cgroups
                 and status.get("policyGeneration") == generation and status.get("policyHash") == policy_hash
                 and status.get("evidenceMode") == "real" and status.get("signature", {}).get("payloadDigest"))
 
@@ -96,5 +99,6 @@ def wait_for_signed_receipt(bootstrap, remote, namespace, name, pod, policy):
         "resource_version": receipt["object"]["metadata"]["resourceVersion"],
         "received_utc": receipt["received_utc"],
         "sequence": receipt["object"]["status"]["evidenceSequence"],
+        "cgroup_id": int(receipt["object"]["status"]["cgroupID"]),
         "payload_digest": receipt["object"]["status"]["signature"]["payloadDigest"],
     }

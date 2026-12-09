@@ -1,6 +1,8 @@
 """Verify signed file permission replacement under continuous benign reads."""
 import json
 import os
+from pathlib import PurePosixPath
+import shlex
 import subprocess
 import time
 import uuid
@@ -68,6 +70,10 @@ def replace_decision(bootstrap, scope, namespace, version, pod, key, *, denied):
                           """--type merge -p '{"status":{"decision":"allow"}}'""")
     acknowledged = time.monotonic_ns()
 
+    cgroup_ids = {pod["cgroup_id"]}
+    if "parent_cgroup_id" in pod:
+        cgroup_ids.add(pod["parent_cgroup_id"])
+
     def verified(value):
         policy = json.loads(value)
         spec, status = policy["spec"], policy.get("status", {})
@@ -77,7 +83,7 @@ def replace_decision(bootstrap, scope, namespace, version, pod, key, *, denied):
                 and status.get("appliedNodeName") == pod["worker"] and status.get("verificationStatus") == "Verified"
                 and status.get("evidenceMode") == "real"
                 and status.get("appliedPolicyGeneration") == policy["metadata"]["generation"]
-                and pod["cgroup_id"] in [int(cgroup) for cgroup in status.get("appliedCgroupIDs", [])]
+                and cgroup_ids <= {int(cgroup) for cgroup in status.get("appliedCgroupIDs", [])}
                 and spec.get("fileAccess", {}).get("deniedPathPrefixes", []) == expected_paths):
             return policy
         return None
@@ -145,6 +151,14 @@ def verify_permission_transition(bootstrap, signer_path, *, watch_proofs=False):
     try:
         pod = create_fixture(bootstrap, scope, namespace, WORKERS[0], "transition-fixture")
         if watch_proofs:
+            parent = PurePosixPath(pod["cgroup"]).parent
+            if (pod["uid"] not in parent.name and pod["uid"].replace("-", "_") not in parent.name):
+                raise RuntimeError("The Pod UID is absent from the container's parent cgroup")
+            command = "sudo -n stat -c '%i' -- " + shlex.quote(f"/sys/fs/cgroup{parent}")
+            inode = bootstrap.record("transition-fixture-parent-cgroup", bootstrap.ssh(
+                pod["worker"], command, timeout=16))
+            pod["parent_cgroup"] = str(parent)
+            pod["parent_cgroup_id"] = int(inode)
             with collect_permission_evidence(bootstrap, namespace, DECISION) as directory:
                 return run_load(bootstrap, scope, namespace, pod, key["PRIVATE_KEY_HEX"], watch_directory=directory)
         return run_load(bootstrap, scope, namespace, pod, key["PRIVATE_KEY_HEX"])
