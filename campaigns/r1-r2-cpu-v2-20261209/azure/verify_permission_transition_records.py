@@ -47,6 +47,14 @@ def replay(directory):
     versions = {n["metadata"]["name"]: n["status"]["nodeInfo"]["kernelVersion"] for n in nodes}
     if versions != {CONTROL: "6.8.0-1074-azure", **dict.fromkeys(WORKERS, "6.8.0-1064-azure")}:
         raise ValueError("Unexpected kernel configuration")
+    image = None
+    if (raw / "transition-image-input.json").is_file():
+        image = record("transition-image-input")
+        agents = record("transition-image-running")
+        if (len(agents) != len(WORKERS) or {agent["node"] for agent in agents} != set(WORKERS)
+                or any(not agent["ready"] or not agent["image_id"].endswith((image["manifest"], image["config"]))
+                       for agent in agents)):
+            raise ValueError("The live RuntimeGuard agents do not match the recorded build")
     phases = record("transition-phases")
     if len(phases) != 3 or phases != saved["phases"]:
         raise ValueError("The incremental phases and final session do not match")
@@ -106,6 +114,10 @@ def replay(directory):
         meta, spec, status = (policy[field] for field in ("metadata", "spec", "status"))
         binding = spec["binding"]
         expected_paths = [TARGET] if denied else []
+        if image and spec["agentIntegrity"]["expectedImageDigest"] != (
+            image["image"].rsplit(":", 1)[0] + "@" + image["manifest"]
+        ):
+            raise ValueError(f"{label}: the policy digest does not identify the running agent build")
         if (meta["name"] != DECISION or meta["namespace"] != identity["namespace"]
                 or binding["podUID"] != pod["uid"] or binding["decisionVersion"] != version
                 or spec["fileAccess"].get("deniedPathPrefixes", []) != expected_paths
@@ -159,11 +171,14 @@ def replay(directory):
 
     output("transition-load-stop")
     output("transition-cleanup")
-    return {"formal": False, "verified": True, "worker": pod["worker"], "pod_uid": pod["uid"],
-            "cgroup_id": pod["cgroup_id"], "baseline_attempts": saved["baseline_samples"],
-            "total_attempts": len(effects), "read_outcomes": dict(Counter(effects)),
-            "largest_worker_uptime_gap_between_attempts_s": str(max(gaps)),
-            "phases": replayed}
+    verdict = {"formal": False, "verified": True, "worker": pod["worker"], "pod_uid": pod["uid"],
+               "cgroup_id": pod["cgroup_id"], "baseline_attempts": saved["baseline_samples"],
+               "total_attempts": len(effects), "read_outcomes": dict(Counter(effects)),
+               "largest_worker_uptime_gap_between_attempts_s": str(max(gaps)),
+               "phases": replayed}
+    if image:
+        verdict["agent_manifest_digest"] = image["manifest"]
+    return verdict
 
 
 if __name__ == "__main__":
