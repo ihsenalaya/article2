@@ -10,7 +10,7 @@ import time
 import uuid
 
 from bootstrap_pilot import Bootstrap, CAMPAIGN
-from run_reference_load import NAMES, WORKER, FILE, archive_image, listener, reconcile, workloads, write_json
+from run_reference_load import NAMES, WORKER, FILE, FIXTURE, archive_image, listener, reconcile, workloads, write_json
 from transition_agent_image import replacement_agent
 from verify_direct_ops import EXEC, PILOT_IP, PORTS, POLICY, tetragon_policy
 from verify_file_policy import TARGET, TOOLS
@@ -34,18 +34,20 @@ def network(port):
             {"index": 1, "operator": "SPort", "values": [str(port)]}]
 
 
-def configure_tetragon(bootstrap, namespace, agent):
+def configure_tetragon(bootstrap, namespace, agent, *, projected_file):
     def hook(name, arg, kind, allowed, denied):
         return {"hook": name, "args": [{"index": arg, "type": kind}],
                 "selectors": [policy_selector("Override", denied), policy_selector("Post", allowed)]}
 
+    file_match = ({"index": 0, "operator": "Postfix", "values": ["/" + os.path.basename(FILE)]}
+                  if projected_file else equal(0, FILE))
     policy = {"apiVersion": "cilium.io/v1alpha1", "kind": "TracingPolicyNamespaced",
               "metadata": {"name": POLICY, "namespace": namespace},
               "spec": {"podSelector": {"matchExpressions": [{"key": "runtimeguard-reference", "operator": "Exists"}]},
                        "lsmhooks": [
                            hook("bprm_check_security", 0, "linux_binprm",
                                 [equal(0, "/bin/true", "/bin/busybox")], [equal(0, EXEC["deny"])]),
-                           hook("file_open", 0, "file", [equal(0, FILE)], [equal(0, TARGET)]),
+                           hook("file_open", 0, "file", [file_match], [equal(0, TARGET)]),
                            hook("socket_connect", 1, "sockaddr", network(PORT), network(PORTS["deny"])),
                        ]}}
     write_json(bootstrap.out, "comparison-tetragon-policy", policy)
@@ -115,10 +117,21 @@ def sample_workload_cgroups(bootstrap, planned):
             (bootstrap.out / "workload-cgroups-exit.txt").write_text(f"{status}\n")
 
 
-def run_load(bootstrap, namespace, image, condition, *, prepare=None):
+def projected_file_check(bootstrap, scope):
+    resolved = bootstrap.kubectl("comparison-file-resolved", f"{scope} exec clock -- readlink -f {FILE}",
+                                timeout=15).strip()
+    if not resolved.startswith("/validation/") or not resolved.endswith("/expected.txt"):
+        raise RuntimeError("The ConfigMap fixture resolved outside the mounted fixture")
+    output = bootstrap.kubectl("comparison-file-positive", f"{scope} exec clock -- cat {FILE}", timeout=15)
+    if output != FIXTURE:
+        raise RuntimeError("The read of the projected fixture did not return its recorded bytes")
+
+
+def run_load(bootstrap, namespace, image, condition, *, prepare=None, clock_check=None):
     with listener(bootstrap, PORT) as target:
         workloads(bootstrap, namespace, image, target, prepare=prepare, startup_seconds=80 if prepare else 40,
-                  instrument=lambda planned: sample_workload_cgroups(bootstrap, planned))
+                  instrument=lambda planned: sample_workload_cgroups(bootstrap, planned),
+                  clock_check=clock_check)
     report = reconcile(bootstrap.out, condition)
     write_json(bootstrap.out, "reference-summary", report)
     if not report["valid"]:
@@ -165,22 +178,27 @@ def authorize(bootstrap, namespace, target_image, private_key):
     return int(reading.strip())
 
 
-def protected_load(bootstrap, previous, workload_bundle, workload_image, tetragon, agent_bundle, image):
-    archive_image(bootstrap, workload_bundle, workload_image)
+def tetragon_load(bootstrap, workload_image, tetragon, *, projected_file=False):
     tet = Bootstrap(bootstrap.config, bootstrap.out / "tetragon")
 
     def with_tetragon(active, namespace, agents):
-        configure_tetragon(active, namespace, agents[WORKER])
+        configure_tetragon(active, namespace, agents[WORKER], projected_file=projected_file)
         try:
-            return run_load(active, namespace, workload_image, "tetragon")
+            return run_load(active, namespace, workload_image, "tetragon",
+                            clock_check=projected_file_check if projected_file else None)
         finally:
             collect_tetragon(active, namespace)
 
+    return verify_tetragon(tet, tetragon, check=with_tetragon)
+
+
+def protected_load(bootstrap, previous, workload_bundle, workload_image, tetragon, agent_bundle, image):
+    archive_image(bootstrap, workload_bundle, workload_image)
     try:
-        tet_result = verify_tetragon(tet, tetragon, check=with_tetragon)
+        tet_result = tetragon_load(bootstrap, workload_image, tetragon)
     except (RuntimeError, ValueError, subprocess.SubprocessError) as error:
         tet_result = {"formal": False, "valid": False, "error": str(error)}
-        write_json(tet.out, "comparison-tetragon-failure", tet_result)
+        write_json(bootstrap.out / "tetragon", "comparison-tetragon-failure", tet_result)
     pods = json.loads(bootstrap.kubectl("comparison-remaining-tetragon",
                                         f"-n kube-system get pods -l {SELECTOR} -o json"))
     if pods["items"]:

@@ -15,8 +15,8 @@ import time
 from bootstrap_pilot import Bootstrap, CONTROL, HERE, KUBECTL, PILOT, WORKERS
 from deallocate import EXPECTED, GROUP
 from pilot_session import az, interrupt, ssh_config
-from run_protected_load import protected_load
-from run_reference_load import read_workload_bundle, run_reference_load
+from run_protected_load import protected_load, tetragon_load
+from run_reference_load import archive_image, read_workload_bundle, run_reference_load
 from transition_agent_image import read_image_bundle, replacement_agent
 from verify_direct_ops import verify_runtimeguard_ops, verify_tetragon_ops
 from verify_file_policy import TOOLS, check_file_policy
@@ -89,6 +89,8 @@ def main():
                         help="run the ten-Pod, positive reference load pilot with this verified OCI bundle")
     checks.add_argument("--protected-workload-bundle", type=Path,
                         help="run Tetragon and corrected RuntimeGuard at the verified reference load")
+    checks.add_argument("--tetragon-workload-bundle", type=Path,
+                        help="repeat only the Tetragon load check with the projected file selector")
     parser.add_argument("--transition-watch-proofs", action="store_true",
                         help="collect each signed permission generation before continuing")
     parser.add_argument("--transition-agent-bundle", type=Path,
@@ -96,7 +98,9 @@ def main():
     args = parser.parse_args()
     if args.reference_workload_bundle and (not args.archive_workers_only or args.tetragon_manifest):
         parser.error("--reference-workload-bundle requires isolated archived workers")
-    workload_directory = args.reference_workload_bundle or args.protected_workload_bundle
+    if args.tetragon_workload_bundle and not (args.archive_workers_only and args.tetragon_manifest):
+        parser.error("--tetragon-workload-bundle requires archived workers and a comparator manifest")
+    workload_directory = args.reference_workload_bundle or args.protected_workload_bundle or args.tetragon_workload_bundle
     workload_image = read_workload_bundle(workload_directory) if workload_directory else None
     if args.protected_workload_bundle and not (args.archive_workers_only and args.tetragon_manifest
                                                and args.transition_agent_bundle):
@@ -185,6 +189,9 @@ def main():
             status["protected_load"] = protected_load(bootstrap, args.previous_session, workload_directory,
                                                       workload_image, tetragon_manifest,
                                                       args.transition_agent_bundle, agent_image)
+        elif args.tetragon_workload_bundle:
+            archive_image(bootstrap, workload_directory, workload_image)
+            status["tetragon_load"] = tetragon_load(bootstrap, workload_image, tetragon_manifest, projected_file=True)
         elif workload_image:
             status["reference_load"] = run_reference_load(bootstrap, args.reference_workload_bundle, workload_image)
         elif tetragon_manifest and args.recreation:

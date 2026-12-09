@@ -154,15 +154,22 @@ done
     write_json(bootstrap.out, "reference-workload-identities", identities)
 
 
-def workloads(bootstrap, namespace, image, target, *, prepare=None, instrument=None, startup_seconds=40):
+def workloads(bootstrap, namespace, image, target, *, prepare=None, instrument=None, startup_seconds=40,
+              clock_check=None):
     scope = f"-n {namespace}"
     bootstrap.kubectl("reference-fixture", "apply -f -", body=json.dumps({
         "apiVersion": "v1", "kind": "ConfigMap", "metadata": {"name": "fixture", "namespace": namespace},
         "data": {"expected.txt": FIXTURE},
     }).encode())
     clock = pod("clock", namespace, image["image"], ["sleep", "180"])
+    if clock_check:
+        clock["spec"]["containers"][0]["volumeMounts"] = [
+            {"name": "fixture", "mountPath": "/validation", "readOnly": True}
+        ]
     bootstrap.kubectl("reference-clock", "create -f -", body=json.dumps(clock).encode())
     bootstrap.kubectl("reference-clock-ready", f"{scope} wait pod/clock --for=condition=Ready --timeout=45s", timeout=50)
+    if clock_check:
+        clock_check(bootstrap, scope)
     # This positive connection is recorded separately from all scheduled workload operations.
     positive = json.loads(bootstrap.kubectl("reference-network-positive", f"{scope} exec clock -- /perf-workload "
                                              f"--op=network --n=1 --network-target={target}", timeout=16))
