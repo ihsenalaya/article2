@@ -15,13 +15,16 @@ LABELS = {"runtimeguard-recreation": "fixture"}
 
 
 def create_fixture(bootstrap, scope, namespace, worker, phase):
+    mount = [{"name": "fixture", "mountPath": "/validation"}]
     pod = {"apiVersion": "v1", "kind": "Pod",
            "metadata": {"name": POD, "namespace": namespace, "labels": LABELS},
            "spec": {"nodeName": worker, "restartPolicy": "Never", "automountServiceAccountToken": False,
+                    "initContainers": [{"name": "prepare-fixture", "image": "busybox:1.36",
+                                        "command": ["sh", "-ec", f"printf '%s' \"$PILOT_FIXTURE\" > {TARGET}"],
+                                        "env": [{"name": "PILOT_FIXTURE", "value": FIXTURE.decode()}],
+                                        "volumeMounts": mount}],
                     "containers": [{"name": "fixture", "image": "busybox:1.36",
-                                    "command": ["sh", "-ec", f"printf '%s' \"$PILOT_FIXTURE\" > {TARGET}; exec sleep 300"],
-                                    "env": [{"name": "PILOT_FIXTURE", "value": FIXTURE.decode()}],
-                                    "volumeMounts": [{"name": "fixture", "mountPath": "/validation"}]}],
+                                    "command": ["sleep", "300"], "volumeMounts": mount}],
                     "volumes": [{"name": "fixture", "emptyDir": {}}]}}
     bootstrap.kubectl(f"{phase}-create", "create -f -", body=json.dumps(pod).encode())
     bootstrap.kubectl(f"{phase}-ready", f"{scope} wait --for=condition=Ready pod/{POD} --timeout=90s", timeout=100)
@@ -165,6 +168,7 @@ def verify_tetragon_recreation(bootstrap, namespace, agents):
     policy = {"apiVersion": "cilium.io/v1alpha1", "kind": "TracingPolicyNamespaced",
               "metadata": {"name": POLICY, "namespace": namespace},
               "spec": {"podSelector": {"matchLabels": LABELS},
+                       "containerSelector": {"matchLabels": {"name": "fixture"}},
                        "lsmhooks": [{"hook": "file_open", "args": [{"index": 0, "type": "file"}],
                                      "selectors": [{"matchArgs": [{"index": 0, "operator": "Equal", "values": [TARGET]}],
                                                     "matchActions": [{"action": "Override", "argError": -1}]}]}]}}
