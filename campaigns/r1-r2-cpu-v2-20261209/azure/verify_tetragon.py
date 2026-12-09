@@ -16,7 +16,8 @@ RUNTIMEGUARD = (
 
 def stop_runtimeguard(bootstrap):
     for label, namespace, resource in RUNTIMEGUARD:
-        bootstrap.kubectl(f"stop-runtimeguard-{label}", f"-n {namespace} delete {resource} --timeout=90s", timeout=100)
+        bootstrap.kubectl(f"stop-runtimeguard-{label}",
+                         f"-n {namespace} delete {resource} --cascade=foreground --timeout=90s", timeout=100)
         pods = json.loads(bootstrap.kubectl(f"remaining-runtimeguard-{label}", f"-n {namespace} get pods -o json"))
         if pods["items"]:
             raise RuntimeError(f"RuntimeGuard {label} Pods still present")
@@ -82,7 +83,7 @@ def check_reads(bootstrap, namespace, agents):
         for attempt in range(1, 21):
             output = bootstrap.kubectl(f"{name}-policy-list-{attempt:02}", command, timeout=15)
             rows = [line.lower().split() for line in output.splitlines() if "deny-fixture-read" in line]
-            if any(namespace in row and "enabled" in row for row in rows):
+            if any(namespace in row and "enabled" in row and "enforce" in row for row in rows):
                 break
             if time.monotonic() >= deadline:
                 raise RuntimeError(f"{worker}: Tetragon policy was not enabled")
@@ -93,6 +94,7 @@ def check_reads(bootstrap, namespace, agents):
         cat = bootstrap.ssh(PILOT, f"{KUBECTL} {inside} cat {TARGET}", timeout=15)
         result = {"exit_code": cat.returncode, "stdout": cat.stdout.decode(), "stderr": cat.stderr.decode()}
         (bootstrap.out / f"{name}-independent-read.json").write_text(json.dumps(result, indent=2) + "\n")
+        bootstrap.kubectl(f"{name}-policy-after", command + " -o json", timeout=15)
         verified[worker] = (not after["success"] and after["errno_is_eperm"] and not after["side_effect_observed"]
                             and cat.returncode != 0 and not cat.stdout and TARGET in result["stderr"]
                             and "Operation not permitted" in result["stderr"])
@@ -116,5 +118,8 @@ def verify_tetragon(bootstrap, manifest):
         bootstrap.kubectl("tetragon-file-namespace", f"create namespace {namespace}")
         return check_reads(bootstrap, namespace, agents)
     finally:
-        bootstrap.kubectl("tetragon-file-cleanup", f"delete namespace {namespace} --ignore-not-found --timeout=90s", timeout=100)
-        bootstrap.kubectl("tetragon-chart-cleanup", "delete --ignore-not-found --timeout=90s -f -", body=manifest, timeout=100)
+        try:
+            bootstrap.kubectl("tetragon-file-cleanup", f"delete namespace {namespace} --ignore-not-found --timeout=90s", timeout=100)
+        finally:
+            bootstrap.kubectl("tetragon-chart-cleanup", "delete --ignore-not-found --cascade=foreground --timeout=90s -f -",
+                             body=manifest, timeout=100)
