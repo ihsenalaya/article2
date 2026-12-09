@@ -1,0 +1,108 @@
+{
+  "apiVersion": "aiops.imperium.io/v1alpha1",
+  "kind": "RuntimeSecurityPolicy",
+  "metadata": {
+    "creationTimestamp": "2026-12-09T11:13:38Z",
+    "generation": 2,
+    "name": "kind-smoke",
+    "namespace": "runtimeguard-validation",
+    "ownerReferences": [
+      {
+        "apiVersion": "aiops.imperium.io/v1alpha1",
+        "blockOwnerDeletion": true,
+        "controller": true,
+        "kind": "AIPlacementDecision",
+        "name": "kind-smoke",
+        "uid": "1efd583c-05be-4527-9857-79d3c91749f5"
+      }
+    ],
+    "resourceVersion": "783",
+    "uid": "9a7fa7b9-5da6-4c7a-94b9-e77be11078f9"
+  },
+  "spec": {
+    "agentIntegrity": {
+      "expectedImageDigest": "runtimeguard-r1r2-agent@sha256:65a7fc33ea98ca5b961daba5c8292037944354e2892bd5b04b86bd5dfff7c707"
+    },
+    "binding": {
+      "decisionEpoch": 1,
+      "decisionID": "runtimeguard-validation/kind-smoke",
+      "decisionNonce": "1796814817770050589",
+      "decisionVersion": 1,
+      "imageDigest": "test-image-digest",
+      "modelDigest": "test-model-digest",
+      "nodeIdentity": "runtimeguard-r1r2-20261209-worker",
+      "podSpecHash": "test-pod-spec-hash",
+      "podUID": "4a5c0dc6-91e8-4a3e-9c99-dd1fc52cd6be",
+      "runtimeClass": "kata-qemu-snp"
+    },
+    "bpfLock": {},
+    "derivation": {
+      "decisionHash": "3b4a95bc826fcf4338c217c7e8267f1840160b1fe37fe8e5460c2c8e1aa754ef",
+      "derivationVersion": "runtime-guard-policy-derivation/v1",
+      "evidenceHash": "test-evidence-hash",
+      "policyHash": "6d76e06cb39c0c90ded5005d46958a5e73ff2c3310c492ed41de3fc9b49f30e5",
+      "tokenHash": "76d47bdca4389c0c85dce7368a1d7057d1b30415f692434f3f376ea26cf0a947",
+      "upstreamPolicyHash": "test-policy-hash"
+    },
+    "deviceAccess": {
+      "defaultAction": "deny"
+    },
+    "enforcementMode": "audit",
+    "exec": {
+      "defaultAction": "allow"
+    },
+    "fileAccess": {
+      "defaultAction": "allow"
+    },
+    "networkEgress": {
+      "defaultAction": "allow"
+    },
+    "placementDecisionRef": {
+      "name": "kind-smoke",
+      "namespace": "runtimeguard-validation"
+    },
+    "targetRef": {
+      "name": "kind-smoke",
+      "namespace": "runtimeguard-validation"
+    }
+  },
+  "status": {
+    "appliedCgroupIDs": [
+      "20047",
+      "19979"
+    ],
+    "appliedNodeName": "runtimeguard-r1r2-20261209-worker",
+    "appliedPolicyGeneration": 2,
+    "conditions": [
+      {
+        "lastTransitionTime": "2026-12-09T11:13:38Z",
+        "message": "policy schema accepted; agent integrity/enforcement status pending node agent (Phase 4)",
+        "reason": "PolicyAccepted",
+        "status": "True",
+        "type": "Ready"
+      },
+      {
+        "lastTransitionTime": "2026-12-09T11:13:39Z",
+        "message": "placement token verified against trust anchor",
+        "reason": "Verified",
+        "status": "True",
+        "type": "Verified"
+      },
+      {
+        "lastTransitionTime": "2026-12-09T11:13:42Z",
+        "message": "policy generation 2 applied to 2 cgroup(s) on node runtimeguard-r1r2-20261209-worker",
+        "observedGeneration": 2,
+        "reason": "PolicyApplied",
+        "status": "True",
+        "type": "EnforcementReady"
+      }
+    ],
+    "decision": "active",
+    "enforcementReadyAt": "2026-12-09T11:13:42Z",
+    "enforcementReadyMonotonicNs": 3091922814528,
+    "evidenceMode": "simulated",
+    "firstObservedOperationMonotonicNs": 3093174899206,
+    "observedGeneration": 2,
+    "verificationStatus": "Verified"
+  }
+}

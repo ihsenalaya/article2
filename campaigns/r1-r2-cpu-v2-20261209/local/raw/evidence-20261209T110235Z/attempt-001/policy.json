@@ -1,0 +1,108 @@
+{
+    "apiVersion": "aiops.imperium.io/v1alpha1",
+    "kind": "RuntimeSecurityPolicy",
+    "metadata": {
+        "creationTimestamp": "2026-12-09T11:00:17Z",
+        "generation": 2,
+        "name": "kind-smoke",
+        "namespace": "runtimeguard-validation",
+        "ownerReferences": [
+            {
+                "apiVersion": "aiops.imperium.io/v1alpha1",
+                "blockOwnerDeletion": true,
+                "controller": true,
+                "kind": "AIPlacementDecision",
+                "name": "kind-smoke",
+                "uid": "86a85dea-95dc-45c6-88d3-7bbd2349edf5"
+            }
+        ],
+        "resourceVersion": "2071",
+        "uid": "24e98975-0371-4de5-a47f-94aec67de8a3"
+    },
+    "spec": {
+        "agentIntegrity": {
+            "expectedImageDigest": "runtimeguard-r1r2-agent@sha256:565b73c426daf1870fe990edd55bb67f4f929ffccb2610f3907d1f024a23dcad"
+        },
+        "binding": {
+            "decisionEpoch": 1,
+            "decisionID": "runtimeguard-validation/kind-smoke",
+            "decisionNonce": "1796814004897742660",
+            "decisionVersion": 1,
+            "imageDigest": "test-image-digest",
+            "modelDigest": "test-model-digest",
+            "nodeIdentity": "runtimeguard-r1r2-20261209-worker",
+            "podSpecHash": "test-pod-spec-hash",
+            "podUID": "3b1aec41-64ad-40f2-a179-4fa47b3d9820",
+            "runtimeClass": "kata-qemu-snp"
+        },
+        "bpfLock": {},
+        "derivation": {
+            "decisionHash": "c021b8600ff9208e69e5983e000bf34892f8f2dd0ec1edeac1b511fc0e3f9ce1",
+            "derivationVersion": "runtime-guard-policy-derivation/v1",
+            "evidenceHash": "test-evidence-hash",
+            "policyHash": "bf829c1f49df2fbe808d2a8d118fe8bf2afa077b3262155040ab624ee9d5a944",
+            "tokenHash": "8548efeb0ee4dcaf0c6ec7d5ee26d804eded8752617fe0c84340061c380071f5",
+            "upstreamPolicyHash": "test-policy-hash"
+        },
+        "deviceAccess": {
+            "defaultAction": "deny"
+        },
+        "enforcementMode": "audit",
+        "exec": {
+            "defaultAction": "allow"
+        },
+        "fileAccess": {
+            "defaultAction": "allow"
+        },
+        "networkEgress": {
+            "defaultAction": "allow"
+        },
+        "placementDecisionRef": {
+            "name": "kind-smoke",
+            "namespace": "runtimeguard-validation"
+        },
+        "targetRef": {
+            "name": "kind-smoke",
+            "namespace": "runtimeguard-validation"
+        }
+    },
+    "status": {
+        "appliedCgroupIDs": [
+            "11401",
+            "11469"
+        ],
+        "appliedNodeName": "runtimeguard-r1r2-20261209-worker",
+        "appliedPolicyGeneration": 2,
+        "conditions": [
+            {
+                "lastTransitionTime": "2026-12-09T11:00:06Z",
+                "message": "placement token verified against trust anchor",
+                "reason": "Verified",
+                "status": "True",
+                "type": "Verified"
+            },
+            {
+                "lastTransitionTime": "2026-12-09T11:00:17Z",
+                "message": "policy schema accepted; agent integrity/enforcement status pending node agent (Phase 4)",
+                "reason": "PolicyAccepted",
+                "status": "True",
+                "type": "Ready"
+            },
+            {
+                "lastTransitionTime": "2026-12-09T11:00:07Z",
+                "message": "policy generation 2 applied to 2 cgroup(s) on node runtimeguard-r1r2-20261209-worker",
+                "observedGeneration": 2,
+                "reason": "PolicyApplied",
+                "status": "True",
+                "type": "EnforcementReady"
+            }
+        ],
+        "decision": "active",
+        "enforcementReadyAt": "2026-12-09T11:00:07Z",
+        "enforcementReadyMonotonicNs": 2276749711823,
+        "evidenceMode": "simulated",
+        "firstObservedOperationMonotonicNs": 2277844271253,
+        "observedGeneration": 2,
+        "verificationStatus": "Verified"
+    }
+}

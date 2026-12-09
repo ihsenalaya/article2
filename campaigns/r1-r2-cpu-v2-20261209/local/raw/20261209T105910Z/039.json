@@ -1,0 +1,19 @@
+{
+  "command": [
+    "kubectl",
+    "--context",
+    "kind-runtimeguard-r1r2-20261209",
+    "-n",
+    "aiops-system",
+    "get",
+    "runtimeplacementevidence",
+    "kind-smoke",
+    "-o",
+    "json"
+  ],
+  "start": "2026-12-09T11:00:19.365747+00:00",
+  "elapsed_ns": 499509999,
+  "exit_code": 0,
+  "stdout": "{\n    \"apiVersion\": \"aiops.imperium.io/v1alpha1\",\n    \"kind\": \"RuntimePlacementEvidence\",\n    \"metadata\": {\n        \"creationTimestamp\": \"2026-12-09T11:00:17Z\",\n        \"generation\": 1,\n        \"name\": \"kind-smoke\",\n        \"namespace\": \"aiops-system\",\n        \"resourceVersion\": \"2092\",\n        \"uid\": \"67b53f59-7db7-4c62-91ce-e2d216a987c0\"\n    },\n    \"spec\": {\n        \"nodeName\": \"runtimeguard-r1r2-20261209-worker\",\n        \"policyRef\": {\n            \"name\": \"kind-smoke\",\n            \"namespace\": \"runtimeguard-validation\"\n        },\n        \"targetRef\": {\n            \"name\": \"kind-smoke\",\n            \"namespace\": \"runtimeguard-validation\"\n        }\n    },\n    \"status\": {\n        \"agentIntegrity\": {\n            \"digestVerified\": true,\n            \"imageDigest\": \"runtimeguard-r1r2-agent@sha256:565b73c426daf1870fe990edd55bb67f4f929ffccb2610f3907d1f024a23dcad\"\n        },\n        \"authorizationState\": \"authorized\",\n        \"behavior\": {\n            \"deviceAccessDenied\": 10,\n            \"execAllowed\": 10,\n            \"fileOpenAllowed\": 160\n        },\n        \"cgroupID\": \"11401\",\n        \"conformance\": \"violation\",\n        \"decisionHash\": \"c021b8600ff9208e69e5983e000bf34892f8f2dd0ec1edeac1b511fc0e3f9ce1\",\n        \"decisionID\": \"runtimeguard-validation/kind-smoke\",\n        \"evidenceMode\": \"simulated\",\n        \"evidenceSequence\": 1,\n        \"hookSetDigest\": \"b3435473634b9c7a5885b94d45376e5e065fdb26cac3977f1def37d8ce09ea99\",\n        \"lastAuthorizationSync\": \"2026-12-09T11:00:12Z\",\n        \"lastHeartbeat\": \"2026-12-09T11:00:17Z\",\n        \"monitorEpoch\": \"fd912884500370a527a7610b967659b3\",\n        \"monitorID\": \"agent-runtimeguard-r1r2-20261209-worker\",\n        \"podUID\": \"3b1aec41-64ad-40f2-a179-4fa47b3d9820\",\n        \"policyGeneration\": 2,\n        \"policyHash\": \"bf829c1f49df2fbe808d2a8d118fe8bf2afa077b3262155040ab624ee9d5a944\",\n        \"signature\": {\n            \"algorithm\": \"ed25519\",\n            \"expiresAt\": \"2026-12-09T11:10:17Z\",\n            \"issuedAt\": \"2026-12-09T11:00:17Z\",\n            \"keyIdentifier\": \"agent-runtimeguard-r1r2-20261209-worker\",\n            \"payloadDigest\": \"5eeb9229a3f00180bc5e651dd36148eabf45b8dfa437df007bad3318e7409e8a\",\n            \"signature\": \"0c0bddf8f29fb028918e794357588e156947deae00fb6cff340d44b64bc59618e943987f59bb9a683bc576ba441dc4fea103e6c663e6d624839be67da4913b01\"\n        }\n    }\n}\n",
+  "stderr": ""
+}

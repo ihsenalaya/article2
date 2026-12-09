@@ -1,0 +1,21 @@
+{
+  "command": [
+    "go",
+    "run",
+    "./cmd/mint-test-decision",
+    "--name=kind-smoke",
+    "--namespace=runtimeguard-validation",
+    "--target-name=kind-smoke",
+    "--pod-uid=3b1aec41-64ad-40f2-a179-4fa47b3d9820",
+    "--node-identity=runtimeguard-r1r2-20261209-worker",
+    "--exec-enforcement-mode=audit",
+    "--exec-default-action=allow",
+    "--file-default-action=allow",
+    "--network-default-action=allow"
+  ],
+  "start": "2026-12-09T11:00:03.099009+00:00",
+  "elapsed_ns": 1817182561,
+  "exit_code": 0,
+  "stdout": "apiVersion: aiops.imperium.io/v1alpha1\nkind: AIPlacementDecision\nmetadata:\n  name: kind-smoke\n  namespace: runtimeguard-validation\n  annotations:\n    ai.sovereign.io/placement-token: \"{\\\"payload\\\":{\\\"decision_id\\\":\\\"runtimeguard-validation/kind-smoke\\\",\\\"decision_version\\\":1,\\\"decision_epoch\\\":1,\\\"decision_nonce\\\":\\\"1796814004897742660\\\",\\\"pod_uid\\\":\\\"3b1aec41-64ad-40f2-a179-4fa47b3d9820\\\",\\\"pod_spec_hash\\\":\\\"test-pod-spec-hash\\\",\\\"image_digest\\\":\\\"test-image-digest\\\",\\\"model_digest\\\":\\\"test-model-digest\\\",\\\"node_identity\\\":\\\"runtimeguard-r1r2-20261209-worker\\\",\\\"runtime_class\\\":\\\"kata-qemu-snp\\\",\\\"evidence_hash\\\":\\\"test-evidence-hash\\\",\\\"policy_hash\\\":\\\"test-policy-hash\\\",\\\"issued_at\\\":1796814004,\\\"expires_at\\\":1796815804,\\\"exec_policy_request\\\":{\\\"enforcement_mode\\\":\\\"audit\\\",\\\"default_action\\\":\\\"allow\\\"},\\\"file_policy_request\\\":{\\\"default_action\\\":\\\"allow\\\"},\\\"network_policy_request\\\":{\\\"default_action\\\":\\\"allow\\\"}},\\\"signature\\\":\\\"ca863ff03775b43573d28aea0a9083a6b5df0eae7fb519f379677e9d420ab6f972074c0a269773f8d5bc9ea6e5787b97365e8552ae77c1a2331623c727ffd200\\\"}\"\nspec:\n  targetRef:\n    name: kind-smoke\n    namespace: runtimeguard-validation\n  policyRef:\n    name: test-policy\n    namespace: runtimeguard-validation\n  schedulerName: ai-attestation-scheduler\nstatus:\n  decision: allow\n",
+  "stderr": ""
+}

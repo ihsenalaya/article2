@@ -1,0 +1,7 @@
+# Azure provisioning preflight
+
+The authenticated Azure CLI default account was enabled. Both Standard_D4s_v7 and Standard_D8s_v7 appeared in eastus2 without SKU restrictions. The quota check returned 82 vCPUs available regionally and 10 in the StandardDsv7Family. The prescribed four VMs require 24 Dsv7 vCPUs. The shortfall was 14 vCPUs at the time checked. No campaign resource group, VM, disk, public IP, registry or other Azure resource was created. Campaign VM usage was zero hours. There was nothing to deallocate or delete, and account billing was not queried.
+
+The archived public retail catalog gives USD 0.265 per D4s_v7-hour and USD 0.529 per D8s_v7-hour for the applicable published Linux compute meters. The four VMs would cost USD 1.588 per running hour at those rates. The planned six-hour main comparison alone would therefore cost USD 9.528 for VM compute while all four run. Account-specific rates, disks, network, registry and ancillary cost remain unverified. This is a compute scenario and does not estimate total campaign spend. See the [Azure Retail Prices API](https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices).
+
+`python3 campaigns/r1-r2-cpu-v2-20261209/azure/preflight.py` reproduces the read-only account, quota and public retail checks and creates a new dated record. Exit 2 indicates the quota gate is closed. A successful quota check would still leave the pilot-ready infrastructure, permissions, network, full pricing and image checks to complete.

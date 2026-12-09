@@ -1,0 +1,57 @@
+{
+  "apiVersion": "aiops.imperium.io/v1alpha1",
+  "kind": "RuntimePlacementEvidence",
+  "metadata": {
+    "creationTimestamp": "2026-12-09T11:00:17Z",
+    "generation": 1,
+    "name": "kind-smoke",
+    "namespace": "aiops-system",
+    "resourceVersion": "2092",
+    "uid": "67b53f59-7db7-4c62-91ce-e2d216a987c0"
+  },
+  "spec": {
+    "nodeName": "runtimeguard-r1r2-20261209-worker",
+    "policyRef": {
+      "name": "kind-smoke",
+      "namespace": "runtimeguard-validation"
+    },
+    "targetRef": {
+      "name": "kind-smoke",
+      "namespace": "runtimeguard-validation"
+    }
+  },
+  "status": {
+    "agentIntegrity": {
+      "digestVerified": true,
+      "imageDigest": "runtimeguard-r1r2-agent@sha256:565b73c426daf1870fe990edd55bb67f4f929ffccb2610f3907d1f024a23dcad"
+    },
+    "authorizationState": "authorized",
+    "behavior": {
+      "deviceAccessDenied": 10,
+      "execAllowed": 10,
+      "fileOpenAllowed": 160
+    },
+    "cgroupID": "11401",
+    "conformance": "violation",
+    "decisionHash": "c021b8600ff9208e69e5983e000bf34892f8f2dd0ec1edeac1b511fc0e3f9ce1",
+    "decisionID": "runtimeguard-validation/kind-smoke",
+    "evidenceMode": "simulated",
+    "evidenceSequence": 1,
+    "hookSetDigest": "b3435473634b9c7a5885b94d45376e5e065fdb26cac3977f1def37d8ce09ea99",
+    "lastAuthorizationSync": "2026-12-09T11:00:12Z",
+    "lastHeartbeat": "2026-12-09T11:00:17Z",
+    "monitorEpoch": "fd912884500370a527a7610b967659b3",
+    "monitorID": "agent-runtimeguard-r1r2-20261209-worker",
+    "podUID": "3b1aec41-64ad-40f2-a179-4fa47b3d9820",
+    "policyGeneration": 2,
+    "policyHash": "bf829c1f49df2fbe808d2a8d118fe8bf2afa077b3262155040ab624ee9d5a944",
+    "signature": {
+      "algorithm": "ed25519",
+      "expiresAt": "2026-12-09T11:10:17Z",
+      "issuedAt": "2026-12-09T11:00:17Z",
+      "keyIdentifier": "agent-runtimeguard-r1r2-20261209-worker",
+      "payloadDigest": "5eeb9229a3f00180bc5e651dd36148eabf45b8dfa437df007bad3318e7409e8a",
+      "signature": "0c0bddf8f29fb028918e794357588e156947deae00fb6cff340d44b64bc59618e943987f59bb9a683bc576ba441dc4fea103e6c663e6d624839be67da4913b01"
+    }
+  }
+}

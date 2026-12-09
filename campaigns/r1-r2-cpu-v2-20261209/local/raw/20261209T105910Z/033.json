@@ -1,0 +1,21 @@
+{
+  "command": [
+    "kubectl",
+    "--context",
+    "kind-runtimeguard-r1r2-20261209",
+    "-n",
+    "runtimeguard-validation",
+    "patch",
+    "aiplacementdecision",
+    "kind-smoke",
+    "--subresource=status",
+    "--type=merge",
+    "-p",
+    "{\"status\":{\"decision\":\"allow\"}}"
+  ],
+  "start": "2026-12-09T11:00:17.823323+00:00",
+  "elapsed_ns": 609478523,
+  "exit_code": 0,
+  "stdout": "aiplacementdecision.aiops.imperium.io/kind-smoke patched\n",
+  "stderr": ""
+}

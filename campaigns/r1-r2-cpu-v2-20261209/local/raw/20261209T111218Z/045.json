@@ -1,0 +1,19 @@
+{
+  "command": [
+    "kubectl",
+    "--context",
+    "kind-runtimeguard-r1r2-20261209",
+    "-n",
+    "runtime-guard-agent-system",
+    "logs",
+    "-l",
+    "app=runtime-guard-agent",
+    "--tail=200",
+    "--prefix=true"
+  ],
+  "start": "2026-12-09T11:13:54.275094+00:00",
+  "elapsed_ns": 583104640,
+  "exit_code": 0,
+  "stdout": "[pod/runtime-guard-agent-jp2rw/agent] time=2026-12-09T11:13:21.197Z level=INFO msg=\"determined enforcement mode\" mode=audit lsmPath=/host/sys/kernel/security/lsm\n[pod/runtime-guard-agent-jp2rw/agent] time=2026-12-09T11:13:23.080Z level=INFO msg=\"monitor identity\" monitorEpoch=8f5405499411a4630b8c3acb643c60e5 hookSetDigest=b3435473634b9c7a5885b94d45376e5e065fdb26cac3977f1def37d8ce09ea99\n[pod/runtime-guard-agent-jp2rw/agent] time=2026-12-09T11:13:23.080Z level=INFO msg=\"Task 11: worker-side D->P trust validation\" enabled=true\n[pod/runtime-guard-agent-tphwj/agent] time=2026-12-09T11:13:21.191Z level=INFO msg=\"determined enforcement mode\" mode=audit lsmPath=/host/sys/kernel/security/lsm\n[pod/runtime-guard-agent-tphwj/agent] time=2026-12-09T11:13:22.945Z level=INFO msg=\"monitor identity\" monitorEpoch=fa5df3ae939824686dfa55b29c019ea2 hookSetDigest=b3435473634b9c7a5885b94d45376e5e065fdb26cac3977f1def37d8ce09ea99\n[pod/runtime-guard-agent-tphwj/agent] time=2026-12-09T11:13:22.945Z level=INFO msg=\"Task 11: worker-side D->P trust validation\" enabled=true\n[pod/runtime-guard-agent-tphwj/agent] time=2026-12-09T11:13:43.025Z level=INFO msg=\"applied policy\" policy=runtimeguard-validation/kind-smoke generation=2 cgroupIDs=\"[20047 19979]\"\n",
+  "stderr": ""
+}

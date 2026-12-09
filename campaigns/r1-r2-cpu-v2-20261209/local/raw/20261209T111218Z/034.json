@@ -1,0 +1,19 @@
+{
+  "command": [
+    "/mnt/c/Users/Ihsen/Documents/kubebuilder/article2/operator/bin/r1r2-mint-test-decision",
+    "--name=kind-smoke",
+    "--namespace=runtimeguard-validation",
+    "--target-name=kind-smoke",
+    "--pod-uid=4a5c0dc6-91e8-4a3e-9c99-dd1fc52cd6be",
+    "--node-identity=runtimeguard-r1r2-20261209-worker",
+    "--exec-enforcement-mode=audit",
+    "--exec-default-action=allow",
+    "--file-default-action=allow",
+    "--network-default-action=allow"
+  ],
+  "start": "2026-12-09T11:13:37.704902+00:00",
+  "elapsed_ns": 86284105,
+  "exit_code": 0,
+  "stdout": "apiVersion: aiops.imperium.io/v1alpha1\nkind: AIPlacementDecision\nmetadata:\n  name: kind-smoke\n  namespace: runtimeguard-validation\n  annotations:\n    ai.sovereign.io/placement-token: \"{\\\"payload\\\":{\\\"decision_id\\\":\\\"runtimeguard-validation/kind-smoke\\\",\\\"decision_version\\\":1,\\\"decision_epoch\\\":1,\\\"decision_nonce\\\":\\\"1796814817770050589\\\",\\\"pod_uid\\\":\\\"4a5c0dc6-91e8-4a3e-9c99-dd1fc52cd6be\\\",\\\"pod_spec_hash\\\":\\\"test-pod-spec-hash\\\",\\\"image_digest\\\":\\\"test-image-digest\\\",\\\"model_digest\\\":\\\"test-model-digest\\\",\\\"node_identity\\\":\\\"runtimeguard-r1r2-20261209-worker\\\",\\\"runtime_class\\\":\\\"kata-qemu-snp\\\",\\\"evidence_hash\\\":\\\"test-evidence-hash\\\",\\\"policy_hash\\\":\\\"test-policy-hash\\\",\\\"issued_at\\\":1796814817,\\\"expires_at\\\":1796816617,\\\"exec_policy_request\\\":{\\\"enforcement_mode\\\":\\\"audit\\\",\\\"default_action\\\":\\\"allow\\\"},\\\"file_policy_request\\\":{\\\"default_action\\\":\\\"allow\\\"},\\\"network_policy_request\\\":{\\\"default_action\\\":\\\"allow\\\"}},\\\"signature\\\":\\\"be522293807ede14543ce9b8a50629d050af5ee141177f2466ea69763ef10acb32667035352380845f4418937bf06fe693c3d3d4f54ce5475ce85212df223102\\\"}\"\nspec:\n  targetRef:\n    name: kind-smoke\n    namespace: runtimeguard-validation\n  policyRef:\n    name: test-policy\n    namespace: runtimeguard-validation\n  schedulerName: ai-attestation-scheduler\nstatus:\n  decision: allow\n",
+  "stderr": ""
+}

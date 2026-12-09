@@ -1,0 +1,22 @@
+{
+  "command": [
+    "kubectl",
+    "--context",
+    "kind-runtimeguard-r1r2-20261209",
+    "-n",
+    "runtimeguard-validation",
+    "run",
+    "tetragon-smoke-20261209t110918z",
+    "--image=busybox:1.36",
+    "--restart=Never",
+    "--overrides={\"spec\": {\"nodeName\": \"runtimeguard-r1r2-20261209-worker\"}}",
+    "--command",
+    "--",
+    "/bin/sh",
+    "-c",
+    "/bin/echo runtimeguard-comparator-smoke && /bin/sleep 15"
+  ],
+  "exit_code": 0,
+  "stdout": "pod/tetragon-smoke-20261209t110918z created\n",
+  "stderr": ""
+}

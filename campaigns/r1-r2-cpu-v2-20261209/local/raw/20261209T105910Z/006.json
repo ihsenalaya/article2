@@ -1,0 +1,15 @@
+{
+  "command": [
+    "docker",
+    "exec",
+    "runtimeguard-r1r2-20261209-control-plane",
+    "sh",
+    "-c",
+    "mountpoint -q /sys/kernel/security || mount -t securityfs securityfs /sys/kernel/security; uname -a; cat /sys/kernel/security/lsm; stat -fc %T /sys/fs/cgroup; test -r /sys/kernel/btf/vmlinux"
+  ],
+  "start": "2026-12-09T10:59:11.826648+00:00",
+  "elapsed_ns": 226850946,
+  "exit_code": 0,
+  "stdout": "Linux runtimeguard-r1r2-20261209-control-plane 6.6.87.2-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Thu Jun  5 18:30:46 UTC 2025 x86_64 GNU/Linux\ncapability,landlock,yama,safesetid,selinuxcgroup2fs\n",
+  "stderr": ""
+}
