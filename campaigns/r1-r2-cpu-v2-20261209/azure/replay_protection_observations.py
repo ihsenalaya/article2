@@ -91,9 +91,13 @@ def runtimeguard(directory, appraisals):
             key = ref["namespace"], ref["name"], status["policyGeneration"], status["policyHash"]
             earlier = [event for event in policy_history[key] if event[0] <= utc_order(row["received_utc"])]
             policy = earlier[-1][2] if earlier and earlier[-1][1] != "DELETED" else {}
-            applied = set(map(int, policy.get("status", {}).get("appliedCgroupIDs", [])))
+            policy_status = policy.get("status", {})
+            applied = set(map(int, policy_status.get("appliedCgroupIDs", [])))
             proof_cgroup = int(status["cgroupID"])
             if (identity["worker"] != evidence["spec"]["nodeName"] or status["podUID"] != uid
+                    or policy.get("spec", {}).get("binding", {}).get("podUID") != uid
+                    or policy_status.get("appliedNodeName") != identity["worker"]
+                    or policy_status.get("appliedPolicyGeneration") != status["policyGeneration"]
                     or proof_cgroup not in applied):
                 count["cgroup_binding_unconfirmed"] += 1
             elif proof_cgroup == identity["cgroup_id"]:
