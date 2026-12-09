@@ -17,7 +17,7 @@ HOSTS = {"control-plane": "10.44.1.10", "worker-a": "10.44.1.20", "worker-b": "1
 
 def az(*options):
     raw = subprocess.check_output(["az", *options, "--only-show-errors", "-o", "json"], text=True, timeout=40)
-    return json.loads(raw)
+    return json.loads(raw) if raw.strip() else None
 
 
 def ssh_config(directory, key, pilot_address):
