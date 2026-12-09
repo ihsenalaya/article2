@@ -44,9 +44,14 @@ An existing deallocated group with a recorded ready cluster can qualify the arch
 python3 "$camp/azure/verify_archived_kernel.py" --previous-session "$private_dir/session" \
   --ssh-key "$private_dir/id_ed25519" --private-out "$private_dir/archive-check"
 python3 "$camp/azure/verify_archived_kernel.py" --previous-session "$private_dir/session" \
+  --ssh-key "$private_dir/id_ed25519" --private-out "$private_dir/archive-workers-check" \
+  --archive-workers-only
+python3 "$camp/azure/verify_archived_kernel.py" --previous-session "$private_dir/session" \
   --ssh-key "$private_dir/id_ed25519" --private-out "$private_dir/worker-check" \
   --image-kernel --worker-kernel 6.8.0-1077-azure
 ```
+
+The worker-only option first verifies all three Kubernetes nodes on `6.8.0-1074-azure`. It selects the archival kernel for a single boot of each worker, checks the API after each worker restart, and checks that the control-plane boot ID stayed the same. Qualification requires the exact archived worker kernel, a ready cluster, the attached RuntimeGuard LSM hooks and a direct signed file rule on each worker.
 
 For the recorded `6.8.0-1077-azure` worker check, both workers had the Canonical `linux-image-6.8.0-1077-azure` and matching `linux-tools-6.8.0-1077-azure` packages at `6.8.0-1077.86~22.04.1`. On a fresh cluster, install those exact packages on the two dedicated workers and reboot them before running that check. The verifier checks the kernel the workers actually booted and records the control-plane kernel separately. The current bootstrap's ABI-specific tools installation preserves the booted image kernel unless a replacement is explicitly selected.
 
