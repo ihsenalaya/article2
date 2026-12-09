@@ -24,10 +24,25 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
 )
+
+// Roadmap V2 §2: retain the existing operations, with a real, configurable
+// network destination and a deterministic mixed cycle. Set before workers
+// start; these values are read-only during a run.
+var networkTarget = "127.0.0.1:1"
+var fileTarget = "/etc/hostname"
+var execTarget = "/bin/true"
+var mixedCycle = []string{"exec", "file", "network"}
+
+type classCount struct {
+	Attempted int `json:"attempted"`
+	Succeeded int `json:"succeeded"`
+	Errors    int `json:"errors"`
+}
 
 func rusageDelta(kind int) (userSec, sysSec float64, err error) {
 	var ru syscall.Rusage
@@ -36,6 +51,22 @@ func rusageDelta(kind int) (userSec, sysSec float64, err error) {
 	}
 	return float64(ru.Utime.Sec) + float64(ru.Utime.Usec)/1e6,
 		float64(ru.Stime.Sec) + float64(ru.Stime.Usec)/1e6, nil
+}
+
+type cpuUsage struct {
+	user, system float64
+}
+
+func readCPUUsage() (cpuUsage, error) {
+	selfUser, selfSystem, err := rusageDelta(syscall.RUSAGE_SELF)
+	if err != nil {
+		return cpuUsage{}, fmt.Errorf("read process CPU: %w", err)
+	}
+	childUser, childSystem, err := rusageDelta(syscall.RUSAGE_CHILDREN)
+	if err != nil {
+		return cpuUsage{}, fmt.Errorf("read waited child CPU: %w", err)
+	}
+	return cpuUsage{user: selfUser + childUser, system: selfSystem + childSystem}, nil
 }
 
 func runOnce(op string) error {
@@ -51,13 +82,13 @@ func runOnce(op string) error {
 		// incorporated_count was ~19x n; file/network, which never call
 		// exec.Command, were clean ~1x) -- the same root cause already
 		// identified and fixed for cmd/g1-runner in Task 10.
-		cmd := exec.Command("/bin/true")
+		cmd := exec.Command(execTarget)
 		cmd.Stdin = os.Stdin
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
 		return cmd.Run()
 	case "file":
-		f, err := os.Open("/etc/hostname")
+		f, err := os.Open(fileTarget)
 		if err != nil {
 			return err
 		}
@@ -65,7 +96,7 @@ func runOnce(op string) error {
 		_, _ = f.Read(buf[:])
 		return f.Close()
 	case "network":
-		conn, err := net.DialTimeout("tcp", "127.0.0.1:1", 500*time.Millisecond)
+		conn, err := net.DialTimeout("tcp", networkTarget, 500*time.Millisecond)
 		if err != nil {
 			return err
 		}
@@ -76,17 +107,22 @@ func runOnce(op string) error {
 }
 
 type result struct {
-	Op              string  `json:"op"`
-	N               int     `json:"n"`
-	Worker          int     `json:"worker"`
-	NCompleted      int     `json:"n_completed"`
-	NErrors         int     `json:"n_errors"`
-	WallSeconds     float64 `json:"wall_seconds"`
-	CPUUserSeconds  float64 `json:"cpu_user_seconds"`
-	CPUSysSeconds   float64 `json:"cpu_sys_seconds"`
-	CPUTotalSeconds float64 `json:"cpu_total_seconds"`
-	OpsPerSecond    float64 `json:"ops_per_second"`
-	USecPerOp       float64 `json:"usec_per_op_cpu_total"`
+	ClassCounts        map[string]classCount `json:"class_counts"`
+	NetworkTarget      string                `json:"network_target"`
+	Op                 string                `json:"op"`
+	N                  int                   `json:"n"`
+	Worker             int                   `json:"worker"`
+	NCompleted         int                   `json:"n_completed"`
+	NErrors            int                   `json:"n_errors"`
+	WallSeconds        float64               `json:"wall_seconds"`
+	CPUUserSeconds     *float64              `json:"cpu_user_seconds"`
+	CPUSysSeconds      *float64              `json:"cpu_sys_seconds"`
+	CPUTotalSeconds    *float64              `json:"cpu_total_seconds"`
+	OpsPerSecond       float64               `json:"ops_per_second"`
+	USecPerOp          *float64              `json:"usec_per_op_cpu_total"`
+	AttemptsPerSecond  float64               `json:"attempts_per_second"`
+	CompletedPerSecond float64               `json:"completed_per_second"`
+	CPUDenominator     string                `json:"cpu_denominator"`
 	// MaxRSSKBBefore/After (Task 12 follow-up, closing a documented gap in
 	// F3's own metric list): getrusage(RUSAGE_SELF).Maxrss is a
 	// HIGH-WATER-MARK, not an instantaneous reading, so "before" is not
@@ -110,90 +146,160 @@ func maxRSSKB() int64 {
 	return ru.Maxrss
 }
 
-func runWorker(op string, n int, workerIdx int) result {
-	selfU0, selfS0, _ := rusageDelta(syscall.RUSAGE_SELF)
-	childU0, childS0, _ := rusageDelta(syscall.RUSAGE_CHILDREN)
+func runWorker(op string, n int, workerIdx int, measureCPU bool) result {
+	var cpu0, cpu1 cpuUsage
+	var cpuErr error
+	if measureCPU {
+		cpu0, cpuErr = readCPUUsage()
+	}
 	rssBefore := maxRSSKB()
 	t0 := time.Now()
 
 	errs := 0
+	counts := make(map[string]classCount)
 	for i := 0; i < n; i++ {
-		if err := runOnce(op); err != nil {
-			errs++
+		actualOp := op
+		if op == "mixed" {
+			actualOp = mixedCycle[i%len(mixedCycle)]
 		}
+		c := counts[actualOp]
+		c.Attempted++
+		if err := runOnce(actualOp); err != nil {
+			errs++
+			c.Errors++
+		} else {
+			c.Succeeded++
+		}
+		counts[actualOp] = c
 	}
 
 	wall := time.Since(t0).Seconds()
-	selfU1, selfS1, _ := rusageDelta(syscall.RUSAGE_SELF)
-	childU1, childS1, _ := rusageDelta(syscall.RUSAGE_CHILDREN)
+	if measureCPU && cpuErr == nil {
+		cpu1, cpuErr = readCPUUsage()
+	}
 	rssAfter := maxRSSKB()
-
-	cpuUser := (selfU1 - selfU0) + (childU1 - childU0)
-	cpuSys := (selfS1 - selfS0) + (childS1 - childS0)
-	cpuTotal := cpuUser + cpuSys
-
 	r := result{
+		ClassCounts: counts, NetworkTarget: networkTarget,
 		Op: op, N: n, Worker: workerIdx, NCompleted: n - errs, NErrors: errs,
-		WallSeconds: wall, CPUUserSeconds: cpuUser, CPUSysSeconds: cpuSys,
-		CPUTotalSeconds: cpuTotal,
-		MaxRSSKBBefore:  rssBefore,
-		MaxRSSKBAfter:   rssAfter,
-		MaxRSSKBDelta:   rssAfter - rssBefore,
+		WallSeconds:    wall,
+		MaxRSSKBBefore: rssBefore,
+		MaxRSSKBAfter:  rssAfter,
+		MaxRSSKBDelta:  rssAfter - rssBefore,
 	}
 	if wall > 0 {
 		r.OpsPerSecond = float64(n) / wall
+		r.AttemptsPerSecond = float64(n) / wall
+		r.CompletedPerSecond = float64(n-errs) / wall
 	}
-	if n > 0 {
-		r.USecPerOp = (cpuTotal * 1e6) / float64(n)
+	if measureCPU && cpuErr == nil {
+		cpuUser := cpu1.user - cpu0.user
+		cpuSys := cpu1.system - cpu0.system
+		cpuTotal := cpuUser + cpuSys
+		r.CPUUserSeconds, r.CPUSysSeconds, r.CPUTotalSeconds = &cpuUser, &cpuSys, &cpuTotal
+		r.CPUDenominator = "attempted operations; process self + waited children"
+		if n > 0 {
+			perOp := (cpuTotal * 1e6) / float64(n)
+			r.USecPerOp = &perOp
+		}
+	} else if cpuErr != nil {
+		r.CPUDenominator = "unavailable: " + cpuErr.Error()
+	} else {
+		// RUSAGE_SELF/CHILDREN are process-wide. Per-goroutine CPU is
+		// unavailable, not zero; measure one window around the whole group.
+		r.CPUDenominator = "unavailable per goroutine; see process-wide aggregate"
 	}
 	return r
 }
 
 func main() {
-	op := flag.String("op", "exec", "exec|file|network")
+	op := flag.String("op", "exec", "exec|file|network|mixed")
+	flag.StringVar(&networkTarget, "network-target", networkTarget, "live TCP listener host:port for successful permitted connects")
+	flag.StringVar(&fileTarget, "file-target", fileTarget, "file read target")
+	flag.StringVar(&execTarget, "exec-target", execTarget, "external executable")
+	cycle := flag.String("mixed-cycle", "exec,file,network", "deterministic mixed operation cycle; repeated entries set proportions")
 	n := flag.Int("n", 2000, "iteration count per worker")
 	concurrency := flag.Int("concurrency", 1, "number of concurrent worker goroutines (F4 rate curve; each spawns its own subprocess for exec, so this drives genuine achieved concurrency, not sleep-throttling)")
 	flag.Parse()
+	validOp := func(s string) bool { return s == "exec" || s == "file" || s == "network" }
+	mixedCycle = strings.Split(*cycle, ",")
+	for _, entry := range mixedCycle {
+		if !validOp(entry) {
+			fmt.Fprintln(os.Stderr, "invalid mixed-cycle entry:", entry)
+			os.Exit(2)
+		}
+	}
+	if !validOp(*op) && *op != "mixed" {
+		fmt.Fprintln(os.Stderr, "invalid op:", *op)
+		os.Exit(2)
+	}
+	if *n <= 0 || *concurrency <= 0 {
+		fmt.Fprintln(os.Stderr, "n and concurrency must be positive")
+		os.Exit(2)
+	}
 
 	if *concurrency <= 1 {
-		out := runWorker(*op, *n, 0)
+		out := runWorker(*op, *n, 0, true)
 		json.NewEncoder(os.Stdout).Encode(out)
 		return
 	}
 
 	results := make([]result, *concurrency)
 	var wg sync.WaitGroup
+	cpu0, err := readCPUUsage()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 	t0 := time.Now()
 	for w := 0; w < *concurrency; w++ {
 		wg.Add(1)
 		go func(idx int) {
 			defer wg.Done()
-			results[idx] = runWorker(*op, *n, idx)
+			results[idx] = runWorker(*op, *n, idx, false)
 		}(w)
 	}
 	wg.Wait()
 	wallTotal := time.Since(t0).Seconds()
+	cpu1, err := readCPUUsage()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 
 	agg := struct {
-		Op              string   `json:"op"`
-		N               int      `json:"n"`
-		Concurrency     int      `json:"concurrency"`
-		TotalOps        int      `json:"total_ops"`
-		TotalErrors     int      `json:"total_errors"`
-		WallSeconds     float64  `json:"wall_seconds"`
-		CPUTotalSeconds float64  `json:"cpu_total_seconds"`
-		AggOpsPerSecond float64  `json:"agg_ops_per_second"`
-		Workers         []result `json:"workers"`
+		Op                 string   `json:"op"`
+		N                  int      `json:"n"`
+		Concurrency        int      `json:"concurrency"`
+		TotalOps           int      `json:"total_ops"`
+		TotalErrors        int      `json:"total_errors"`
+		WallSeconds        float64  `json:"wall_seconds"`
+		CPUTotalSeconds    float64  `json:"cpu_total_seconds"`
+		CPUUserSeconds     float64  `json:"cpu_user_seconds"`
+		CPUSysSeconds      float64  `json:"cpu_sys_seconds"`
+		CPUDenominator     string   `json:"cpu_denominator"`
+		TotalAttempts      int      `json:"total_attempts"`
+		AttemptsPerSecond  float64  `json:"attempts_per_second"`
+		CompletedPerSecond float64  `json:"completed_per_second"`
+		USecPerAttempt     float64  `json:"usec_per_attempt_cpu_total"`
+		AggOpsPerSecond    float64  `json:"agg_ops_per_second"`
+		Workers            []result `json:"workers"`
 	}{Op: *op, N: *n, Concurrency: *concurrency, WallSeconds: wallTotal}
 
 	for _, r := range results {
 		agg.TotalOps += r.NCompleted
 		agg.TotalErrors += r.NErrors
-		agg.CPUTotalSeconds += r.CPUTotalSeconds
 		agg.Workers = append(agg.Workers, r)
 	}
+	agg.CPUUserSeconds = cpu1.user - cpu0.user
+	agg.CPUSysSeconds = cpu1.system - cpu0.system
+	agg.CPUTotalSeconds = agg.CPUUserSeconds + agg.CPUSysSeconds
+	agg.TotalAttempts = *n * *concurrency
+	agg.CPUDenominator = "attempted operations; one process-wide window, self + waited children"
+	agg.USecPerAttempt = agg.CPUTotalSeconds * 1e6 / float64(agg.TotalAttempts)
 	if wallTotal > 0 {
 		agg.AggOpsPerSecond = float64(agg.TotalOps) / wallTotal
+		agg.CompletedPerSecond = agg.AggOpsPerSecond
+		agg.AttemptsPerSecond = float64(agg.TotalAttempts) / wallTotal
 	}
 	json.NewEncoder(os.Stdout).Encode(agg)
 }

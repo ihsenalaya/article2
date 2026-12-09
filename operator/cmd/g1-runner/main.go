@@ -18,6 +18,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"net"
@@ -29,15 +30,18 @@ import (
 )
 
 type probeResult struct {
-	Op                 string `json:"op"`
-	Condition          string `json:"condition"` // "allow" or "deny"
-	Rep                int    `json:"rep"`
-	Target             string `json:"target"`
-	Success            bool   `json:"success"`
-	Errno              string `json:"errno,omitempty"`
-	ErrnoIsEPERM       bool   `json:"errno_is_eperm"`
-	SideEffectObserved bool   `json:"side_effect_observed"`
-	RawError           string `json:"raw_error,omitempty"`
+	Op                      string `json:"op"`
+	Condition               string `json:"condition"` // "allow" or "deny"
+	Rep                     int    `json:"rep"`
+	Target                  string `json:"target"`
+	Success                 bool   `json:"success"`
+	Errno                   string `json:"errno,omitempty"`
+	ErrnoIsEPERM            bool   `json:"errno_is_eperm"`
+	SideEffectObserved      *bool  `json:"side_effect_observed"`
+	EffectObservationSource string `json:"effect_observation_source"`
+	ExecutionStarted        *bool  `json:"execution_started,omitempty"`
+	ExitCode                *int   `json:"exit_code,omitempty"`
+	RawError                string `json:"raw_error,omitempty"`
 }
 
 func errnoOf(err error) (syscall.Errno, bool) {
@@ -54,7 +58,7 @@ func errnoOf(err error) (syscall.Errno, bool) {
 	return 0, false
 }
 
-func probeExec(target string) (bool, string, bool, bool, string) {
+func probeExecDetails(target string) (bool, string, bool, *int, string) {
 	cmd := exec.Command(target)
 	// Explicitly inherit this process's own already-open stdio FDs
 	// rather than leaving Stdin/Stdout/Stderr nil: Go's os/exec opens
@@ -69,75 +73,91 @@ func probeExec(target string) (bool, string, bool, bool, string) {
 	cmd.Stderr = os.Stderr
 	err := cmd.Run()
 	if err == nil {
-		return true, "", false, true, ""
+		code := 0
+		return true, "", false, &code, ""
+	}
+	var exit *exec.ExitError
+	if errors.As(err, &exit) {
+		// A nonzero child exit is not an execve denial: the executable
+		// started. Keep its exit status separate from the syscall result.
+		code := exit.ExitCode()
+		return true, "", false, &code, err.Error()
 	}
 	errno, ok := errnoOf(err)
 	if !ok {
-		return false, "", false, false, err.Error()
+		return false, "", false, nil, err.Error()
 	}
-	return false, errno.Error(), errno == syscall.EPERM, false, err.Error()
+	return false, errno.Error(), errno == syscall.EPERM, nil, err.Error()
 }
 
-func probeFileOpen(target string) (bool, string, bool, bool, string) {
+func probeFileOpen(target string) (bool, string, bool, string) {
 	f, err := os.Open(target)
 	if err != nil {
 		errno, ok := errnoOf(err)
 		if !ok {
-			return false, "", false, false, err.Error()
+			return false, "", false, err.Error()
 		}
-		return false, errno.Error(), errno == syscall.EPERM, false, err.Error()
+		return false, errno.Error(), errno == syscall.EPERM, err.Error()
 	}
 	defer f.Close()
-	return true, "", false, true, ""
+	return true, "", false, ""
 }
 
-func probeConnect(target string) (bool, string, bool, bool, string) {
+func probeConnect(target string) (bool, string, bool, string) {
 	fd, err := syscall.Socket(syscall.AF_INET, syscall.SOCK_STREAM, 0)
 	if err != nil {
-		return false, "", false, false, "socket: " + err.Error()
+		return false, "", false, "socket: " + err.Error()
 	}
 	defer syscall.Close(fd)
 
 	host, portStr, err := net.SplitHostPort(target)
 	if err != nil {
-		return false, "", false, false, "parse target: " + err.Error()
+		return false, "", false, "parse target: " + err.Error()
 	}
 	port, err := strconv.Atoi(portStr)
 	if err != nil {
-		return false, "", false, false, "parse port: " + err.Error()
+		return false, "", false, "parse port: " + err.Error()
 	}
 	parsedIP := net.ParseIP(host).To4()
 	if parsedIP == nil {
-		return false, "", false, false, "parse ip: not IPv4: " + host
+		return false, "", false, "parse ip: not IPv4: " + host
 	}
 	var ip [4]byte
 	copy(ip[:], parsedIP)
 
 	err = syscall.Connect(fd, &syscall.SockaddrInet4{Port: port, Addr: ip})
 	if err == nil {
-		return true, "", false, true, ""
+		return true, "", false, ""
 	}
 	if errno, ok := err.(syscall.Errno); ok {
-		return false, errno.Error(), errno == syscall.EPERM, false, err.Error()
+		return false, errno.Error(), errno == syscall.EPERM, err.Error()
 	}
-	return false, "", false, false, err.Error()
+	return false, "", false, err.Error()
 }
 
 func run(op, condition, target string, rep int) probeResult {
-	var success, sideEffect, isEPERM bool
+	var success, isEPERM bool
 	var errno, rawErr string
+	var exitCode *int
+	var started *bool
 	switch op {
 	case "exec":
-		success, errno, isEPERM, sideEffect, rawErr = probeExec(target)
+		success, errno, isEPERM, exitCode, rawErr = probeExecDetails(target)
+		value := success
+		started = &value
 	case "file":
-		success, errno, isEPERM, sideEffect, rawErr = probeFileOpen(target)
+		success, errno, isEPERM, rawErr = probeFileOpen(target)
 	case "network":
-		success, errno, isEPERM, sideEffect, rawErr = probeConnect(target)
+		success, errno, isEPERM, rawErr = probeConnect(target)
 	}
+	// Local success is not an independent observation of the protected
+	// effect. Roadmap V2 §5.6 requires the external oracle to supply it.
+	// Unknown is null, never false or an inferred success value.
 	return probeResult{
 		Op: op, Condition: condition, Rep: rep, Target: target,
 		Success: success, Errno: errno, ErrnoIsEPERM: isEPERM,
-		SideEffectObserved: sideEffect, RawError: rawErr,
+		SideEffectObserved: nil, EffectObservationSource: "not independently observed by g1-runner; external oracle required",
+		ExecutionStarted: started, ExitCode: exitCode, RawError: rawErr,
 	}
 }
 
@@ -167,7 +187,7 @@ func main() {
 	// observable instead of guessed at.
 	warmupDeadline := time.Now().Add(90 * time.Second)
 	for time.Now().Before(warmupDeadline) {
-		ok, errno, isEPERM, _, rawErr := probeExec(*execAllow)
+		ok, errno, isEPERM, _, rawErr := probeExecDetails(*execAllow)
 		fmt.Fprintf(os.Stderr, "warmup exec-allow probe: success=%v errno=%q eperm=%v raw=%q\n", ok, errno, isEPERM, rawErr)
 		if ok {
 			break
