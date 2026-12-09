@@ -2,6 +2,7 @@
 """Verify a one-boot qualification of the historical kernel on campaign VMs."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 import ipaddress
 import json
 from pathlib import Path
@@ -14,6 +15,7 @@ import time
 from bootstrap_pilot import Bootstrap, CONTROL, HERE, KUBECTL, PILOT, WORKERS
 from deallocate import EXPECTED, GROUP
 from pilot_session import az, interrupt, ssh_config
+from transition_agent_image import read_image_bundle, replacement_agent
 from verify_direct_ops import verify_runtimeguard_ops, verify_tetragon_ops
 from verify_file_policy import TOOLS, check_file_policy
 from verify_permission_transition import verify_permission_transition
@@ -83,7 +85,12 @@ def main():
     checks.add_argument("--permission-transition", action="store_true", help="check a signed file permission change under reads")
     parser.add_argument("--transition-watch-proofs", action="store_true",
                         help="collect each signed permission generation before continuing")
+    parser.add_argument("--transition-agent-bundle", type=Path,
+                        help="replace the RuntimeGuard agent temporarily with this verified OCI bundle")
     args = parser.parse_args()
+    if args.transition_agent_bundle and not args.transition_watch_proofs:
+        parser.error("--transition-agent-bundle requires --transition-watch-proofs")
+    agent_image = read_image_bundle(args.transition_agent_bundle) if args.transition_agent_bundle else None
     if args.transition_watch_proofs and not args.permission_transition:
         parser.error("--transition-watch-proofs requires --permission-transition")
     if args.transition_watch_proofs and not (TOOLS / "r1r2-collect-evidence").is_file():
@@ -177,27 +184,30 @@ def main():
             if not all(results.values()):
                 raise RuntimeError("Tetragon did not reproduce both direct file denials")
         else:
-            bootstrap.kubectl("qualification-agent-ready", "-n runtime-guard-agent-system rollout status "
-                              "daemonset/runtime-guard-agent --timeout=150s", timeout=170)
-            bootstrap.check_links()
-            status["hooks_verified"] = True
-            signer = args.previous_session / "bootstrap" / "scheduler-signing-key.json"
-            if args.permission_transition:
-                status["permission_transition"] = verify_permission_transition(
-                    bootstrap, signer, watch_proofs=args.transition_watch_proofs)
-            elif args.recreation:
-                result = verify_runtimeguard_recreation(bootstrap, signer)
-                status["recreation"] = result
-                if not result["verified"]:
-                    raise RuntimeError("The direct RuntimeGuard recreation effects differed from the pilot checks")
-            elif args.direct_operations:
-                result = verify_runtimeguard_ops(bootstrap, signer)
-                status["direct_operations"] = result
-                if not result["verified"]:
-                    raise RuntimeError("The direct RuntimeGuard operations differed from the pilot checks")
-            else:
-                check_file_policy(bootstrap, signer)
-                status["file_policy_verified"] = True
+            image_scope = (replacement_agent(bootstrap, args.transition_agent_bundle, agent_image)
+                           if agent_image else nullcontext())
+            with image_scope:
+                bootstrap.kubectl("qualification-agent-ready", "-n runtime-guard-agent-system rollout status "
+                                  "daemonset/runtime-guard-agent --timeout=150s", timeout=170)
+                bootstrap.check_links()
+                status["hooks_verified"] = True
+                signer = args.previous_session / "bootstrap" / "scheduler-signing-key.json"
+                if args.permission_transition:
+                    status["permission_transition"] = verify_permission_transition(
+                        bootstrap, signer, watch_proofs=args.transition_watch_proofs)
+                elif args.recreation:
+                    result = verify_runtimeguard_recreation(bootstrap, signer)
+                    status["recreation"] = result
+                    if not result["verified"]:
+                        raise RuntimeError("The direct RuntimeGuard recreation effects differed from the pilot checks")
+                elif args.direct_operations:
+                    result = verify_runtimeguard_ops(bootstrap, signer)
+                    status["direct_operations"] = result
+                    if not result["verified"]:
+                        raise RuntimeError("The direct RuntimeGuard operations differed from the pilot checks")
+                else:
+                    check_file_policy(bootstrap, signer)
+                    status["file_policy_verified"] = True
     finally:
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
         signal.signal(signal.SIGINT, signal.SIG_IGN)
