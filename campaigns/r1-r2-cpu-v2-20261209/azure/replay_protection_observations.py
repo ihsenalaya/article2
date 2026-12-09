@@ -2,7 +2,7 @@
 """Check Tetragon event identities and summarize RuntimeGuard proof coverage."""
 import argparse
 import gzip
-from collections import Counter
+from collections import Counter, defaultdict
 import json
 from pathlib import Path
 
@@ -52,10 +52,23 @@ def tetragon(directory, events):
                        for (hook, action), count in sorted(counts.items())]}
 
 
+def utc_order(stamp):
+    second, _, fraction = stamp.removesuffix("Z").partition(".")
+    return second, fraction.ljust(9, "0")
+
+
 def runtimeguard(directory, appraisals):
     observed = identities(directory)
     receipt_archive = list(rows(directory / "transition-evidence-watch.jsonl"))
-    policy_archive = list(rows(directory / "transition-policy-watch.jsonl"))
+    policy_history = defaultdict(list)
+    for event in rows(directory / "transition-policy-watch.jsonl"):
+        if event["type"] not in ("SNAPSHOT", "ADDED", "MODIFIED", "DELETED"):
+            continue
+        policy = event["object"]
+        meta = policy["metadata"]
+        key = (meta["namespace"], meta["name"], meta["generation"],
+               policy["spec"].get("derivation", {}).get("policyHash"))
+        policy_history[key].append((utc_order(event["received_utc"]), event["type"], policy))
     result = {}
     for uid, (_, identity) in observed.items():
         name = identity["name"]
@@ -73,13 +86,20 @@ def runtimeguard(directory, appraisals):
                 count[row.get("status", "unclassified")] += 1
                 continue
             evidence = receipt_archive[row["evidence_line"] - 1]["object"]
-            policy = policy_archive[row["matching_policy_line"] - 1]["object"]
             status = evidence["status"]
-            applied = set(map(int, policy["status"].get("appliedCgroupIDs", [])))
-            if (identity["worker"] != evidence["spec"]["nodeName"]
-                    or status["podUID"] != uid or int(status["cgroupID"]) != identity["cgroup_id"]
-                    or identity["cgroup_id"] not in applied):
+            ref = evidence["spec"]["policyRef"]
+            key = ref["namespace"], ref["name"], status["policyGeneration"], status["policyHash"]
+            earlier = [event for event in policy_history[key] if event[0] <= utc_order(row["received_utc"])]
+            policy = earlier[-1][2] if earlier and earlier[-1][1] != "DELETED" else {}
+            applied = set(map(int, policy.get("status", {}).get("appliedCgroupIDs", [])))
+            proof_cgroup = int(status["cgroupID"])
+            if (identity["worker"] != evidence["spec"]["nodeName"] or status["podUID"] != uid
+                    or proof_cgroup not in applied):
                 count["cgroup_binding_unconfirmed"] += 1
+            elif proof_cgroup == identity["cgroup_id"]:
+                count["exact_workload_cgroup_at_receipt"] += 1
+            else:
+                count["other_applied_cgroup_at_receipt"] += 1
             if row.get("sequence_or_chain_gap"):
                 count["sequence_or_chain_gap"] += 1
             keyed = (row["monitor_epoch"], row["evidence_sequence"], row["payload_digest"])
