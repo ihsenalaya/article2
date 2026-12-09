@@ -189,13 +189,25 @@ class Bootstrap:
         self.check_links()
 
     def check_links(self):
+        expected = {"lsm_exec", "lsm_file_open", "lsm_connect"}
         for host in WORKERS:
             tool = "sudo -n /usr/sbin/bpftool"
-            programs = json.loads(self.record(f"{host}-bpf-programs", self.ssh(host, f"{tool} -j prog show")))
-            links = json.loads(self.record(f"{host}-bpf-links", self.ssh(host, f"{tool} -j link show")))
-            attached = {link["prog_id"] for link in links if link.get("attach_type") == "lsm_mac"}
-            names = {p["name"] for p in programs if p.get("type") == "lsm" and p.get("id") in attached}
-            if not {"lsm_exec", "lsm_file_open", "lsm_connect"}.issubset(names):
+            deadline = time.monotonic() + 40
+            while time.monotonic() < deadline:
+                programs = self.ssh(host, f"{tool} -j prog show", timeout=15)
+                links = self.ssh(host, f"{tool} -j link show", timeout=15)
+                if programs.returncode or links.returncode:
+                    failed = programs if programs.returncode else links
+                    self.record(f"{host}-bpf-tool-error", failed)
+                attached = {link["prog_id"] for link in json.loads(links.stdout) if link.get("attach_type") == "lsm_mac"}
+                names = {p["name"] for p in json.loads(programs.stdout)
+                         if p.get("type") == "lsm" and p.get("id") in attached}
+                if expected.issubset(names):
+                    break
+                time.sleep(3)
+            self.record(f"{host}-bpf-programs", programs)
+            self.record(f"{host}-bpf-links", links)
+            if not expected.issubset(names):
                 raise RuntimeError(f"{host}: one or more RuntimeGuard LSM hooks are unattached")
 
     def run(self):

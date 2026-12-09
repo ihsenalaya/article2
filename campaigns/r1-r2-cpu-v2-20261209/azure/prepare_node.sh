@@ -64,9 +64,12 @@ prepare_archived_kernel() {
     return
   fi
   export DEBIAN_FRONTEND=noninteractive
-  apt-get -o Acquire::Retries=3 update -qq
-  apt-get install -y --no-install-recommends "linux-image-$archived_kernel=6.8.0-1064.72~22.04.1" \
-    "linux-tools-$archived_kernel=6.8.0-1064.72~22.04.1"
+  version=6.8.0-1064.72~22.04.1
+  if ! dpkg-query -W -f='${Status} ${Version}\n' "linux-image-$archived_kernel" "linux-tools-$archived_kernel" 2>/dev/null \
+      | grep -Fx "install ok installed $version" | awk 'END {exit (NR != 2)}'; then
+    apt-get -o Acquire::Retries=3 update -qq
+    apt-get install -y --no-install-recommends "linux-image-$archived_kernel=$version" "linux-tools-$archived_kernel=$version"
+  fi
   test -r "/boot/initrd.img-$archived_kernel"
   grep -qx 'CONFIG_BPF_LSM=y' "/boot/config-$archived_kernel"
   update-grub

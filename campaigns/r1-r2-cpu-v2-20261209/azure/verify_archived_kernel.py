@@ -8,6 +8,7 @@ from pathlib import Path
 import signal
 import subprocess
 import sys
+import time
 
 from bootstrap_pilot import Bootstrap, CONTROL, HERE, KUBECTL, PILOT, WORKERS
 from deallocate import EXPECTED, GROUP
@@ -28,6 +29,33 @@ def archived_boot(bootstrap, host):
         raise RuntimeError(f"{host} did not boot the archived kernel")
     if host in WORKERS:
         bootstrap.prepare(host, "verify-bpf")
+
+
+def wait_for_archived_nodes(bootstrap):
+    deadline = time.monotonic() + 180
+    attempt = 0
+    while time.monotonic() < deadline:
+        attempt += 1
+        path = bootstrap.out / f"archive-nodes-attempt-{attempt:02}.json"
+        try:
+            output = bootstrap.ssh(PILOT, f"{KUBECTL} --request-timeout=6s get nodes -o json", timeout=14)
+        except subprocess.TimeoutExpired:
+            path.write_text('{"status":"command_timeout"}\n')
+            continue
+        if output.returncode:
+            path.write_text(json.dumps({"exit_code": output.returncode,
+                                       "stderr": output.stderr.decode(errors="replace")}, indent=2) + "\n")
+        else:
+            nodes = json.loads(output.stdout)["items"]
+            versions = {n["metadata"]["name"]: n["status"]["nodeInfo"]["kernelVersion"] for n in nodes}
+            ready = {n["metadata"]["name"] for n in nodes
+                     if any(c["type"] == "Ready" and c["status"] == "True" for c in n["status"]["conditions"])}
+            if versions == {host: ARCHIVED_KERNEL for host in (CONTROL, *WORKERS)} and ready == {CONTROL, *WORKERS}:
+                bootstrap.record("archive-nodes", output)
+                return
+            path.write_text(json.dumps({"versions": versions, "ready": sorted(ready)}, indent=2) + "\n")
+        time.sleep(4)
+    raise RuntimeError("The archived Kubernetes nodes did not converge before the qualification deadline")
 
 
 def main():
@@ -71,11 +99,7 @@ def main():
         with ThreadPoolExecutor(max_workers=3) as pool:
             list(pool.map(lambda host: archived_boot(bootstrap, host), (CONTROL, *WORKERS)))
         status["booted_archive_kernel"] = True
-        bootstrap.kubectl("archive-nodes-ready", f"wait --for=condition=Ready node/{CONTROL} node/{WORKERS[0]} "
-                          f"node/{WORKERS[1]} --timeout=190s", timeout=210)
-        info = json.loads(bootstrap.record("archive-nodes", bootstrap.ssh(PILOT, f"{KUBECTL} get nodes -o json")))
-        if any(node["status"]["nodeInfo"]["kernelVersion"] != ARCHIVED_KERNEL for node in info["items"]):
-            raise RuntimeError("Kubelet reported a different kernel version")
+        wait_for_archived_nodes(bootstrap)
         bootstrap.kubectl("archive-agent-ready", "-n runtime-guard-agent-system rollout status "
                           "daemonset/runtime-guard-agent --timeout=150s", timeout=170)
         bootstrap.check_links()
