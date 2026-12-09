@@ -1,0 +1,45 @@
+{
+  "apiVersion": "cilium.io/v1alpha1",
+  "kind": "TracingPolicyNamespaced",
+  "metadata": {
+    "name": "deny-fixture-read",
+    "namespace": "runtimeguard-tetragon-file-3a5dd57f"
+  },
+  "spec": {
+    "podSelector": {
+      "matchLabels": {
+        "runtimeguard-comparator": "file-fixture"
+      }
+    },
+    "lsmhooks": [
+      {
+        "hook": "file_open",
+        "args": [
+          {
+            "index": 0,
+            "type": "file"
+          }
+        ],
+        "selectors": [
+          {
+            "matchArgs": [
+              {
+                "index": 0,
+                "operator": "Equal",
+                "values": [
+                  "/validation/pilot.txt"
+                ]
+              }
+            ],
+            "matchActions": [
+              {
+                "action": "Override",
+                "argError": -1
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

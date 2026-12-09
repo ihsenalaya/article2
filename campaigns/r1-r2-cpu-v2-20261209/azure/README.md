@@ -53,6 +53,16 @@ python3 "$camp/azure/verify_archived_kernel.py" --previous-session "$private_dir
 
 The worker-only option first verifies all three Kubernetes nodes on `6.8.0-1074-azure`. It selects the archival kernel for a single boot of each worker, checks the API after each worker restart, and checks that the control-plane boot ID stayed the same. Qualification requires the exact archived worker kernel, a ready cluster, the attached RuntimeGuard LSM hooks and a direct signed file rule on each worker.
 
+The [Tetragon comparator qualification](qualification-20261209/tetragon-file-20261209T1557Z/) uses the worker-only startup with the archived 1.7.1 chart rendering. Verify its SHA-256 against the [input record](qualification-20261209/tetragon-file-20261209T1557Z/version-1.7.1/digests.json). The comparator option stops RuntimeGuard before restarting the workers, verifies isolation, exercises the direct file control in a disposable namespace, removes Tetragon and reapplies the existing RuntimeGuard manifests before deallocating the VMs.
+
+```sh
+q="$camp/azure/qualification-20261209/tetragon-file-20261209T1557Z/version-1.7.1"
+gzip -dc "$q/tetragon-rendered.yaml.gz" > "$private_dir/tetragon-1.7.1.yaml"
+python3 "$camp/azure/verify_archived_kernel.py" --previous-session "$private_dir/session" \
+  --ssh-key "$private_dir/id_ed25519" --private-out "$private_dir/tetragon-file" \
+  --archive-workers-only --tetragon-manifest "$private_dir/tetragon-1.7.1.yaml"
+```
+
 For the recorded `6.8.0-1077-azure` worker check, both workers had the Canonical `linux-image-6.8.0-1077-azure` and matching `linux-tools-6.8.0-1077-azure` packages at `6.8.0-1077.86~22.04.1`. On a fresh cluster, install those exact packages on the two dedicated workers and reboot them before running that check. The verifier checks the kernel the workers actually booted and records the control-plane kernel separately. The current bootstrap's ABI-specific tools installation preserves the booted image kernel unless a replacement is explicitly selected.
 
 The [explicit deployment](qualification-20261209/deployment-submission-20261209T1445Z/) booted `6.8.0-1074-azure` and used `--image-kernel --worker-kernel 6.8.0-1074-azure` for the file-policy retry. Reuse the restricted initial session directory so the retry checks its original scheduler signer against the deployed trust anchor. The fixture deletion wait allows for Kubernetes' default Pod termination grace period.
