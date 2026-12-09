@@ -2,13 +2,14 @@
 """Plot descriptive mixed-batch wall-time distributions from verified pilot records."""
 import argparse
 import json
+import math
 from pathlib import Path
 
 import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.ticker import PercentFormatter
+from matplotlib.ticker import FuncFormatter, LogLocator, NullLocator, PercentFormatter
 
 from summarize_candidate_load import completed_batch_durations, inputs
 
@@ -29,6 +30,7 @@ def main():
     base = inputs(args.reference, "reference")
     figure, axes = plt.subplots(1, 2, layout="constrained", figsize=(7.1, 3.2))
     limits = []
+    tail_limits = []
     for condition, source in (
         ("reference", args.reference),
         ("tetragon", args.tetragon or args.protected),
@@ -45,14 +47,18 @@ def main():
         if not times or times[0] <= 0:
             raise ValueError(f"{condition}: expected positive completed batch times")
         limits.extend((times[0], times[-1]))
+        tail_limits.append(times[math.ceil(0.90 * len(times)) - 1])
         ranks = [index / len(times) for index in range(1, len(times) + 1)]
         label, color, dash = STYLES[condition]
         for axis in axes:
             axis.step(times, ranks, where="post", label=label, color=color, linestyle=dash, linewidth=1.5)
-    for axis, lower in zip(axes, (0, 0.9)):
-        axis.set(xscale="log", xlim=(min(limits) * 0.95, max(limits) * 1.05), ylim=(lower, 1.005),
+    for axis, lower, lower_x in zip(axes, (0, 0.9), (min(limits), min(tail_limits))):
+        axis.set(xscale="log", xlim=(lower_x * 0.95, max(limits) * 1.05), ylim=(lower, 1.005),
                  xlabel="Wall time per completed batch (ms)")
-        axis.yaxis.set_major_formatter(PercentFormatter(1))
+        axis.xaxis.set_major_locator(LogLocator(base=10, subs=(1, 1.5, 2, 3, 5)))
+        axis.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:g}"))
+        axis.xaxis.set_minor_locator(NullLocator())
+        axis.yaxis.set_major_formatter(PercentFormatter(1, decimals=0))
         axis.spines[["top", "right"]].set_visible(False)
         axis.grid(axis="y", color="#e2e8f0", linewidth=0.7)
     axes[0].set_ylabel("Cumulative share of completed batches")
