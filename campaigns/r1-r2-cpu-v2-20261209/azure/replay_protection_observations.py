@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
 """Check Tetragon event identities and summarize RuntimeGuard proof coverage."""
 import argparse
+import gzip
 from collections import Counter
 import json
 from pathlib import Path
 
 
 def rows(filename):
-    with filename.open() as stream:
-        return [json.loads(line) for line in stream]
+    if filename.suffix == ".gz":
+        with gzip.open(filename, "rt") as stream:
+            yield from map(json.loads, stream)
+    else:
+        with filename.open() as stream:
+            yield from map(json.loads, stream)
 
 
 def identities(directory):
@@ -16,10 +21,10 @@ def identities(directory):
     return {entry["uid"]: (container, entry) for container, entry in value.items()}
 
 
-def tetragon(directory):
+def tetragon(directory, events):
     observed = identities(directory)
     counts, matched, missing_ids = Counter(), Counter(), Counter()
-    for row in rows(directory / "comparison-tetragon-events.jsonl"):
+    for row in rows(events):
         for event_type in ("process_lsm", "process_exec", "process_exit"):
             if event_type not in row:
                 continue
@@ -43,8 +48,8 @@ def tetragon(directory):
 
 def runtimeguard(directory, appraisals):
     observed = identities(directory)
-    receipt_archive = rows(directory / "transition-evidence-watch.jsonl")
-    policy_archive = rows(directory / "transition-policy-watch.jsonl")
+    receipt_archive = list(rows(directory / "transition-evidence-watch.jsonl"))
+    policy_archive = list(rows(directory / "transition-policy-watch.jsonl"))
     result = {}
     for uid, (_, identity) in observed.items():
         name = identity["name"]
@@ -83,10 +88,12 @@ def main():
     args = parser.parse_args()
     qualification = args.record / "qualification"
     result = {"formal": False}
-    if (qualification / "tetragon/comparison-tetragon-events.jsonl").is_file() and (
-        qualification / "tetragon/reference-workload-identities.json"
-    ).is_file():
-        result["tetragon"] = tetragon(qualification / "tetragon")
+    comparator = qualification / "tetragon"
+    events = comparator / "comparison-tetragon-events.jsonl.gz"
+    if not events.is_file():
+        events = comparator / "comparison-tetragon-events.jsonl"
+    if events.is_file() and (comparator / "reference-workload-identities.json").is_file():
+        result["tetragon"] = tetragon(comparator, events)
     if args.appraisals:
         result["runtimeguard"] = runtimeguard(qualification / "runtimeguard", args.appraisals)
     with args.out.open("x") as stream:

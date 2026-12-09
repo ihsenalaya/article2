@@ -1,7 +1,6 @@
 """Measure the same positive workload with the two isolated protection tools."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
-from contextlib import contextmanager
 import json
 import os
 import re
