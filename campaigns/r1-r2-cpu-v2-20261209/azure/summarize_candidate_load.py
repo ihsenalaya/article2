@@ -102,15 +102,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", type=Path, required=True)
     parser.add_argument("--protected", type=Path, required=True)
+    parser.add_argument("--tetragon", type=Path, help="directory of a verified comparator retry")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     base = inputs(args.reference, "reference")
     rows = [summarize(args.reference, "reference")]
-    for condition in ("tetragon", "runtimeguard"):
-        if (args.protected / f"{condition}-replay.json").is_file():
-            if inputs(args.protected, condition) != base:
+    for condition, source in (("tetragon", args.tetragon or args.protected), ("runtimeguard", args.protected)):
+        if (source / f"{condition}-replay.json").is_file():
+            if inputs(source, condition) != base:
                 raise ValueError(f"{condition}: worker, image or workload arguments differ from the reference")
-            rows.append(summarize(args.protected, condition))
+            rows.append(summarize(source, condition))
         else:
             rows.append({"condition": condition})
     with args.out.open("x", newline="") as stream:

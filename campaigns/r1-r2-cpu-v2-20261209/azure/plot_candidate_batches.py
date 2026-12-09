@@ -50,6 +50,8 @@ def main():
         tail_limits.append(times[math.ceil(0.90 * len(times)) - 1])
         ranks = [index / len(times) for index in range(1, len(times) + 1)]
         label, color, dash = STYLES[condition]
+        if condition == "tetragon" and args.tetragon:
+            label += " (retry)"
         for axis in axes:
             axis.step(times, ranks, where="post", label=label, color=color, linestyle=dash, linewidth=1.5)
     for axis, lower, lower_x in zip(axes, (0, 0.9), (min(limits), min(tail_limits))):
