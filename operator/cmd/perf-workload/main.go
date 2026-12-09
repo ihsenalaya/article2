@@ -219,6 +219,12 @@ func main() {
 	cycle := flag.String("mixed-cycle", "exec,file,network", "deterministic mixed operation cycle; repeated entries set proportions")
 	n := flag.Int("n", 2000, "iteration count per worker")
 	concurrency := flag.Int("concurrency", 1, "number of concurrent worker goroutines (F4 rate curve; each spawns its own subprocess for exec, so this drives genuine achieved concurrency, not sleep-throttling)")
+	pacedDuration := flag.Duration("duration", 0, "positive measurement duration enables paced JSONL output")
+	stabilization := flag.Duration("stabilization", 0, "paced workload stabilization duration")
+	offeredRate := flag.Float64("offered-ops-per-second", 0, "target offered operations per second for this Pod")
+	batchRepeats := flag.Int("batch-repeats", 1, "number of copies of the operation cycle in a paced batch")
+	runID := flag.String("run-id", "", "campaign run identity for paced measurements")
+	role := flag.String("role", "", "signed-policy workload role for paced measurements")
 	flag.Parse()
 	validOp := func(s string) bool { return s == "exec" || s == "file" || s == "network" }
 	mixedCycle = strings.Split(*cycle, ",")
@@ -237,6 +243,32 @@ func main() {
 		os.Exit(2)
 	}
 
+	if *pacedDuration != 0 || *stabilization != 0 || *offeredRate != 0 || *runID != "" || *role != "" || *batchRepeats != 1 {
+		if *concurrency != 1 {
+			fmt.Fprintln(os.Stderr, "paced mode runs one worker per Pod")
+			os.Exit(2)
+		}
+		profile := []string{*op}
+		if *op == "mixed" {
+			profile = mixedCycle
+		}
+		if *batchRepeats < 1 || *batchRepeats > 10_000/len(profile) {
+			fmt.Fprintln(os.Stderr, "each paced batch must contain between 1 and 10000 operations")
+			os.Exit(2)
+		}
+		batch := make([]string, 0, len(profile)*(*batchRepeats))
+		for i := 0; i < *batchRepeats; i++ {
+			batch = append(batch, profile...)
+		}
+		if err := pacedWork(os.Stdout, pacedConfig{
+			runID: *runID, role: *role, cycle: batch, offeredOps: *offeredRate,
+			warmup: *stabilization, width: *pacedDuration,
+		}); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	if *concurrency <= 1 {
 		out := runWorker(*op, *n, 0, true)
 		json.NewEncoder(os.Stdout).Encode(out)
