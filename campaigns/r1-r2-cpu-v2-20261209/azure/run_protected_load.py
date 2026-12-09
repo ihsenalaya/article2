@@ -177,7 +177,11 @@ def protected_load(bootstrap, previous, workload_bundle, workload_image, tetrago
         finally:
             collect_tetragon(active, namespace)
 
-    tet_result = verify_tetragon(tet, tetragon, check=with_tetragon)
+    try:
+        tet_result = verify_tetragon(tet, tetragon, check=with_tetragon)
+    except (RuntimeError, ValueError, subprocess.SubprocessError) as error:
+        tet_result = {"formal": False, "valid": False, "error": str(error)}
+        write_json(tet.out, "comparison-tetragon-failure", tet_result)
     pods = json.loads(bootstrap.kubectl("comparison-remaining-tetragon",
                                         f"-n kube-system get pods -l {SELECTOR} -o json"))
     if pods["items"]:
