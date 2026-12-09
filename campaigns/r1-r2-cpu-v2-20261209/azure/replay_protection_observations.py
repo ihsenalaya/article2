@@ -23,15 +23,20 @@ def identities(directory):
 
 def tetragon(directory, events):
     observed = identities(directory)
-    counts, matched, missing_ids = Counter(), Counter(), Counter()
+    counts, matched, missing_ids, other, exported = (Counter() for _ in range(5))
     for row in rows(events):
         for event_type in ("process_lsm", "process_exec", "process_exit"):
             if event_type not in row:
                 continue
+            exported[event_type] += 1
             body = row[event_type]
             pod = body.get("process", {}).get("pod", {})
             uid = pod.get("uid")
+            if uid is None:
+                missing_ids[event_type] += 1
+                continue
             if uid not in observed:
+                other[event_type] += 1
                 continue
             container, identity = observed[uid]
             if pod.get("name") != identity["name"] or container != pod.get("container", {}).get("id", "").removeprefix("containerd://"):
@@ -41,7 +46,8 @@ def tetragon(directory, events):
             label = body.get("function_name", event_type)
             action = body.get("action", "")
             counts[(label, action)] += 1
-    return {"matched_records_per_pod": dict(matched), "identity_mismatches": dict(missing_ids),
+    return {"exported_records_by_type": dict(exported), "matched_records_per_pod": dict(matched),
+            "identity_mismatches": dict(missing_ids), "other_uid_records_by_type": dict(other),
             "events": [{"hook_or_kind": hook, "action": action, "records": count}
                        for (hook, action), count in sorted(counts.items())]}
 
