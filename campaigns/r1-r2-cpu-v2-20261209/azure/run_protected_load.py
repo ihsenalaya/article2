@@ -1,0 +1,210 @@
+"""Measure the same positive workload with the two isolated protection tools."""
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from contextlib import contextmanager
+import json
+import os
+import re
+import shlex
+import subprocess
+import time
+import uuid
+
+from bootstrap_pilot import Bootstrap, CAMPAIGN
+from run_reference_load import NAMES, WORKER, FILE, archive_image, listener, reconcile, workloads, write_json
+from transition_agent_image import replacement_agent
+from verify_direct_ops import EXEC, PILOT_IP, PORTS, POLICY, tetragon_policy
+from verify_file_policy import TARGET, TOOLS
+from verify_recreation import wait_policy
+from verify_tetragon import SELECTOR, restore_runtimeguard, verify_tetragon
+from watch_permission_evidence import collect_permission_evidence
+
+PORT = 38685
+
+
+def policy_selector(action, args):
+    return {"matchArgs": args, "matchActions": [{"action": action, **({"argError": -1} if action == "Override" else {})}]}
+
+
+def equal(index, *values):
+    return {"index": index, "operator": "Equal", "values": list(values)}
+
+
+def network(port):
+    return [{"index": 1, "operator": "SAddr", "values": [PILOT_IP + "/32"]},
+            {"index": 1, "operator": "SPort", "values": [str(port)]}]
+
+
+def configure_tetragon(bootstrap, namespace, agent):
+    def hook(name, arg, kind, allowed, denied):
+        return {"hook": name, "args": [{"index": arg, "type": kind}],
+                "selectors": [policy_selector("Override", denied), policy_selector("Post", allowed)]}
+
+    policy = {"apiVersion": "cilium.io/v1alpha1", "kind": "TracingPolicyNamespaced",
+              "metadata": {"name": POLICY, "namespace": namespace},
+              "spec": {"podSelector": {"matchExpressions": [{"key": "runtimeguard-reference", "operator": "Exists"}]},
+                       "lsmhooks": [
+                           hook("bprm_check_security", 0, "linux_binprm",
+                                [equal(0, "/bin/true", "/bin/busybox")], [equal(0, EXEC["deny"])]),
+                           hook("file_open", 0, "file", [equal(0, FILE)], [equal(0, TARGET)]),
+                           hook("socket_connect", 1, "sockaddr", network(PORT), network(PORTS["deny"])),
+                       ]}}
+    write_json(bootstrap.out, "comparison-tetragon-policy", policy)
+    bootstrap.kubectl("comparison-tetragon-policy-apply", "apply -f -", body=json.dumps(policy).encode())
+    for attempt in range(1, 21):
+        row = tetragon_policy(bootstrap, namespace, agent, f"comparison-tetragon-policy-{attempt:02}")
+        if row and row["state"] == "TP_STATE_ENABLED" and row["mode"] == "TP_MODE_ENFORCE":
+            return
+        if row and row["state"] in {"TP_STATE_LOAD_ERROR", "TP_STATE_ERROR", "TP_STATE_PARTIALLY_ENABLED"}:
+            raise RuntimeError("The comparator could not load all three requested LSM hooks")
+        time.sleep(2)
+    raise RuntimeError("The comparator policy never became ready")
+
+
+def collect_tetragon(bootstrap, namespace):
+    script = rb"""import json
+from pathlib import Path
+import sys
+root=Path('/var/run/cilium/tetragon')
+files=sorted(root.glob('tetragon*.log'),key=lambda p:p.stat().st_mtime_ns)
+if not files:
+    raise SystemExit('No Tetragon event export files')
+for path in files:
+    for line in path.open():
+        try:
+            event=json.loads(line)
+        except json.JSONDecodeError:
+            print(json.dumps({'export_parse_error':path.name}),file=sys.stderr)
+            continue
+        for key in ('process_exec','process_exit','process_lsm'):
+            if event.get(key,{}).get('process',{}).get('pod',{}).get('namespace')==sys.argv[1]:
+                print(line,end='')
+                break
+"""
+    result = bootstrap.ssh(WORKER, "sudo -n python3 - " + shlex.quote(namespace), body=script, timeout=70)
+    (bootstrap.out / "comparison-tetragon-events.jsonl").write_bytes(result.stdout)
+    (bootstrap.out / "comparison-tetragon-events.stderr").write_bytes(result.stderr)
+    result.check_returncode()
+
+
+@contextmanager
+def sample_workload_cgroups(bootstrap, planned):
+    remote = bootstrap.record("comparison-sampler-directory", bootstrap.ssh(
+        WORKER, "mktemp -d /tmp/runtimeguard-load-samples.XXXXXXXXXX", timeout=12)).strip()
+    if not re.fullmatch(r"/tmp/runtimeguard-load-samples\.[a-zA-Z0-9]{10}", remote):
+        raise RuntimeError("Unexpected workload sampler directory")
+    for source in (CAMPAIGN / "scripts/sample_cgroup.py", CAMPAIGN / "scripts/sample_reference_cgroups.py",
+                   bootstrap.out / "reference-workload-identities.json"):
+        bootstrap.record(f"comparison-sampler-{source.stem}", bootstrap.ssh(
+            WORKER, f"cat > {remote}/{source.name}", body=source.read_bytes(), timeout=12))
+    deadline = planned + 240_000_000_000
+    command = (f"sudo -n python3 {remote}/sample_reference_cgroups.py "
+               f"--identities {remote}/reference-workload-identities.json --until-monotonic-ns {deadline}")
+    with (bootstrap.out / "workload-cgroups.jsonl").open("xb") as data, (
+        bootstrap.out / "workload-cgroups.stderr"
+    ).open("xb") as errors:
+        sampler = subprocess.Popen(["ssh", "-F", str(bootstrap.config), WORKER, command],
+                                   stdout=data, stderr=errors)
+        try:
+            yield
+        finally:
+            try:
+                status = sampler.wait(timeout=8)
+            except subprocess.TimeoutExpired:
+                sampler.terminate()
+                status = sampler.wait(timeout=8)
+            (bootstrap.out / "workload-cgroups-exit.txt").write_text(f"{status}\n")
+
+
+def run_load(bootstrap, namespace, image, condition, *, prepare=None):
+    with listener(bootstrap, PORT) as target:
+        workloads(bootstrap, namespace, image, target, prepare=prepare, startup_seconds=80 if prepare else 40,
+                  instrument=lambda planned: sample_workload_cgroups(bootstrap, planned))
+    report = reconcile(bootstrap.out, condition)
+    write_json(bootstrap.out, "reference-summary", report)
+    if not report["valid"]:
+        raise RuntimeError(f"The independent listener counts differ in {condition}")
+    return report
+
+
+def authorize(bootstrap, namespace, target_image, private_key):
+    scope = f"-n {namespace}"
+    identities = json.loads((bootstrap.out / "reference-workload-identities.json").read_text())
+
+    def sign(entry):
+        name = f"{namespace}-{entry['name']}"
+        args = [TOOLS / "r1r2-mint-test-decision", f"--name={name}", f"--namespace={namespace}",
+                f"--target-name={entry['name']}", f"--pod-uid={entry['uid']}", f"--node-identity={WORKER}",
+                f"--image-digest={target_image['manifest']}", "--exec-enforcement-mode=enforce",
+                "--exec-default-action=allow", f"--exec-denied-paths={EXEC['deny']}",
+                "--file-default-action=allow", f"--file-denied-paths={TARGET}", "--network-default-action=deny",
+                f"--network-allowed-cidrs={PILOT_IP}/32", f"--network-allowed-ports={PORT}"]
+        decision = subprocess.check_output(args, env=dict(os.environ, TRUST_ANCHOR_PRIVATE_KEY_HEX=private_key), timeout=12)
+        bootstrap.create_signed_decision(f"{entry['name']}-signed", decision)
+        bootstrap.kubectl(f"{entry['name']}-approve", f"{scope} patch aiplacementdecision {name} "
+                          """--subresource=status --type merge -p '{"status":{"decision":"allow"}}'""")
+
+        def applied(raw):
+            policy = json.loads(raw)
+            status = policy.get("status", {})
+            if (policy["spec"]["binding"]["podUID"] == entry["uid"]
+                    and status.get("appliedNodeName") == WORKER and status.get("evidenceMode") == "real"
+                    and status.get("verificationStatus") == "Verified"
+                    and status.get("appliedPolicyGeneration") == policy["metadata"]["generation"]
+                    and entry["cgroup_id"] in set(map(int, status.get("appliedCgroupIDs", [])))):
+                return policy
+            return None
+
+        return wait_policy(bootstrap, f"{entry['name']}-policy", f"{scope} get runtimesecuritypolicy {name} "
+                           "--ignore-not-found -o json", applied, delay=1)
+
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        policies = list(pool.map(sign, identities.values()))
+    write_json(bootstrap.out, "comparison-runtimeguard-applied", policies)
+    reading = bootstrap.kubectl("comparison-runtimeguard-ready-clock", f"{scope} exec {NAMES[0]} -- "
+                                "/perf-workload --print-monotonic-ns", timeout=15)
+    return int(reading.strip())
+
+
+def protected_load(bootstrap, previous, workload_bundle, workload_image, tetragon, agent_bundle, image):
+    archive_image(bootstrap, workload_bundle, workload_image)
+    tet = Bootstrap(bootstrap.config, bootstrap.out / "tetragon")
+
+    def with_tetragon(active, namespace, agents):
+        configure_tetragon(active, namespace, agents[WORKER])
+        try:
+            return run_load(active, namespace, workload_image, "tetragon")
+        finally:
+            collect_tetragon(active, namespace)
+
+    tet_result = verify_tetragon(tet, tetragon, check=with_tetragon)
+    pods = json.loads(bootstrap.kubectl("comparison-remaining-tetragon",
+                                        f"-n kube-system get pods -l {SELECTOR} -o json"))
+    if pods["items"]:
+        raise RuntimeError("Tetragon Pods remain after comparator cleanup")
+    restore_runtimeguard(bootstrap, previous / "bootstrap")
+    rg = Bootstrap(bootstrap.config, bootstrap.out / "runtimeguard")
+    signer = previous / "bootstrap/scheduler-signing-key.json"
+    if signer.stat().st_mode & 0o077:
+        raise RuntimeError("The campaign signer must remain private")
+    original = json.loads(signer.read_text())
+    public = rg.kubectl("comparison-trust-anchor", "-n aiops-system get configmap attestation-scheduler-public-key "
+                        "-o jsonpath='{.data.publicKeyHex}'").strip()
+    if public != original["PUBLIC_KEY_HEX"]:
+        raise RuntimeError("The campaign signer does not match the deployed trust anchor")
+    with replacement_agent(rg, agent_bundle, image):
+        rg.check_links()
+        namespace = "runtimeguard-comparison-" + uuid.uuid4().hex[:8]
+        rg.kubectl("comparison-namespace", f"create namespace {namespace}")
+        try:
+            with collect_permission_evidence(rg, namespace, "", duration_seconds=530):
+                def before_window(start):
+                    observed = authorize(rg, namespace, workload_image, original["PRIVATE_KEY_HEX"])
+                    write_json(rg.out, "comparison-before-window", {"scheduled_ns": start, "verified_ns": observed})
+                    if observed >= start:
+                        raise RuntimeError("Some policies reached the worker after the shared start")
+
+                rg_result = run_load(rg, namespace, workload_image, "runtimeguard", prepare=before_window)
+        finally:
+            rg.kubectl("comparison-runtimeguard-cleanup", f"delete namespace {namespace} --timeout=90s", timeout=100)
+    return {"tetragon": tet_result, "runtimeguard": rg_result}

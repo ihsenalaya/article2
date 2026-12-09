@@ -1,6 +1,6 @@
 """Measure the positive reference workload on a single campaign worker."""
 from collections import Counter
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import hashlib
 import json
 import re
@@ -56,7 +56,7 @@ def archive_image(bootstrap, directory, image):
 
 
 @contextmanager
-def listener(bootstrap):
+def listener(bootstrap, port=0):
     ip = HOSTS["pilot"]
     remote = bootstrap.record("reference-listener-directory", bootstrap.ssh(
         PILOT, "mktemp -d /tmp/runtimeguard-reference.XXXXXXXXXX", timeout=12)).strip()
@@ -67,7 +67,7 @@ def listener(bootstrap):
     bootstrap.record("reference-listener-upload", bootstrap.ssh(
         PILOT, f"cat > {script}", body=(CAMPAIGN / "scripts/record_tcp_effects.py").read_bytes(), timeout=12))
     bootstrap.record("reference-listener-start", bootstrap.ssh(
-        PILOT, f"nohup python3 {script} --bind {ip} --port 0 --duration 540 --out {journal} "
+        PILOT, f"nohup python3 {script} --bind {ip} --port {port} --duration 540 --out {journal} "
         f"</dev/null >{remote}/stderr 2>&1 & echo $! >{remote}/pid", timeout=12))
     try:
         for _ in range(12):
@@ -154,7 +154,7 @@ done
     write_json(bootstrap.out, "reference-workload-identities", identities)
 
 
-def workloads(bootstrap, namespace, image, target):
+def workloads(bootstrap, namespace, image, target, *, prepare=None, instrument=None, startup_seconds=40):
     scope = f"-n {namespace}"
     bootstrap.kubectl("reference-fixture", "apply -f -", body=json.dumps({
         "apiVersion": "v1", "kind": "ConfigMap", "metadata": {"name": "fixture", "namespace": namespace},
@@ -171,7 +171,7 @@ def workloads(bootstrap, namespace, image, target):
     now = int(bootstrap.kubectl("reference-worker-clock", f"{scope} exec clock -- "
                                "/perf-workload --print-monotonic-ns", timeout=15).strip())
     bootstrap.kubectl("reference-clock-delete", f"{scope} delete pod clock --timeout=20s", timeout=25)
-    planned = now + 40_000_000_000
+    planned = now + startup_seconds * 1_000_000_000
     manifest = workload_pods(namespace, image["image"], target, planned)
     write_json(bootstrap.out, "reference-workloads", manifest)
     bootstrap.kubectl("reference-start", "create -f -", body=json.dumps(manifest).encode())
@@ -179,8 +179,12 @@ def workloads(bootstrap, namespace, image, target):
     try:
         bootstrap.kubectl("reference-ready", f"{scope} wait {names} --for=condition=Ready --timeout=28s", timeout=33)
         capture_cgroups(bootstrap, scope, image)
-        bootstrap.kubectl("reference-complete", f"{scope} wait {names} "
-                          "--for=jsonpath='{.status.phase}'=Succeeded --timeout=300s", timeout=305)
+        sample_scope = instrument(planned) if instrument else nullcontext()
+        with sample_scope:
+            if prepare is not None:
+                prepare(planned)
+            bootstrap.kubectl("reference-complete", f"{scope} wait {names} "
+                              "--for=jsonpath='{.status.phase}'=Succeeded --timeout=320s", timeout=325)
     finally:
         for name in NAMES:
             row = bootstrap.kubectl(f"reference-final-{name}", f"{scope} get pod {name} -o json", timeout=15)
@@ -194,7 +198,7 @@ def workloads(bootstrap, namespace, image, target):
             })
 
 
-def reconcile(out):
+def reconcile(out, condition="reference"):
     manifest = json.loads((out / "reference-workloads.json").read_text())
     namespace = manifest["items"][0]["metadata"]["namespace"]
     identities = {entry["name"]: entry for entry in
@@ -255,7 +259,7 @@ def reconcile(out):
     listen = [json.loads(line) for line in (out / "reference-listener.jsonl").read_text().splitlines()]
     accepted = sum(row["event"] == "accepted" for row in listen)
     expected_connections = 1 + sum(phase["successful_tcp"] for phase in totals.values())
-    result = {"formal": False, "condition": "reference", "run_id": namespace, "worker": WORKER,
+    result = {"formal": False, "condition": condition, "run_id": namespace, "worker": WORKER,
               "offered_ops_per_pod_per_second": RATE, "pods": pods, "phases": totals,
               "listener_accepts_including_positive_check": accepted,
               "expected_accepts_including_positive_check": expected_connections,

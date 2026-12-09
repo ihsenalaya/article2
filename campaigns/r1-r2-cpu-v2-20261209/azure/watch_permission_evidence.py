@@ -31,7 +31,7 @@ def wait_for_watch(bootstrap, remote, resource, predicate, timeout):
 
 
 @contextmanager
-def collect_permission_evidence(bootstrap, namespace, name):
+def collect_permission_evidence(bootstrap, namespace, name, *, duration_seconds=230):
     """Start both read-only collectors before applying the first decision."""
     remote = bootstrap.record("transition-watch-directory", bootstrap.ssh(
         PILOT, "mktemp -d /tmp/runtimeguard-transition-proof.XXXXXXXXXX", timeout=10)).strip()
@@ -49,7 +49,7 @@ def collect_permission_evidence(bootstrap, namespace, name):
             command = (
                 f"nohup {agent} --kubeconfig .kube/runtimeguard-campaign --context {context} "
                 f"--resource {resource} --namespace {shlex.quote(scope)} --name {shlex.quote(name)} "
-                f"--duration 230s --out {prefix}.jsonl </dev/null >{prefix}.log 2>&1 & echo $! >{prefix}.pid"
+                f"--duration {duration_seconds}s --out {prefix}.jsonl </dev/null >{prefix}.log 2>&1 & echo $! >{prefix}.pid"
             )
             bootstrap.record(f"transition-watch-{resource}-start", bootstrap.ssh(PILOT, command, timeout=12))
             launched.append(resource)
