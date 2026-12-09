@@ -24,25 +24,33 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"regexp"
 	"strconv"
 	"syscall"
 	"time"
 )
 
 type probeResult struct {
-	Op                      string `json:"op"`
-	Condition               string `json:"condition"` // "allow" or "deny"
-	Rep                     int    `json:"rep"`
-	Target                  string `json:"target"`
-	Success                 bool   `json:"success"`
-	Errno                   string `json:"errno,omitempty"`
-	ErrnoIsEPERM            bool   `json:"errno_is_eperm"`
-	SideEffectObserved      *bool  `json:"side_effect_observed"`
-	EffectObservationSource string `json:"effect_observation_source"`
-	ExecutionStarted        *bool  `json:"execution_started,omitempty"`
-	ExitCode                *int   `json:"exit_code,omitempty"`
-	RawError                string `json:"raw_error,omitempty"`
+	Op                      string    `json:"op"`
+	Condition               string    `json:"condition"` // "allow" or "deny"
+	Rep                     int       `json:"rep"`
+	Target                  string    `json:"target"`
+	Success                 bool      `json:"success"`
+	Errno                   string    `json:"errno,omitempty"`
+	ErrnoIsEPERM            bool      `json:"errno_is_eperm"`
+	SideEffectObserved      *bool     `json:"side_effect_observed"`
+	EffectObservationSource string    `json:"effect_observation_source"`
+	ExecutionStarted        *bool     `json:"execution_started,omitempty"`
+	ExitCode                *int      `json:"exit_code,omitempty"`
+	RawError                string    `json:"raw_error,omitempty"`
+	ObservationID           string    `json:"observation_id,omitempty"`
+	ObservationWriteError   string    `json:"observation_write_error,omitempty"`
+	StartedUTC              time.Time `json:"started_utc"`
+	FinishedUTC             time.Time `json:"finished_utc"`
+	ElapsedNS               int64     `json:"elapsed_ns"`
 }
+
+var observationIDPattern = regexp.MustCompile(`^[A-Za-z0-9._-]{1,96}$`)
 
 func errnoOf(err error) (syscall.Errno, bool) {
 	for err != nil {
@@ -103,43 +111,65 @@ func probeFileOpen(target string) (bool, string, bool, string) {
 	return true, "", false, ""
 }
 
-func probeConnect(target string) (bool, string, bool, string) {
+func connectAndMark(target, marker string) (bool, string, bool, string, string) {
 	fd, err := syscall.Socket(syscall.AF_INET, syscall.SOCK_STREAM, 0)
 	if err != nil {
-		return false, "", false, "socket: " + err.Error()
+		return false, "", false, "socket: " + err.Error(), ""
 	}
 	defer syscall.Close(fd)
 
 	host, portStr, err := net.SplitHostPort(target)
 	if err != nil {
-		return false, "", false, "parse target: " + err.Error()
+		return false, "", false, "parse target: " + err.Error(), ""
 	}
 	port, err := strconv.Atoi(portStr)
 	if err != nil {
-		return false, "", false, "parse port: " + err.Error()
+		return false, "", false, "parse port: " + err.Error(), ""
 	}
 	parsedIP := net.ParseIP(host).To4()
 	if parsedIP == nil {
-		return false, "", false, "parse ip: not IPv4: " + host
+		return false, "", false, "parse ip: not IPv4: " + host, ""
 	}
 	var ip [4]byte
 	copy(ip[:], parsedIP)
 
 	err = syscall.Connect(fd, &syscall.SockaddrInet4{Port: port, Addr: ip})
 	if err == nil {
-		return true, "", false, ""
+		if marker != "" {
+			// The connect result remains distinct from writing the marker.
+			// Only the listening process can confirm receipt.
+			timeout := syscall.Timeval{Sec: 2}
+			if err := syscall.SetsockoptTimeval(fd, syscall.SOL_SOCKET, syscall.SO_SNDTIMEO, &timeout); err != nil {
+				return true, "", false, "", err.Error()
+			}
+			payload := []byte(marker + "\n")
+			written, err := syscall.Write(fd, payload)
+			if err != nil {
+				return true, "", false, "", err.Error()
+			}
+			if written != len(payload) {
+				return true, "", false, "", "short marker write"
+			}
+		}
+		return true, "", false, "", ""
 	}
 	if errno, ok := err.(syscall.Errno); ok {
-		return false, errno.Error(), errno == syscall.EPERM, err.Error()
+		return false, errno.Error(), errno == syscall.EPERM, err.Error(), ""
 	}
-	return false, "", false, err.Error()
+	return false, "", false, err.Error(), ""
 }
 
 func run(op, condition, target string, rep int) probeResult {
+	return runWithObserver(op, condition, target, rep, "")
+}
+
+func runWithObserver(op, condition, target string, rep int, observationID string) probeResult {
+	startedAt := time.Now()
 	var success, isEPERM bool
 	var errno, rawErr string
 	var exitCode *int
 	var started *bool
+	var markerError string
 	switch op {
 	case "exec":
 		success, errno, isEPERM, exitCode, rawErr = probeExecDetails(target)
@@ -148,8 +178,9 @@ func run(op, condition, target string, rep int) probeResult {
 	case "file":
 		success, errno, isEPERM, rawErr = probeFileOpen(target)
 	case "network":
-		success, errno, isEPERM, rawErr = probeConnect(target)
+		success, errno, isEPERM, rawErr, markerError = connectAndMark(target, observationID)
 	}
+	finishedAt := time.Now()
 	// Local success is not an independent observation of the protected
 	// effect. Roadmap V2 §5.6 requires the external oracle to supply it.
 	// Unknown is null, never false or an inferred success value.
@@ -158,6 +189,8 @@ func run(op, condition, target string, rep int) probeResult {
 		Success: success, Errno: errno, ErrnoIsEPERM: isEPERM,
 		SideEffectObserved: nil, EffectObservationSource: "not independently observed by g1-runner; external oracle required",
 		ExecutionStarted: started, ExitCode: exitCode, RawError: rawErr,
+		ObservationID: observationID, ObservationWriteError: markerError,
+		StartedUTC: startedAt.UTC(), FinishedUTC: finishedAt.UTC(), ElapsedNS: finishedAt.Sub(startedAt).Nanoseconds(),
 	}
 }
 
@@ -172,7 +205,12 @@ func main() {
 	repsExec := flag.Int("reps-exec", 30, "")
 	repsFile := flag.Int("reps-file", 15, "")
 	repsNetwork := flag.Int("reps-network", 15, "")
+	observationRun := flag.String("observation-run-id", "", "label for joining direct TCP connects to independent listener markers")
 	flag.Parse()
+	if *observationRun != "" && !observationIDPattern.MatchString(*observationRun) {
+		fmt.Fprintln(os.Stderr, "observation-run-id must be 1–96 letters, digits, dots, underscores or hyphens")
+		os.Exit(2)
+	}
 
 	time.Sleep(*bootstrapWait)
 
@@ -215,8 +253,13 @@ func main() {
 		results = append(results, run("file", "deny", *fileDeny, i))
 	}
 	for i := 1; i <= *repsNetwork; i++ {
-		results = append(results, run("network", "allow", *netAllow, i))
-		results = append(results, run("network", "deny", *netDeny, i))
+		for _, condition := range []struct{ label, target string }{{"allow", *netAllow}, {"deny", *netDeny}} {
+			marker := ""
+			if *observationRun != "" {
+				marker = fmt.Sprintf("%s-%s-%d", *observationRun, condition.label, i)
+			}
+			results = append(results, runWithObserver("network", condition.label, condition.target, i, marker))
+		}
 	}
 
 	json.NewEncoder(os.Stdout).Encode(results)
