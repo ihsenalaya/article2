@@ -3,17 +3,19 @@
 import argparse
 import gzip
 from collections import Counter, defaultdict
+import hashlib
 import json
 from pathlib import Path
 
 
+def lines(filename):
+    source = gzip.open(filename, "rb") if filename.suffix == ".gz" else filename.open("rb")
+    with source:
+        yield from source
+
+
 def rows(filename):
-    if filename.suffix == ".gz":
-        with gzip.open(filename, "rt") as stream:
-            yield from map(json.loads, stream)
-    else:
-        with filename.open() as stream:
-            yield from map(json.loads, stream)
+    yield from map(json.loads, lines(filename))
 
 
 def identities(directory):
@@ -21,10 +23,14 @@ def identities(directory):
     return {entry["uid"]: (container, entry) for container, entry in value.items()}
 
 
-def tetragon(directory, events):
+def tetragon(directory, events, *, export_multiplicity=False):
     observed = identities(directory)
     counts, matched, missing_ids, other, exported = (Counter() for _ in range(5))
-    for row in rows(events):
+    fixture_counts = Counter()
+    fixture_hashes = defaultdict(set)
+    other_file_paths = Counter()
+    for line in lines(events):
+        row = json.loads(line)
         for event_type in ("process_lsm", "process_exec", "process_exit"):
             if event_type not in row:
                 continue
@@ -32,6 +38,14 @@ def tetragon(directory, events):
             body = row[event_type]
             pod = body.get("process", {}).get("pod", {})
             uid = pod.get("uid")
+            if export_multiplicity and body.get("function_name") == "file_open":
+                path_types = [arg.get("file_arg", {}).get("path", "") for arg in body.get("args", [])]
+                scope = "workload" if uid in observed else pod.get("name", "unknown")
+                if any(path.startswith("/validation/") and path.endswith("/expected.txt") for path in path_types):
+                    fixture_counts[scope] += 1
+                    fixture_hashes[scope].add(hashlib.sha256(line).digest())
+                else:
+                    other_file_paths[scope] += 1
             if uid is None:
                 missing_ids[event_type] += 1
                 continue
@@ -46,10 +60,17 @@ def tetragon(directory, events):
             label = body.get("function_name", event_type)
             action = body.get("action", "")
             counts[(label, action)] += 1
-    return {"exported_records_by_type": dict(exported), "matched_records_per_pod": dict(matched),
-            "identity_mismatches": dict(missing_ids), "other_uid_records_by_type": dict(other),
-            "events": [{"hook_or_kind": hook, "action": action, "records": count}
-                       for (hook, action), count in sorted(counts.items())]}
+    result = {"exported_records_by_type": dict(exported), "matched_records_per_pod": dict(matched),
+              "identity_mismatches": dict(missing_ids), "other_uid_records_by_type": dict(other),
+              "events": [{"hook_or_kind": hook, "action": action, "records": count}
+                         for (hook, action), count in sorted(counts.items())]}
+    if export_multiplicity:
+        result["file_fixture_export"] = {
+            label: {"raw_records": count, "distinct_raw_lines": len(fixture_hashes[label])}
+            for label, count in sorted(fixture_counts.items())
+        }
+        result["other_file_path_records"] = dict(other_file_paths)
+    return result
 
 
 def utc_order(stamp):
@@ -129,6 +150,7 @@ def main():
     parser.add_argument("--record", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--appraisals", type=Path)
+    parser.add_argument("--export-multiplicity", action="store_true", help="count distinct raw file fixture export lines")
     args = parser.parse_args()
     qualification = args.record / "qualification"
     result = {"formal": False}
@@ -137,7 +159,7 @@ def main():
     if not events.is_file():
         events = comparator / "comparison-tetragon-events.jsonl"
     if events.is_file() and (comparator / "reference-workload-identities.json").is_file():
-        result["tetragon"] = tetragon(comparator, events)
+        result["tetragon"] = tetragon(comparator, events, export_multiplicity=args.export_multiplicity)
     if args.appraisals:
         result["runtimeguard"] = runtimeguard(qualification / "runtimeguard", args.appraisals)
     with args.out.open("x") as stream:
