@@ -14,6 +14,8 @@ The secret scan flagged seven `spec.derivation.tokenHash` values in policy snaps
 
 A separate [short orchestration check](orchestration/README.md) records shared-worker scheduling, workload effects, startup interruption and replay of the policy and evidence joins.
 
+The [corrected agent validation](corrected-agent-kind-20261209T1914Z/README.md) records the current image digest and an accepted signed proof from a dedicated kind cluster. The older evidence timestamp defect was checked in the agent regression test and in the subsequent Azure pilot.
+
 ## Reproduce the completed local checks
 
 Build images with the existing Dockerfiles and create the dedicated cluster. Run the scripts from the repository root using the versions recorded in the raw directory. Make sure the dedicated name is unused and PyYAML is installed.
