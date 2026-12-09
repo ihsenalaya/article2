@@ -88,15 +88,15 @@ func BuildPlan(cgroupID uint64, p *aiopsv1alpha1.RuntimeSecurityPolicy, enforcem
 		},
 	}
 
-	for _, path := range p.Spec.Exec.DeniedPaths {
-		plan.ExecRules = append(plan.ExecRules, pathRule(path, false))
-	}
 	for _, path := range p.Spec.Exec.AllowedPaths {
 		plan.ExecRules = append(plan.ExecRules, pathRule(path, true))
 	}
+	for _, path := range p.Spec.Exec.DeniedPaths {
+		plan.ExecRules = append(plan.ExecRules, pathRule(path, false))
+	}
 
-	// Denied entries are appended after allowed ones for exec (checked above)
-	// but the loader writes deny entries to the map *last* so they win on
+	// Denied entries follow allowed entries, so the loader writes deny
+	// entries to the map last and they win on
 	// duplicate keys (a path both allowed and denied is a policy authoring
 	// error, but "deny wins" is the safer of the two silent resolutions).
 	// For file/device rules, apply the same allow-then-deny ordering,

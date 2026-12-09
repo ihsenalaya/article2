@@ -15,7 +15,9 @@ package loader
 import (
 	"bytes"
 	"encoding/binary"
+	"errors"
 	"fmt"
+	"sync"
 
 	"github.com/cilium/ebpf"
 	"github.com/cilium/ebpf/link"
@@ -58,6 +60,14 @@ type enforcePrograms struct {
 type Agent struct {
 	mode lsmdetect.Mode
 	maps bpfobjs.AgentMaps
+
+	// These maps are private to the Agent. Track successful writes by cgroup
+	// so periodic reconciliation neither scans all rules nor briefly deletes
+	// rules that are still part of the current plan.
+	policyMu sync.Mutex
+	execKeys ruleIndex[bpfobjs.AgentPathRuleKey]
+	fileKeys ruleIndex[bpfobjs.AgentPathRuleKey]
+	netKeys  ruleIndex[bpfobjs.AgentNetRuleKey]
 
 	traceExecve, traceOpen, traceOpenat, traceConnect *ebpf.Program
 	lsmExec, lsmFileOpen, lsmConnect, lsmBpfLock      *ebpf.Program
@@ -270,6 +280,8 @@ func (a *Agent) ReattachHook(name string) error {
 // exist via a prior ApplyPlan -- this never creates one. BENCHMARK-ONLY, see
 // common.h's BENCH_MODE_* doc comment.
 func (a *Agent) SetBenchmarkMode(cgroupID uint64, mode uint8) error {
+	a.policyMu.Lock()
+	defer a.policyMu.Unlock()
 	var cfg bpfobjs.AgentCgroupConfig
 	if err := a.maps.CgroupConfigs.Lookup(&cgroupID, &cfg); err != nil {
 		return fmt.Errorf("lookup cgroup_configs[%d]: %w", cgroupID, err)
@@ -306,12 +318,12 @@ func (a *Agent) EnableBPFLock() error {
 	return nil
 }
 
-// ApplyPlan writes plan's cgroup_config and rule entries into the kernel
-// maps. Rules are written allow-entries-then-deny-entries in plan's own
-// slice order (see policy.BuildPlan's doc comment on why deny should win on
-// a duplicate key) — Put() naturally overwrites on a repeated key, so
-// writing in that order is sufficient, no special-casing needed here.
+// ApplyPlan replaces one cgroup's rule set. Operations across separate
+// BPF maps are not atomic.
 func (a *Agent) ApplyPlan(plan *policy.Plan) error {
+	a.policyMu.Lock()
+	defer a.policyMu.Unlock()
+
 	cfg := bpfobjs.AgentCgroupConfig{
 		EnforcementMode:    plan.Config.EnforcementMode,
 		ExecDefaultAllow:   boolToU8(plan.Config.ExecDefaultAllow),
@@ -337,95 +349,87 @@ func (a *Agent) ApplyPlan(plan *policy.Plan) error {
 		return fmt.Errorf("write cgroup_configs[%d]: %w", plan.CgroupID, err)
 	}
 
-	for _, r := range plan.ExecRules {
-		key := bpfobjs.AgentPathRuleKey{CgroupId: plan.CgroupID, PathHash: r.PathHash}
-		val := bpfobjs.AgentRuleAction{Allow: boolToU8(r.Allow)}
-		if err := a.maps.ExecRules.Put(&key, &val); err != nil {
-			return fmt.Errorf("write exec_rules[%d,%q]: %w", plan.CgroupID, r.Path, err)
-		}
+	// The policy translator emits ALLOW before DENY for the same key.
+	// Collapse duplicate keys in userspace so the kernel sees only the
+	// final action even during an otherwise non-atomic update.
+	execRules := pathActions(plan.CgroupID, plan.ExecRules)
+	fileRules := pathActions(plan.CgroupID, plan.FileRules)
+	netRules := make(map[bpfobjs.AgentNetRuleKey]bpfobjs.AgentRuleAction, len(plan.NetRules))
+	for _, rule := range plan.NetRules {
+		key := bpfobjs.AgentNetRuleKey{CgroupId: plan.CgroupID, DestAddrV4: rule.DestAddrV4, DestPort: rule.DestPort}
+		netRules[key] = bpfobjs.AgentRuleAction{Allow: boolToU8(rule.Allow)}
 	}
-	for _, r := range plan.FileRules {
-		key := bpfobjs.AgentPathRuleKey{CgroupId: plan.CgroupID, PathHash: r.PathHash}
-		val := bpfobjs.AgentRuleAction{Allow: boolToU8(r.Allow)}
-		if err := a.maps.FileRules.Put(&key, &val); err != nil {
-			return fmt.Errorf("write file_rules[%d,%q]: %w", plan.CgroupID, r.Path, err)
-		}
-	}
-	for _, r := range plan.NetRules {
-		key := bpfobjs.AgentNetRuleKey{CgroupId: plan.CgroupID, DestAddrV4: r.DestAddrV4, DestPort: r.DestPort}
-		val := bpfobjs.AgentRuleAction{Allow: boolToU8(r.Allow)}
-		if err := a.maps.NetRules.Put(&key, &val); err != nil {
-			return fmt.Errorf("write net_rules[%d,%q]: %w", plan.CgroupID, r.CIDR, err)
-		}
-	}
-	return nil
+	return a.replaceRules(plan.CgroupID, execRules, fileRules, netRules)
 }
 
-// RevokeCgroup retracts access for cgroupID: it does NOT delete the
-// cgroup_configs entry (see agent.bpf.c's doc comment on get_cgroup_config —
-// a missing entry means "allow" in the LSM hooks, the opposite of
-// revocation). Instead it overwrites the entry with a deny-by-default
-// config (the zero value of AgentCgroupConfig is exactly "deny everything",
-// since boolToU8(false)==0) and deletes every exec/file/net rule for this
-// cgroup, so no stale ALLOW entry can override the new default-deny.
+func pathActions(cgroupID uint64, rules []policy.PathRule) map[bpfobjs.AgentPathRuleKey]bpfobjs.AgentRuleAction {
+	actions := make(map[bpfobjs.AgentPathRuleKey]bpfobjs.AgentRuleAction, len(rules))
+	for _, rule := range rules {
+		key := bpfobjs.AgentPathRuleKey{CgroupId: cgroupID, PathHash: rule.PathHash}
+		actions[key] = bpfobjs.AgentRuleAction{Allow: boolToU8(rule.Allow)}
+	}
+	return actions
+}
+
+// RevokeCgroup keeps the config and replaces its rules with a default deny.
 func (a *Agent) RevokeCgroup(cgroupID uint64) error {
+	a.policyMu.Lock()
+	defer a.policyMu.Unlock()
+
 	deny := bpfobjs.AgentCgroupConfig{EnforcementMode: uint8(lsmDetectModeValue(a.mode))}
 	if err := a.maps.CgroupConfigs.Put(&cgroupID, &deny); err != nil {
 		return fmt.Errorf("revoke cgroup_configs[%d]: %w", cgroupID, err)
 	}
+	return a.replaceRules(cgroupID, nil, nil, nil)
+}
 
-	if err := deleteMatchingCgroup(a.maps.ExecRules, cgroupID); err != nil {
-		return fmt.Errorf("clear exec_rules for cgroup %d: %w", cgroupID, err)
+func (a *Agent) replaceRules(cgroupID uint64, execRules, fileRules map[bpfobjs.AgentPathRuleKey]bpfobjs.AgentRuleAction,
+	netRules map[bpfobjs.AgentNetRuleKey]bpfobjs.AgentRuleAction) error {
+	if err := a.execKeys.replace(a.maps.ExecRules, cgroupID, execRules); err != nil {
+		return fmt.Errorf("replace exec rules for cgroup %d: %w", cgroupID, err)
 	}
-	if err := deleteMatchingCgroup(a.maps.FileRules, cgroupID); err != nil {
-		return fmt.Errorf("clear file_rules for cgroup %d: %w", cgroupID, err)
+	if err := a.fileKeys.replace(a.maps.FileRules, cgroupID, fileRules); err != nil {
+		return fmt.Errorf("replace file rules for cgroup %d: %w", cgroupID, err)
 	}
-	if err := deleteMatchingNetCgroup(a.maps.NetRules, cgroupID); err != nil {
-		return fmt.Errorf("clear net_rules for cgroup %d: %w", cgroupID, err)
+	if err := a.netKeys.replace(a.maps.NetRules, cgroupID, netRules); err != nil {
+		return fmt.Errorf("replace network rules for cgroup %d: %w", cgroupID, err)
 	}
 	return nil
 }
 
-func deleteMatchingCgroup(m *ebpf.Map, cgroupID uint64) error {
-	var key bpfobjs.AgentPathRuleKey
-	var val bpfobjs.AgentRuleAction
-	var toDelete []bpfobjs.AgentPathRuleKey
-	iter := m.Iterate()
-	for iter.Next(&key, &val) {
-		if key.CgroupId == cgroupID {
-			toDelete = append(toDelete, key)
-		}
-	}
-	if err := iter.Err(); err != nil {
-		return err
-	}
-	for _, k := range toDelete {
-		k := k
-		if err := m.Delete(&k); err != nil {
-			return err
-		}
-	}
-	return nil
-}
+type ruleIndex[K comparable] map[uint64]map[K]bpfobjs.AgentRuleAction
 
-func deleteMatchingNetCgroup(m *ebpf.Map, cgroupID uint64) error {
-	var key bpfobjs.AgentNetRuleKey
-	var val bpfobjs.AgentRuleAction
-	var toDelete []bpfobjs.AgentNetRuleKey
-	iter := m.Iterate()
-	for iter.Next(&key, &val) {
-		if key.CgroupId == cgroupID {
-			toDelete = append(toDelete, key)
+func (index *ruleIndex[K]) replace(kernelMap *ebpf.Map, cgroupID uint64, desired map[K]bpfobjs.AgentRuleAction) error {
+	if *index == nil {
+		*index = make(ruleIndex[K])
+	}
+	current := (*index)[cgroupID]
+	if current == nil {
+		current = make(map[K]bpfobjs.AgentRuleAction)
+		(*index)[cgroupID] = current
+	}
+	defer func() {
+		if len(current) == 0 {
+			delete(*index, cgroupID)
 		}
-	}
-	if err := iter.Err(); err != nil {
-		return err
-	}
-	for _, k := range toDelete {
-		k := k
-		if err := m.Delete(&k); err != nil {
+	}()
+	for key := range current {
+		if _, retained := desired[key]; retained {
+			continue
+		}
+		if err := kernelMap.Delete(key); err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
 			return err
 		}
+		delete(current, key)
+	}
+	for key, action := range desired {
+		if prior, exists := current[key]; exists && prior == action {
+			continue
+		}
+		if err := kernelMap.Put(key, action); err != nil {
+			return err
+		}
+		current[key] = action
 	}
 	return nil
 }

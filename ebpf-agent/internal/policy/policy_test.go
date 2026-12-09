@@ -63,17 +63,15 @@ func TestBuildPlan_ExecRulesUseCorrectHashesAndOrder(t *testing.T) {
 	if len(plan.ExecRules) != 2 {
 		t.Fatalf("expected 2 exec rules, got %d", len(plan.ExecRules))
 	}
-	// Denied paths are translated first, then allowed — see doc comment: the
-	// loader writes deny entries last so they win on a duplicate key, so
-	// BuildPlan's ordering here (deny before allow) determines final map
-	// state when the same path appears in both lists.
-	if plan.ExecRules[0].Path != "/usr/bin/curl" || plan.ExecRules[0].Allow {
-		t.Errorf("expected first rule to be deny /usr/bin/curl, got %+v", plan.ExecRules[0])
+	// The loader writes in plan order: deny must follow allow so it wins
+	// when a path occurs in both lists.
+	if plan.ExecRules[0].Path != "/bin/bash" || !plan.ExecRules[0].Allow {
+		t.Errorf("expected first rule to be allow /bin/bash, got %+v", plan.ExecRules[0])
 	}
-	if plan.ExecRules[1].Path != "/bin/bash" || !plan.ExecRules[1].Allow {
-		t.Errorf("expected second rule to be allow /bin/bash, got %+v", plan.ExecRules[1])
+	if plan.ExecRules[1].Path != "/usr/bin/curl" || plan.ExecRules[1].Allow {
+		t.Errorf("expected second rule to be deny /usr/bin/curl, got %+v", plan.ExecRules[1])
 	}
-	if plan.ExecRules[1].PathHash != pathhash.Hash("/bin/bash") {
+	if plan.ExecRules[0].PathHash != pathhash.Hash("/bin/bash") {
 		t.Error("expected PathHash to match pathhash.Hash exactly (cross-language contract)")
 	}
 }
