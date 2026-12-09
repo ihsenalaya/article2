@@ -186,8 +186,11 @@ class Bootstrap:
         self.kubectl("runtimeguard-agent-ready", "-n runtime-guard-agent-system rollout status "
                      "daemonset/runtime-guard-agent --timeout=150s", timeout=170)
         self.kubectl("runtimeguard-agent-pods", "-n runtime-guard-agent-system get pods -l app=runtime-guard-agent -o json")
+        self.check_links()
+
+    def check_links(self):
         for host in WORKERS:
-            tool = "tool=$(find /usr/lib/linux-tools -type f -name bpftool | sort -V | tail -1); test -n \"$tool\" && sudo \"$tool\""
+            tool = "sudo -n /usr/sbin/bpftool"
             programs = json.loads(self.record(f"{host}-bpf-programs", self.ssh(host, f"{tool} -j prog show")))
             links = json.loads(self.record(f"{host}-bpf-links", self.ssh(host, f"{tool} -j link show")))
             attached = {link["prog_id"] for link in links if link.get("attach_type") == "lsm_mac"}

@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Verify a one-boot qualification of the historical kernel on campaign VMs."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import ipaddress
+import json
+from pathlib import Path
+import signal
+import subprocess
+import sys
+
+from bootstrap_pilot import Bootstrap, CONTROL, HERE, KUBECTL, PILOT, WORKERS
+from deallocate import EXPECTED, GROUP
+from pilot_session import az, interrupt, ssh_config
+from verify_file_policy import check_file_policy
+
+ARCHIVED_KERNEL = "6.8.0-1064-azure"
+
+
+def archived_boot(bootstrap, host):
+    boot = bootstrap.wait(host)
+    response = bootstrap.prepare(host, "prepare-archived-kernel", timeout=480)
+    if "reboot_required " in response:
+        bootstrap.ssh(host, "sudo -n systemctl reboot --no-block", timeout=15)
+        bootstrap.wait(host, former_boot_id=boot)
+    version = bootstrap.record(f"{host}-archived-kernel", bootstrap.ssh(host, "uname -r"))
+    if version.strip() != ARCHIVED_KERNEL:
+        raise RuntimeError(f"{host} did not boot the archived kernel")
+    if host in WORKERS:
+        bootstrap.prepare(host, "verify-bpf")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--previous-session", type=Path, required=True)
+    parser.add_argument("--ssh-key", type=Path, required=True)
+    parser.add_argument("--private-out", type=Path, required=True)
+    args = parser.parse_args()
+    previous = json.loads((args.previous_session / "session.json").read_text())
+    prior_checks = [json.loads((args.previous_session / "bootstrap" / name).read_text())
+                    for name in ("nodes-ready.json", "runtimeguard-operator-ready.json", "runtimeguard-agent-ready.json")]
+    if previous["deallocation_exit"] != 0 or any(check["exit_code"] != 0 for check in prior_checks):
+        raise RuntimeError("Archive qualification requires a recorded ready cluster and a verified deallocation")
+    key = args.ssh_key.resolve(strict=True)
+    previous_known_hosts = (args.previous_session / "known_hosts").read_bytes()
+    out = args.private_out.resolve()
+    out.mkdir(mode=0o700, parents=True, exist_ok=False)
+    account = az("account", "show", "--query", "{id:id,name:name,isDefault:isDefault,state:state}")
+    if account["name"] != "FHIR" or not account["isDefault"] or account["state"] != "Enabled":
+        raise RuntimeError("The enabled default FHIR subscription is required")
+    subscription = account["id"]
+    deallocate = [sys.executable, HERE / "deallocate.py", "--subscription", subscription]
+    subprocess.run([*deallocate, "--verify-only", "--out", out / "start-inventory.jsonl"], check=True)
+    inventory = next(json.loads(line)["machines"] for line in (out / "start-inventory.jsonl").read_text().splitlines()
+                     if json.loads(line)["event"] == "inventory_verified")
+    if {vm["name"]: vm["size"] for vm in inventory} != EXPECTED:
+        raise RuntimeError("Incomplete campaign host inventory")
+
+    signal.signal(signal.SIGTERM, interrupt)
+    status = {"booted_archive_kernel": False, "hooks_verified": False,
+              "file_policy_verified": False, "deallocation_exit": None}
+    try:
+        for vm in EXPECTED:
+            az("vm", "start", "--subscription", subscription, "--resource-group", GROUP, "--name", vm, "--no-wait")
+        address = az("network", "public-ip", "show", "--subscription", subscription, "--resource-group", GROUP,
+                     "--name", "runtimeguard-pilot-public", "--query", "ipAddress")
+        config = ssh_config(out, key, ipaddress.IPv4Address(address))
+        (out / "known_hosts").write_bytes(previous_known_hosts)
+        bootstrap = Bootstrap(config, out / "qualification")
+        bootstrap.wait(PILOT)
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            list(pool.map(lambda host: archived_boot(bootstrap, host), (CONTROL, *WORKERS)))
+        status["booted_archive_kernel"] = True
+        bootstrap.kubectl("archive-nodes-ready", f"wait --for=condition=Ready node/{CONTROL} node/{WORKERS[0]} "
+                          f"node/{WORKERS[1]} --timeout=190s", timeout=210)
+        info = json.loads(bootstrap.record("archive-nodes", bootstrap.ssh(PILOT, f"{KUBECTL} get nodes -o json")))
+        if any(node["status"]["nodeInfo"]["kernelVersion"] != ARCHIVED_KERNEL for node in info["items"]):
+            raise RuntimeError("Kubelet reported a different kernel version")
+        bootstrap.kubectl("archive-agent-ready", "-n runtime-guard-agent-system rollout status "
+                          "daemonset/runtime-guard-agent --timeout=150s", timeout=170)
+        bootstrap.check_links()
+        status["hooks_verified"] = True
+        check_file_policy(bootstrap)
+        status["file_policy_verified"] = True
+    finally:
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        status["deallocation_exit"] = subprocess.run([*deallocate, "--out", out / "deallocation.jsonl"]).returncode
+        (out / "session.json").write_text(json.dumps(status, indent=2) + "\n")
+    if status["deallocation_exit"] != 0:
+        raise RuntimeError("Campaign VM deallocation is unconfirmed")
+
+
+if __name__ == "__main__":
+    main()

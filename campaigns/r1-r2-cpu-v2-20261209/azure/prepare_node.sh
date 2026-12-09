@@ -7,7 +7,7 @@ case "$(hostname -s)" in
   *) echo 'Unexpected host for campaign preparation' >&2; exit 2 ;;
 esac
 
-mode=${1:?Specify inspect, prepare-bpf, verify-bpf or install-kubernetes}
+mode=${1:?Specify inspect, prepare-bpf, verify-bpf, prepare-archived-kernel or install-kubernetes}
 kernel_config="/boot/config-$(uname -r)"
 lsm_file=/sys/kernel/security/lsm
 archived_kernel=6.8.0-1064-azure
@@ -56,6 +56,31 @@ verify_bpf() {
   lsms=$(cat "$lsm_file")
   printf 'active_lsms=%s\n' "$lsms"
   [[ ,$lsms, == *,bpf,* ]]
+}
+
+prepare_archived_kernel() {
+  if [[ $(uname -r) == "$archived_kernel" ]]; then
+    printf 'already_booted %s\n' "$archived_kernel"
+    return
+  fi
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get -o Acquire::Retries=3 update -qq
+  apt-get install -y --no-install-recommends "linux-image-$archived_kernel=6.8.0-1064.72~22.04.1" \
+    "linux-tools-$archived_kernel=6.8.0-1064.72~22.04.1"
+  test -r "/boot/initrd.img-$archived_kernel"
+  grep -qx 'CONFIG_BPF_LSM=y' "/boot/config-$archived_kernel"
+  update-grub
+  # Select the signed archive kernel for one boot. Leave the image's fallback
+  # unchanged while the older kernel is evaluated on the dedicated VMs.
+  menu=$(sed -n "s/^submenu .*'\(gnulinux-advanced-[^']*\)'.*/\1/p" /boot/grub/grub.cfg)
+  entry=$(sed -n "s/^[[:space:]]*menuentry .*'\(gnulinux-6\.8\.0-1064-azure-advanced-[^']*\)'.*/\1/p" /boot/grub/grub.cfg)
+  if [[ ! $menu =~ ^gnulinux-advanced-[a-zA-Z0-9-]+$ || ! $entry =~ ^gnulinux-[a-zA-Z0-9.-]+$ ]]; then
+    echo 'Precise GRUB archive entry could not be established' >&2
+    return 2
+  fi
+  grub-reboot "$menu>$entry"
+  grub-editenv /boot/grub/grubenv list | grep -Fx "next_entry=$menu>$entry"
+  printf 'reboot_required %s\n' "$archived_kernel"
 }
 
 install_kubernetes() {
@@ -112,6 +137,7 @@ case "$mode" in
   inspect) inspect ;;
   prepare-bpf) prepare_bpf ;;
   verify-bpf) verify_bpf ;;
+  prepare-archived-kernel) prepare_archived_kernel ;;
   install-kubernetes) install_kubernetes ;;
   *) echo 'Unknown preparation step' >&2; exit 2 ;;
 esac

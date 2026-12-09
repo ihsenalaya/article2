@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Check a signed direct file rule against a benign fixture on each worker."""
+import json
+import os
+from pathlib import Path
+import subprocess
+
+from bootstrap_pilot import CAMPAIGN, PILOT, WORKERS, KUBECTL
+
+TOOLS = CAMPAIGN.parent.parent / "operator/bin"
+NS = "runtimeguard-pilot-file-check"
+TARGET = "/validation/pilot.txt"
+FIXTURE = b"RuntimeGuard Azure policy fixture\n"
+
+
+def keypair():
+    raw = subprocess.check_output([TOOLS / "r1r2-gen-keypair"], text=True, timeout=10)
+    return dict(line.split("=", 1) for line in raw.splitlines() if "=" in line)
+
+
+def check_file_policy(bootstrap):
+    scheduler = keypair()
+    public = json.dumps({"data": {"publicKeyHex": scheduler["PUBLIC_KEY_HEX"]}}).encode()
+    bootstrap.kubectl("file-pilot-scheduler-trust", "-n aiops-system patch configmap attestation-scheduler-public-key "
+                      "--type merge --patch-file=/dev/stdin", body=public)
+    bootstrap.kubectl("file-pilot-namespace", f"create namespace {NS}")
+    for index, host in enumerate(WORKERS, start=1):
+        name = f"file-fixture-{index}"
+        pod = {"apiVersion": "v1", "kind": "Pod", "metadata": {"name": name, "namespace": NS},
+                         "spec": {"nodeName": host, "restartPolicy": "Never", "automountServiceAccountToken": False,
+                                  "containers": [{"name": "fixture", "image": "busybox:1.36",
+                                                  "command": ["sleep", "180"],
+                                                  "volumeMounts": [{"name": "fixture", "mountPath": "/validation"}]}],
+                                  "volumes": [{"name": "fixture", "emptyDir": {}}]}}
+        bootstrap.kubectl(f"create-{name}", "create -f -", body=json.dumps(pod).encode())
+        scope = f"-n {NS}"
+        bootstrap.kubectl(f"{name}-ready", f"{scope} wait --for=condition=Ready pod/{name} --timeout=90s", timeout=100)
+        data = json.loads(bootstrap.kubectl(f"{name}-identity", f"{scope} get pod {name} -o json"))
+        uid = data["metadata"]["uid"]
+        inside = f"{scope} exec -i {name} --"
+        bootstrap.kubectl(f"{name}-fixture", f"{inside} sh -c 'cat > {TARGET}'", body=FIXTURE)
+        probe = (TOOLS / "r1r2-lsm-probe").read_bytes()
+        bootstrap.kubectl(f"{name}-probe", f"{inside} sh -c 'cat > /tmp/lsm-probe && chmod 0755 /tmp/lsm-probe'", body=probe)
+        direct_probe = f"{scope} exec {name} -- /tmp/lsm-probe --op=file --target={TARGET}"
+        before = json.loads(bootstrap.kubectl(f"{name}-before", direct_probe))
+        bytes_read = bootstrap.kubectl(f"{name}-positive-read", f"{scope} exec {name} -- cat {TARGET}")
+        if not before["success"] or bytes_read.encode() != FIXTURE:
+            raise RuntimeError(f"{host}: the independent fixture read control failed")
+        decision = subprocess.check_output([TOOLS / "r1r2-mint-test-decision", f"--name={name}", f"--namespace={NS}",
+            f"--target-name={name}", f"--pod-uid={uid}", f"--node-identity={host}", "--exec-enforcement-mode=enforce",
+            "--exec-default-action=allow", "--file-default-action=allow", f"--file-denied-paths={TARGET}",
+            "--network-default-action=allow"], env=dict(os.environ, TRUST_ANCHOR_PRIVATE_KEY_HEX=scheduler["PRIVATE_KEY_HEX"]),
+            timeout=10)
+        result = bootstrap.ssh(PILOT, f"{KUBECTL} create -f -", body=decision)
+        if result.returncode:
+            raise RuntimeError(f"{host}: signed decision create failed")
+        status = json.dumps({"status": {"decision": "allow"}}).encode()
+        bootstrap.kubectl(f"{name}-approve", f"{scope} patch aiplacementdecision {name} --subresource=status "
+                          "--type merge --patch-file=/dev/stdin", body=status)
+        bootstrap.kubectl(f"{name}-policy-ready", f"{scope} wait --for=condition=EnforcementReady "
+                          f"runtimesecuritypolicy/{name} --timeout=75s", timeout=85)
+        policy = json.loads(bootstrap.kubectl(f"{name}-policy", f"{scope} get runtimesecuritypolicy {name} -o json"))
+        applied = policy["status"]
+        if (policy["spec"]["binding"]["podUID"] != uid or applied.get("evidenceMode") != "real"
+                or applied.get("appliedPolicyGeneration") != policy["metadata"]["generation"]
+                or applied.get("appliedNodeName") != host or not applied.get("appliedCgroupIDs")
+                or applied.get("verificationStatus") != "Verified" or applied.get("decision") != "active"):
+            raise RuntimeError(f"{host}: signed policy lacks the current enforced Pod and cgroup binding")
+        after = json.loads(bootstrap.kubectl(f"{name}-after", direct_probe))
+        cat = bootstrap.ssh(PILOT, f"{KUBECTL} {scope} exec {name} -- cat {TARGET}")
+        (bootstrap.out / f"{name}-independent-read.json").write_text(json.dumps({
+            "exit_code": cat.returncode, "stdout": cat.stdout.decode(errors="replace"),
+            "stderr": cat.stderr.decode(errors="replace")}, indent=2) + "\n")
+        if after["success"] or not after["errno_is_eperm"] or after["side_effect_observed"] or cat.returncode == 0 or cat.stdout:
+            raise RuntimeError(f"{host}: expected direct denial and absence of fixture bytes were not observed")
+        bootstrap.kubectl(f"{name}-delete", f"{scope} delete pod {name} --wait=true --timeout=20s")
