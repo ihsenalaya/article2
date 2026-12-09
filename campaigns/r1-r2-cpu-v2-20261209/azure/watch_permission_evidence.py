@@ -81,7 +81,7 @@ def wait_for_signed_receipt(bootstrap, remote, namespace, name, pod, policy):
     generation = policy["metadata"]["generation"]
     policy_hash = policy["spec"]["derivation"]["policyHash"]
     applied_cgroups = {int(cgroup) for cgroup in policy["status"]["appliedCgroupIDs"]}
-    pod_cgroups = {pod["cgroup_id"], pod["parent_cgroup_id"]}
+    pod_cgroups = set(pod["leaf_cgroups"].values())
 
 
     def matches(row):

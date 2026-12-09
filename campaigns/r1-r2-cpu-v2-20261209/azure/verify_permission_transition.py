@@ -52,6 +52,24 @@ def wait_reads(path, process, start, *, denied=False):
     raise RuntimeError("The continuous reads did not show the expected stable effect")
 
 
+def pod_leaf_cgroups(pod, inventory):
+    parent = PurePosixPath(pod["cgroup"]).parent
+    if pod["uid"] not in parent.name and pod["uid"].replace("-", "_") not in parent.name:
+        raise ValueError("The Pod UID is absent from the container's parent cgroup")
+    tree = {}
+    for line in inventory.splitlines():
+        inode, name = line.split("\t", 1)
+        relative = PurePosixPath(name)
+        if relative.is_absolute() or ".." in relative.parts or int(inode) <= 0:
+            raise ValueError("The worker reported an unexpected cgroup path or inode")
+        tree[parent / relative] = int(inode)
+    branches = {path.parent for path in tree if path != parent}
+    leaves = {str(path): inode for path, inode in tree.items() if path not in branches}
+    if leaves.get(pod["cgroup"]) != pod["cgroup_id"]:
+        raise ValueError("The live workload container is absent from the worker cgroup tree")
+    return leaves
+
+
 def replace_decision(bootstrap, scope, namespace, version, pod, key, *, denied):
     label = f"transition-v{version}"
     args = [TOOLS / "r1r2-mint-test-decision", f"--name={DECISION}", f"--namespace={namespace}",
@@ -70,20 +88,19 @@ def replace_decision(bootstrap, scope, namespace, version, pod, key, *, denied):
                           """--type merge -p '{"status":{"decision":"allow"}}'""")
     acknowledged = time.monotonic_ns()
 
-    cgroup_ids = {pod["cgroup_id"]}
-    if "parent_cgroup_id" in pod:
-        cgroup_ids.add(pod["parent_cgroup_id"])
+    cgroup_ids = set(pod.get("leaf_cgroups", {}).values())
 
     def verified(value):
         policy = json.loads(value)
         spec, status = policy["spec"], policy.get("status", {})
         binding = spec.get("binding", {})
         expected_paths = [TARGET] if denied else []
+        applied_cgroups = {int(cgroup) for cgroup in status.get("appliedCgroupIDs", [])}
         if (binding.get("podUID") == pod["uid"] and binding.get("decisionVersion") == version
                 and status.get("appliedNodeName") == pod["worker"] and status.get("verificationStatus") == "Verified"
                 and status.get("evidenceMode") == "real"
                 and status.get("appliedPolicyGeneration") == policy["metadata"]["generation"]
-                and cgroup_ids <= {int(cgroup) for cgroup in status.get("appliedCgroupIDs", [])}
+                and pod["cgroup_id"] in applied_cgroups and (not cgroup_ids or applied_cgroups <= cgroup_ids)
                 and spec.get("fileAccess", {}).get("deniedPathPrefixes", []) == expected_paths):
             return policy
         return None
@@ -152,13 +169,10 @@ def verify_permission_transition(bootstrap, signer_path, *, watch_proofs=False):
         pod = create_fixture(bootstrap, scope, namespace, WORKERS[0], "transition-fixture")
         if watch_proofs:
             parent = PurePosixPath(pod["cgroup"]).parent
-            if (pod["uid"] not in parent.name and pod["uid"].replace("-", "_") not in parent.name):
-                raise RuntimeError("The Pod UID is absent from the container's parent cgroup")
-            command = "sudo -n stat -c '%i' -- " + shlex.quote(f"/sys/fs/cgroup{parent}")
-            inode = bootstrap.record("transition-fixture-parent-cgroup", bootstrap.ssh(
+            command = "sudo -n find " + shlex.quote(f"/sys/fs/cgroup{parent}") + r" -type d -printf '%i\t%P\n'"
+            inventory = bootstrap.record("transition-fixture-cgroup-tree", bootstrap.ssh(
                 pod["worker"], command, timeout=16))
-            pod["parent_cgroup"] = str(parent)
-            pod["parent_cgroup_id"] = int(inode)
+            pod["leaf_cgroups"] = pod_leaf_cgroups(pod, inventory)
             with collect_permission_evidence(bootstrap, namespace, DECISION) as directory:
                 return run_load(bootstrap, scope, namespace, pod, key["PRIVATE_KEY_HEX"], watch_directory=directory)
         return run_load(bootstrap, scope, namespace, pod, key["PRIVATE_KEY_HEX"])

@@ -4,12 +4,12 @@ import argparse
 from collections import Counter
 from decimal import Decimal
 import json
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 from bootstrap_pilot import CONTROL, WORKERS
 from deallocate import EXPECTED
 from verify_file_policy import FIXTURE, TARGET
-from verify_permission_transition import DECISION, samples
+from verify_permission_transition import DECISION, pod_leaf_cgroups, samples
 from verify_recreation import POD
 
 
@@ -94,11 +94,9 @@ def replay(directory):
     last_generation = last_timestamp = 0
     evidence = appraisals = None
     if any("signed_receipt" in phase for phase in phases):
-        parent = PurePosixPath(cgroup).parent
-        parent_inode = int(output("transition-fixture-parent-cgroup"))
-        if (str(parent) != pod["parent_cgroup"] or parent_inode != pod["parent_cgroup_id"]
-                or parent_inode == pod["cgroup_id"]):
-            raise ValueError("The parent and container cgroups do not match the worker record")
+        leaves = pod_leaf_cgroups(pod, output("transition-fixture-cgroup-tree"))
+        if leaves != pod["leaf_cgroups"]:
+            raise ValueError("The workload cgroup leaves do not match the worker record")
         evidence = [json.loads(line) for line in (directory / "transition-evidence-watch.jsonl").read_text().splitlines()]
         appraisals = {row["resource_version"]: row for line in
                       (directory / "transition-appraisals.jsonl").read_text().splitlines()
@@ -160,8 +158,9 @@ def replay(directory):
                     or proof["signature"]["payloadDigest"] != receipt["payload_digest"]
                     or proof["evidenceSequence"] != receipt["sequence"] or proof["podUID"] != pod["uid"]
                     or int(proof["cgroupID"]) != receipt["cgroup_id"]
-                    or receipt["cgroup_id"] not in {parent_inode, pod["cgroup_id"]}
-                    or {parent_inode, pod["cgroup_id"]} - {int(cgroup) for cgroup in status["appliedCgroupIDs"]}
+                    or receipt["cgroup_id"] not in leaves.values()
+                    or receipt["cgroup_id"] not in [int(cgroup_id) for cgroup_id in status["appliedCgroupIDs"]]
+                    or set(map(int, status["appliedCgroupIDs"])) - set(leaves.values())
                     or proof["policyGeneration"] != last_generation
                     or proof["policyHash"] != spec["derivation"]["policyHash"]):
                 raise ValueError(f"{label}: the signed proof does not bind to the applied policy and Pod")
