@@ -33,12 +33,12 @@ def archived_boot(bootstrap, host):
         bootstrap.prepare(host, "verify-bpf")
 
 
-def wait_for_nodes(bootstrap, kernel, require_control_plane_kernel):
+def wait_for_nodes(bootstrap, kernel, control_plane_kernel, *, label="qualification-nodes"):
     deadline = time.monotonic() + 180
     attempt = 0
     while time.monotonic() < deadline:
         attempt += 1
-        path = bootstrap.out / f"archive-nodes-attempt-{attempt:02}.json"
+        path = bootstrap.out / f"{label}-attempt-{attempt:02}.json"
         try:
             output = bootstrap.ssh(PILOT, f"{KUBECTL} --request-timeout=6s get nodes -o json", timeout=14)
         except subprocess.TimeoutExpired:
@@ -53,9 +53,9 @@ def wait_for_nodes(bootstrap, kernel, require_control_plane_kernel):
             ready = {n["metadata"]["name"] for n in nodes
                      if any(c["type"] == "Ready" and c["status"] == "True" for c in n["status"]["conditions"])}
             same_workers = all(versions.get(host) == kernel for host in WORKERS)
-            control_plane_matches = not require_control_plane_kernel or versions.get(CONTROL) == kernel
+            control_plane_matches = control_plane_kernel is None or versions.get(CONTROL) == control_plane_kernel
             if same_workers and control_plane_matches and ready == {CONTROL, *WORKERS} and set(versions) == ready:
-                bootstrap.record("qualification-nodes", output)
+                bootstrap.record(label, output)
                 return versions
             path.write_text(json.dumps({"versions": versions, "ready": sorted(ready)}, indent=2) + "\n")
         time.sleep(4)
@@ -67,7 +67,10 @@ def main():
     parser.add_argument("--previous-session", type=Path, required=True)
     parser.add_argument("--ssh-key", type=Path, required=True)
     parser.add_argument("--private-out", type=Path, required=True)
-    parser.add_argument("--image-kernel", action="store_true", help="qualify the Marketplace image kernel without a GRUB override")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--image-kernel", action="store_true", help="qualify the Marketplace image kernel without a GRUB override")
+    mode.add_argument("--archive-workers-only", action="store_true",
+                      help="boot the archived kernel on the workers with the control plane on the image kernel")
     parser.add_argument("--worker-kernel", help="expected kernel shared by the two workers in an image-kernel check")
     args = parser.parse_args()
     if args.worker_kernel and (not args.image_kernel or not re.fullmatch(r"\d+\.\d+\.\d+-\d+-azure", args.worker_kernel)):
@@ -94,8 +97,13 @@ def main():
 
     signal.signal(signal.SIGTERM, interrupt)
     kernel = (args.worker_kernel or IMAGE_KERNEL) if args.image_kernel else ARCHIVED_KERNEL
+    control_plane_kernel = None if args.image_kernel else ARCHIVED_KERNEL
+    if args.archive_workers_only:
+        control_plane_kernel = IMAGE_KERNEL
     status = {"qualification_kernel": kernel, "booted_archive_kernel": False, "nodes_ready": False, "hooks_verified": False,
               "file_policy_verified": False, "deallocation_exit": None}
+    if args.archive_workers_only:
+        status["archive_workers_only"] = True
     try:
         for vm in EXPECTED:
             az("vm", "start", "--subscription", subscription, "--resource-group", GROUP, "--name", vm, "--no-wait")
@@ -105,14 +113,26 @@ def main():
         (out / "known_hosts").write_bytes(previous_known_hosts)
         bootstrap = Bootstrap(config, out / "qualification")
         bootstrap.wait(PILOT)
-        with ThreadPoolExecutor(max_workers=3) as pool:
-            if args.image_kernel:
-                list(pool.map(bootstrap.wait, (CONTROL, *WORKERS)))
-                list(pool.map(lambda host: bootstrap.prepare(host, "verify-bpf"), WORKERS))
-            else:
-                list(pool.map(lambda host: archived_boot(bootstrap, host), (CONTROL, *WORKERS)))
-                status["booted_archive_kernel"] = True
-        versions = wait_for_nodes(bootstrap, kernel, require_control_plane_kernel=not args.image_kernel)
+        if args.archive_workers_only:
+            wait_for_nodes(bootstrap, IMAGE_KERNEL, IMAGE_KERNEL, label="qualification-before-archive-nodes")
+            control_plane_boot = bootstrap.wait(CONTROL)
+            for worker in WORKERS:
+                archived_boot(bootstrap, worker)
+                bootstrap.kubectl(f"{worker}-control-plane-ready", "--request-timeout=8s get --raw=/readyz", timeout=16)
+            status["booted_archive_kernel"] = True
+        else:
+            with ThreadPoolExecutor(max_workers=3) as pool:
+                if args.image_kernel:
+                    list(pool.map(bootstrap.wait, (CONTROL, *WORKERS)))
+                    list(pool.map(lambda host: bootstrap.prepare(host, "verify-bpf"), WORKERS))
+                else:
+                    list(pool.map(lambda host: archived_boot(bootstrap, host), (CONTROL, *WORKERS)))
+                    status["booted_archive_kernel"] = True
+        versions = wait_for_nodes(bootstrap, kernel, control_plane_kernel)
+        if args.archive_workers_only:
+            status["control_plane_boot_preserved"] = bootstrap.wait(CONTROL) == control_plane_boot
+            if not status["control_plane_boot_preserved"]:
+                raise RuntimeError("The control plane rebooted during worker kernel qualification")
         status["nodes_ready"] = True
         status["control_plane_kernel"] = versions[CONTROL]
         bootstrap.kubectl("qualification-agent-ready", "-n runtime-guard-agent-system rollout status "
