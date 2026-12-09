@@ -225,7 +225,19 @@ func main() {
 	batchRepeats := flag.Int("batch-repeats", 1, "number of copies of the operation cycle in a paced batch")
 	runID := flag.String("run-id", "", "campaign run identity for paced measurements")
 	role := flag.String("role", "", "signed-policy workload role for paced measurements")
+	startNS := flag.Int64("start-monotonic-ns", 0, "common CLOCK_MONOTONIC start on this worker")
+	clock := flag.Bool("print-monotonic-ns", false, "print this worker's CLOCK_MONOTONIC in nanoseconds and exit")
+	observeEffects := flag.Bool("observe-effects", false, "emit direct operation results and listener join keys in validation")
 	flag.Parse()
+	if *clock {
+		now, err := workerClock()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		fmt.Println(now)
+		return
+	}
 	validOp := func(s string) bool { return s == "exec" || s == "file" || s == "network" }
 	mixedCycle = strings.Split(*cycle, ",")
 	for _, entry := range mixedCycle {
@@ -243,7 +255,7 @@ func main() {
 		os.Exit(2)
 	}
 
-	if *pacedDuration != 0 || *stabilization != 0 || *offeredRate != 0 || *runID != "" || *role != "" || *batchRepeats != 1 {
+	if *pacedDuration != 0 || *stabilization != 0 || *offeredRate != 0 || *runID != "" || *role != "" || *batchRepeats != 1 || *startNS != 0 || *observeEffects {
 		if *concurrency != 1 {
 			fmt.Fprintln(os.Stderr, "paced mode runs one worker per Pod")
 			os.Exit(2)
@@ -263,6 +275,7 @@ func main() {
 		if err := pacedWork(os.Stdout, pacedConfig{
 			runID: *runID, role: *role, cycle: batch, offeredOps: *offeredRate,
 			warmup: *stabilization, width: *pacedDuration,
+			startNS: *startNS, observeEffects: *observeEffects,
 		}); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)

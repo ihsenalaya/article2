@@ -6,13 +6,25 @@ import (
 	"io"
 	"math"
 	"time"
+
+	"golang.org/x/sys/unix"
 )
 
 type pacedConfig struct {
-	runID, role   string
-	cycle         []string
-	offeredOps    float64
-	warmup, width time.Duration
+	runID, role    string
+	cycle          []string
+	offeredOps     float64
+	warmup, width  time.Duration
+	startNS        int64
+	observeEffects bool
+}
+
+func workerClock() (int64, error) {
+	var clock unix.Timespec
+	if err := unix.ClockGettime(unix.CLOCK_MONOTONIC, &clock); err != nil {
+		return 0, err
+	}
+	return clock.Nano(), nil
 }
 
 type batchObservation struct {
@@ -40,6 +52,10 @@ type phaseObservation struct {
 	FinishedUTC           time.Time             `json:"finished_utc"`
 	PlannedSeconds        float64               `json:"planned_seconds"`
 	ElapsedSeconds        float64               `json:"elapsed_seconds"`
+	PlannedStartNS        int64                 `json:"planned_start_monotonic_ns"`
+	PlannedEndNS          int64                 `json:"planned_end_monotonic_ns"`
+	StartedNS             int64                 `json:"started_monotonic_ns"`
+	FinishedNS            int64                 `json:"finished_monotonic_ns"`
 	ConfiguredOfferedRate float64               `json:"configured_offered_ops_per_second"`
 	ClassCycle            []string              `json:"class_cycle"`
 	ScheduledOps          int                   `json:"scheduled_ops"`
@@ -68,31 +84,71 @@ func pacedWork(out io.Writer, cfg pacedConfig) error {
 		}
 	}
 	writer := json.NewEncoder(out)
-	if cfg.warmup > 0 {
-		if err := measurePhase(writer, cfg, "stabilization", cfg.warmup, batchRate); err != nil {
+	if cfg.startNS < 0 {
+		return fmt.Errorf("start-monotonic-ns must be nonnegative")
+	}
+	if cfg.startNS > 0 {
+		now, err := workerClock()
+		if err != nil {
+			return err
+		}
+		if now >= cfg.startNS {
+			return fmt.Errorf("workload started after the common start: worker clock %d >= %d", now, cfg.startNS)
+		}
+		if err := writer.Encode(map[string]any{
+			"type": "scheduled", "run_id": cfg.runID, "role": cfg.role, "common_start_monotonic_ns": cfg.startNS,
+		}); err != nil {
 			return err
 		}
 	}
-	return measurePhase(writer, cfg, "measurement", cfg.width, batchRate)
+	if cfg.warmup > 0 {
+		if err := measurePhase(writer, cfg, "stabilization", cfg.warmup, batchRate, cfg.startNS); err != nil {
+			return err
+		}
+	}
+	startNS := cfg.startNS
+	if startNS > 0 {
+		startNS += cfg.warmup.Nanoseconds()
+	}
+	return measurePhase(writer, cfg, "measurement", cfg.width, batchRate, startNS)
 }
 
 func isFinitePositive(x float64) bool {
 	return x > 0 && !math.IsInf(x, 0)
 }
 
-func measurePhase(writer *json.Encoder, cfg pacedConfig, phase string, width time.Duration, batchRate float64) error {
+func measurePhase(writer *json.Encoder, cfg pacedConfig, phase string, width time.Duration, batchRate float64, plannedStart int64) error {
 	plannedBatches := int(math.Floor(width.Seconds() * batchRate))
-	cpuStart, cpuStartErr := readCPUUsage()
+	clock, err := workerClock()
+	if err != nil {
+		return err
+	}
 	start := time.Now()
+	if plannedStart > 0 {
+		start = start.Add(time.Duration(plannedStart - clock))
+		if wait := time.Until(start); wait > 0 {
+			time.Sleep(wait)
+		}
+	} else {
+		plannedStart = clock
+	}
+	cpuStart, cpuStartErr := readCPUUsage()
+	actualStart := time.Now()
+	startNS, err := workerClock()
+	if err != nil {
+		return err
+	}
 	deadline := start.Add(width)
 	result := phaseObservation{
 		Type: "phase", RunID: cfg.runID, Role: cfg.role, Phase: phase,
-		StartedUTC: start.UTC(), PlannedSeconds: width.Seconds(), ConfiguredOfferedRate: cfg.offeredOps,
+		StartedUTC: actualStart.UTC(), PlannedSeconds: width.Seconds(), ConfiguredOfferedRate: cfg.offeredOps,
 		ClassCycle: cfg.cycle, ClassCounts: make(map[string]classCount), ScheduledOps: plannedBatches * len(cfg.cycle),
+		PlannedStartNS: plannedStart, PlannedEndNS: plannedStart + width.Nanoseconds(), StartedNS: startNS,
 	}
 	if err := writer.Encode(map[string]any{
 		"type": "phase_started", "run_id": cfg.runID, "role": cfg.role, "phase": phase,
-		"started_utc": start.UTC(), "planned_seconds": width.Seconds(),
+		"started_utc": actualStart.UTC(), "planned_seconds": width.Seconds(),
+		"planned_start_monotonic_ns": plannedStart, "started_monotonic_ns": startNS,
 	}); err != nil {
 		return err
 	}
@@ -115,16 +171,27 @@ func measurePhase(writer *json.Encoder, cfg pacedConfig, phase string, width tim
 		} else {
 			offsetNS := began.Sub(start).Nanoseconds()
 			batch.StartedNS = &offsetNS
-			for i, op := range cfg.cycle {
+			for j, op := range cfg.cycle {
 				if !time.Now().Before(deadline) {
-					batch.NotStartedOps = len(cfg.cycle) - i
+					batch.NotStartedOps = len(cfg.cycle) - j
 					break
 				}
-				err := runOnce(op)
-				inWindow := time.Now().Before(deadline)
+				var opErr error
+				var finished time.Time
+				if cfg.observeEffects {
+					var logErr error
+					finished, opErr, logErr = recordAttempt(writer, cfg, phase, i, j, op)
+					if logErr != nil {
+						return logErr
+					}
+				} else {
+					opErr = runOnce(op)
+					finished = time.Now()
+				}
+				inWindow := finished.Before(deadline)
 				c := batch.ClassCounts[op]
 				c.Attempted++
-				if err != nil {
+				if opErr != nil {
 					c.Errors++
 				} else {
 					c.Succeeded++
@@ -158,6 +225,10 @@ func measurePhase(writer *json.Encoder, cfg pacedConfig, phase string, width tim
 		time.Sleep(remaining)
 	}
 	end := time.Now()
+	result.FinishedNS, err = workerClock()
+	if err != nil {
+		return err
+	}
 	cpuEnd, cpuEndErr := readCPUUsage()
 	result.FinishedUTC = end.UTC()
 	result.ElapsedSeconds = end.Sub(start).Seconds()

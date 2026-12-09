@@ -2,7 +2,7 @@
 # base (not distroless, unlike Dockerfile.scale-generator) because the
 # exec operation needs a real external binary to execve() -- /bin/true,
 # which busybox provides. No Kubernetes API dependency, so no api/pkg/
-# internal copied in -- this binary only imports the Go standard library.
+# internal copied in. The worker's monotonic clock uses golang.org/x/sys.
 FROM golang:1.21 AS builder
 ARG TARGETOS
 ARG TARGETARCH
