@@ -1,0 +1,18 @@
+{
+  "command": [
+    "kubectl.exe",
+    "--kubeconfig",
+    "C:\\Users\\Ihsen\\Documents\\kubebuilder\\article2\\operator\\bin\\r1r2-paced.kubeconfig",
+    "--context",
+    "kind-runtimeguard-r1r2-paced",
+    "-n",
+    "runtimeguard-paced-validation",
+    "wait",
+    "pod/role-b",
+    "--for=jsonpath={.status.phase}=Succeeded",
+    "--timeout=50s"
+  ],
+  "exit_code": 0,
+  "stdout": "pod/role-b condition met\n",
+  "stderr": ""
+}

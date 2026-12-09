@@ -1,0 +1,72 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "kind": "Pod",
+      "apiVersion": "v1",
+      "metadata": {
+        "name": "role-a",
+        "namespace": "runtimeguard-paced-validation"
+      },
+      "spec": {
+        "nodeName": "runtimeguard-r1r2-paced-worker",
+        "restartPolicy": "Never",
+        "containers": [
+          {
+            "name": "workload",
+            "image": "runtimeguard-r1r2-perf:paced",
+            "imagePullPolicy": "Never",
+            "command": [
+              "/perf-workload"
+            ],
+            "args": [
+              "--op=mixed",
+              "--mixed-cycle=exec,file,network",
+              "--batch-repeats=1",
+              "--network-target=10.244.0.5:8080",
+              "--run-id=local-paced-check",
+              "--role=role-a",
+              "--offered-ops-per-second=12",
+              "--stabilization=2s",
+              "--duration=3s"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "Pod",
+      "apiVersion": "v1",
+      "metadata": {
+        "name": "role-b",
+        "namespace": "runtimeguard-paced-validation"
+      },
+      "spec": {
+        "nodeName": "runtimeguard-r1r2-paced-worker",
+        "restartPolicy": "Never",
+        "containers": [
+          {
+            "name": "workload",
+            "image": "runtimeguard-r1r2-perf:paced",
+            "imagePullPolicy": "Never",
+            "command": [
+              "/perf-workload"
+            ],
+            "args": [
+              "--op=mixed",
+              "--mixed-cycle=exec,file,network",
+              "--batch-repeats=1",
+              "--network-target=10.244.0.5:8080",
+              "--run-id=local-paced-check",
+              "--role=role-b",
+              "--offered-ops-per-second=12",
+              "--stabilization=2s",
+              "--duration=3s"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
