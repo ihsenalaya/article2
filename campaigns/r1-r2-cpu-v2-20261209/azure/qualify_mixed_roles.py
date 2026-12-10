@@ -1,5 +1,6 @@
 """Qualify direct permissions for concurrent benign fixtures with opposite roles."""
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 import json
 import os
 import shlex
@@ -19,6 +20,18 @@ from watch_permission_evidence import collect_permission_evidence
 ROLES = {"a": ("allow", "deny"), "b": ("deny", "allow")}
 FILES = {kind: f"/validation/mixed-{kind}.txt" for kind in PORTS}
 CONTENT = {kind: f"RuntimeGuard direct mixed fixture {kind}\n" for kind in PORTS}
+
+
+class DirectCollectionError(RuntimeError):
+    """Observation failed inside the fixture or independent listener collection stage."""
+
+
+@contextmanager
+def collect_stage(name):
+    try:
+        yield
+    except (RuntimeError, ValueError, KeyError, IndexError, subprocess.SubprocessError) as exc:
+        raise DirectCollectionError(f"{name}: {exc}") from exc
 
 
 def container_command(namespace, name, role):
@@ -224,11 +237,13 @@ def compare_roles(bootstrap, namespace, configure, *, verify_fixtures=None):
         verify_fixtures(fixtures)
     results = {}
     try:
-        start_listeners(bootstrap, scratch)
+        with collect_stage("listener setup"):
+            start_listeners(bootstrap, scratch)
         for name in ("before", "after"):
             if name == "after":
                 configure(fixtures)
-            observations = phase(bootstrap, namespace, fixtures, name)
+            with collect_stage(f"{name} fixture collection"):
+                observations = phase(bootstrap, namespace, fixtures, name)
             rows = [row for row, _ in observations]
             overlaps = {}
             for worker in WORKERS:
@@ -244,11 +259,12 @@ def compare_roles(bootstrap, namespace, configure, *, verify_fixtures=None):
                              "expected_returns_and_independent_local_effects": effects_ok}
             write_json(bootstrap.out, "mixed-role-observations", results)
             if name == "before" and not (effects_ok and all(overlaps.values())):
-                raise RuntimeError("Positive controls or shared-worker overlap are incomplete")
-        for kind in PORTS:
-            on_pilot(bootstrap, f"listener-{kind}-live",
-                     f'read -r pid < {scratch}/{kind}.pid; grep -zFqx {scratch}/listener.py /proc/"$pid"/cmdline')
-        listeners = verify_listeners(bootstrap, scratch, expected)
+                raise DirectCollectionError("Positive controls or shared-worker overlap are incomplete")
+        with collect_stage("listener verification"):
+            for kind in PORTS:
+                on_pilot(bootstrap, f"listener-{kind}-live",
+                         f'read -r pid < {scratch}/{kind}.pid; grep -zFqx {scratch}/listener.py /proc/"$pid"/cmdline')
+            listeners = verify_listeners(bootstrap, scratch, expected)
         summary = {"formal": verify_fixtures is not None, "phases": results, "listeners": listeners,
                    "verified": all(arm["expected_returns_and_independent_local_effects"] and
                                    all(arm["overlap_on_same_worker"].values()) for arm in results.values())

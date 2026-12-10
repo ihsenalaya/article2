@@ -8,11 +8,11 @@ import subprocess
 import time
 
 from bootstrap_pilot import CAMPAIGN, CONTROL, WORKERS
-from qualify_mixed_roles import compare_roles, comparator_rules, signed_rules
+from qualify_mixed_roles import DirectCollectionError, compare_roles, comparator_rules, signed_rules
 from run_protected_resource_windows import CORRECTED, SELECTOR, signed_protection
 from run_reference_load import write_json
 from verify_file_policy import TOOLS
-from verify_tetragon import verify_tetragon
+from verify_tetragon import RUNTIMEGUARD, verify_tetragon
 from watch_permission_evidence import collect_permission_evidence
 
 PROTOCOL = CAMPAIGN / "protocol"
@@ -145,6 +145,35 @@ def runtime_condition(arm, snapshot, signer, verify_fixtures):
             arm.kubectl("mixed-role-namespace-cleanup", f"delete namespace {ns} --timeout=70s", timeout=78)
 
 
+def check_collection_cleanup(arm):
+    fixture = json.loads((arm.out / "mixed-role-manifest.json").read_text())["items"][0]
+    namespace = fixture["metadata"]["namespace"]
+    if not re.fullmatch(r"runtimeguard-(?:mixed|tetragon-file)-[0-9a-f]{8}", namespace):
+        raise RuntimeError("Unexpected direct fixture namespace in cleanup record")
+    if arm.kubectl("collection-cleanup-namespace", f"get namespace/{namespace} --ignore-not-found -o name").strip():
+        raise RuntimeError("Direct fixture namespace is still present")
+    for label, scope, resource in RUNTIMEGUARD:
+        if arm.kubectl("collection-cleanup-" + label, f"-n {scope} get {resource} --ignore-not-found -o name").strip():
+            raise RuntimeError(f"RuntimeGuard {label} controller remains after cleanup")
+        pods = json.loads(arm.kubectl("collection-cleanup-" + label + "-pods", f"-n {scope} get pods -o json"))
+        if pods["items"]:
+            raise RuntimeError(f"RuntimeGuard {label} Pods remain after cleanup")
+    query = f"-n kube-system get pods,daemonsets,deployments -l {SELECTOR} -o json"
+    if json.loads(arm.kubectl("collection-cleanup-tetragon", query))["items"]:
+        raise RuntimeError("Tetragon resources remain after cleanup")
+    for worker in WORKERS:
+        programs = json.loads(arm.record(worker + "-collection-cleanup-programs",
+                              arm.ssh(worker, "sudo -n /usr/sbin/bpftool -j prog show", timeout=15)))
+        for program in programs:
+            kind = program["type"]
+            if kind in {"lsm", "kprobe", "tracepoint", "raw_tracepoint", "raw_tracepoint_writable"} or (
+                kind == "tracing" and program.get("name") != "hid_tail_call"
+            ):
+                raise RuntimeError(f"{worker}: residual hook program after normal cleanup")
+    arm.kubectl("collection-cleanup-ready", "wait --for=condition=Ready " +
+                " ".join(f"node/{node}" for node in (CONTROL, *WORKERS)) + " --timeout=12s", timeout=18)
+
+
 def run_series(bootstrap, snapshot, signer, tetragon_manifest, release, first_pair):
     if hashlib.sha256(tetragon_manifest).hexdigest() != input_manifest()["tetragon_rendered_manifest_sha256"]:
         raise ValueError("The effective comparator rendering differs from the direct release")
@@ -176,6 +205,17 @@ def run_series(bootstrap, snapshot, signer, tetragon_manifest, release, first_pa
                     journal = (arm.out / "transition-verifier.jsonl").read_text().splitlines()
                     row["receipt_appraisal"] = json.loads(journal[-1])
                 row.update(status="observed", matched_expected_effects=result["verified"])
+            except DirectCollectionError as exc:
+                row.update(status="collection_incomplete", error=str(exc), cleanup_verified=False)
+                try:
+                    if tool == "runtimeguard":
+                        journal = (arm.out / "transition-verifier.jsonl").read_text().splitlines()
+                        row["receipt_appraisal"] = json.loads(journal[-1])
+                    check_collection_cleanup(arm)
+                    row["cleanup_verified"] = True
+                except Exception as isolation_error:
+                    row.update(status="interrupted", cleanup_error=f"{type(isolation_error).__name__}: {isolation_error}")
+                    raise
             except Exception as exc:
                 row.update(status="interrupted", error=f"{type(exc).__name__}: {exc}")
                 raise
@@ -184,4 +224,7 @@ def run_series(bootstrap, snapshot, signer, tetragon_manifest, release, first_pa
                 write_json(arm.out,"condition",row)
                 outcomes.append(row)
                 write_json(bootstrap.out,"series-progress",outcomes)
-    return {"protocol":"block1-direct-amendment","observed_conditions":len(outcomes),"distinct_pod_uids":len(seen)}
+    return {"protocol": "block1-direct-amendment", "attempted_conditions": len(outcomes),
+            "observed_conditions": sum(row["status"] == "observed" for row in outcomes),
+            "collection_incomplete_conditions": sum(row["status"] == "collection_incomplete" for row in outcomes),
+            "distinct_pod_uids": len(seen)}
