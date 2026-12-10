@@ -93,6 +93,20 @@ def snapshot_runtimeguard(bootstrap, source):
         (source / f"{label}.json").write_text(json.dumps(spec, indent=2) + "\n")
 
 
+def verify_mixed_role_binaries(tools):
+    """Match the helpers that were uploaded during this archived qualification."""
+    record = HERE / "qualification-20261209/mixed-roles-20261210T0740Z/binary-sha256.txt"
+    expected = {}
+    for line in record.read_text().splitlines():
+        digest, filename = line.split()
+        expected[Path(filename).name] = digest
+    if set(expected) != {"r1r2-g1-runner", "r1r2-verify-evidence"}:
+        raise ValueError("Incomplete mixed-role binary reference")
+    for name, digest in expected.items():
+        if hashlib.sha256((tools / name).read_bytes()).hexdigest() != digest:
+            raise ValueError(f"{name} differs from the archived pilot. Rebuild using protocol/freeze-candidate.md.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--private-out", type=Path, required=True)
@@ -115,6 +129,7 @@ def main():
         apps = ("mint-test-decision", "collect-evidence", "verify-evidence")
         if args.mixed_roles:
             apps += ("g1-runner",)
+            verify_mixed_role_binaries(TOOLS)
         for app in apps:
             if not (TOOLS / f"r1r2-{app}").is_file():
                 parser.error(f"Build operator/bin/r1r2-{app} before launching the protected conditions")
