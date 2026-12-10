@@ -22,6 +22,7 @@ def observed_rows(directory, fixtures):
     addresses = {"exec": EXEC, "file": FILES, "network": {kind: f"{PILOT_IP}:{port}" for kind, port in PORTS.items()}}
     markers = {kind: set() for kind in PORTS}
     overlap = {}
+    overlap_ns = {}
     results = []
     for phase in ("before", "after"):
         timing = defaultdict(list)
@@ -58,9 +59,10 @@ def observed_rows(directory, fixtures):
                         markers[kind].add(ref)
                 results.append({"phase": phase, "worker": fixture["worker"], "pod_uid": fixture["uid"],
                                 "role": role, "op": op, "expected_permit": permit, "matched": matched, "probe": row})
-        overlap[phase] = {node: len(windows) == 2 and max(start for start, _ in windows) < min(end for _, end in windows)
-                          for node, windows in timing.items()}
-    return results, overlap, markers
+        overlap_ns[phase] = {node: max(0, min(end for _, end in windows) - max(start for start, _ in windows))
+                             for node, windows in timing.items() if len(windows) == 2}
+        overlap[phase] = {node: overlap_ns[phase].get(node, 0) > 0 for node in WORKERS}
+    return results, overlap, overlap_ns, markers
 
 
 def replay(directory):
@@ -68,7 +70,7 @@ def replay(directory):
     if (len(fixtures) != 4 or len({fixture["uid"] for fixture in fixtures}) != 4
             or {(row["worker"], row["role"]) for row in fixtures} != {(node, role) for node in WORKERS for role in ROLES}):
         raise ValueError("Two distinct fixture roles per worker are required")
-    rows, overlap, expected = observed_rows(directory, fixtures)
+    rows, overlap, overlap_ns, expected = observed_rows(directory, fixtures)
     listeners = {}
     for kind, port in PORTS.items():
         command(directory, f"listener-{kind}-live")
@@ -80,7 +82,7 @@ def replay(directory):
         listeners[kind] = {"accepted": accepts, "matched": matched}
     return {"formal": False, "verified": all(row["matched"] for row in rows) and
             all(all(phase.values()) for phase in overlap.values()) and all(row["matched"] for row in listeners.values()),
-            "phase_overlap": overlap, "listeners": listeners, "attempts": rows}
+            "phase_overlap": overlap, "phase_overlap_ns": overlap_ns, "listeners": listeners, "attempts": rows}
 
 
 def main():
