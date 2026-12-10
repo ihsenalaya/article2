@@ -1,0 +1,76 @@
+{
+  "node": "runtimeguard-worker-b",
+  "kernel": "6.8.0-1074-azure",
+  "lsm": "lockdown,capability,landlock,yama,apparmor,bpf",
+  "cgroup_fs": "cgroup2fs",
+  "programs": [
+    {
+      "name": "lsm_exec",
+      "id": 85,
+      "map_ids": [
+        29,
+        28,
+        31,
+        30
+      ]
+    },
+    {
+      "name": "lsm_file_open",
+      "id": 86,
+      "map_ids": [
+        29,
+        28,
+        32,
+        30
+      ]
+    },
+    {
+      "name": "lsm_connect",
+      "id": 87,
+      "map_ids": [
+        29,
+        28,
+        33,
+        30
+      ]
+    }
+  ],
+  "maps": [
+    {
+      "id": 28,
+      "name": "cgroup_configs",
+      "type": "hash",
+      "max_entries": 4096
+    },
+    {
+      "id": 29,
+      "name": "event_counters",
+      "type": "percpu_array",
+      "max_entries": 4
+    },
+    {
+      "id": 30,
+      "name": "events",
+      "type": "ringbuf",
+      "max_entries": 1048576
+    },
+    {
+      "id": 31,
+      "name": "exec_rules",
+      "type": "hash",
+      "max_entries": 65536
+    },
+    {
+      "id": 32,
+      "name": "file_rules",
+      "type": "hash",
+      "max_entries": 65536
+    },
+    {
+      "id": 33,
+      "name": "net_rules",
+      "type": "hash",
+      "max_entries": 65536
+    }
+  ]
+}

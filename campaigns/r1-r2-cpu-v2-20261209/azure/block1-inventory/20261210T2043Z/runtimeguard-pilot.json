@@ -1,0 +1,55 @@
+{
+  "node": "runtimeguard-pilot",
+  "kernel": "6.8.0-1074-azure",
+  "components": [
+    {
+      "node": "runtimeguard-control-plane",
+      "name": "calico-kube-controllers",
+      "image_id": "docker.io/calico/kube-controllers@sha256:7de855fcbff8650712de6baad464a9a634e8901e521adff2f04301ad82d7c009",
+      "ready": true,
+      "namespace": "kube-system"
+    },
+    {
+      "node": "runtimeguard-worker-a",
+      "name": "calico-node",
+      "image_id": "docker.io/calico/node@sha256:856ac0c261160e7bb967ab43b31598fa89633b33eb2ee292e17384272d929e22",
+      "ready": false,
+      "namespace": "kube-system"
+    },
+    {
+      "node": "runtimeguard-worker-b",
+      "name": "calico-node",
+      "image_id": "docker.io/calico/node@sha256:856ac0c261160e7bb967ab43b31598fa89633b33eb2ee292e17384272d929e22",
+      "ready": false,
+      "namespace": "kube-system"
+    },
+    {
+      "node": "runtimeguard-control-plane",
+      "name": "calico-node",
+      "image_id": "docker.io/calico/node@sha256:856ac0c261160e7bb967ab43b31598fa89633b33eb2ee292e17384272d929e22",
+      "ready": false,
+      "namespace": "kube-system"
+    },
+    {
+      "node": "runtimeguard-worker-b",
+      "name": "agent",
+      "image_id": "sha256:a3e164527b3077e9cbf771d00cce4d1e29dac99910ca112c7b7bab820614c248",
+      "ready": false,
+      "namespace": "runtime-guard-agent-system"
+    },
+    {
+      "node": "runtimeguard-worker-a",
+      "name": "agent",
+      "image_id": "sha256:a3e164527b3077e9cbf771d00cce4d1e29dac99910ca112c7b7bab820614c248",
+      "ready": false,
+      "namespace": "runtime-guard-agent-system"
+    },
+    {
+      "node": "runtimeguard-control-plane",
+      "name": "manager",
+      "image_id": "sha256:b9b7e6cd250adec4ac5b5981ac441fe3c0f7b784e745b4eee86c8a82272b1a82",
+      "ready": true,
+      "namespace": "runtime-guard-operator-system"
+    }
+  ]
+}
