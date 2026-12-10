@@ -54,7 +54,7 @@ def start_appraisal(bootstrap, remote, namespace, unit, public_key, duration):
     bootstrap.record("transition-verifier-start", bootstrap.ssh(PILOT, command, timeout=15))
 
 
-def finish_appraisal(bootstrap, remote, unit):
+def finish_appraisal(bootstrap, remote, unit, *, retain_incomplete_appraisal=False):
     deadline = time.monotonic() + 15
     while time.monotonic() < deadline:
         content, rows = read_watch(bootstrap, remote, "verifier")
@@ -67,13 +67,21 @@ def finish_appraisal(bootstrap, remote, unit):
     bootstrap.record("transition-verifier-stop", bootstrap.ssh(PILOT, f"sudo -n systemctl stop {unit}", timeout=12))
     log = bootstrap.ssh(PILOT, f"cat {remote}/verifier.log", timeout=12)
     (bootstrap.out / "transition-verifier.stderr").write_bytes(log.stdout)
-    if not rows or not rows[-1].get("complete") or "ExecMainStatus=0" not in status.splitlines():
-        raise RuntimeError("The live verifier did not finish with two closed journals")
+    summary = rows[-1] if rows and rows[-1].get("event") == "journal_summary" else {}
+    closed = summary.get("closed_journals") == ["evidence", "policy"]
+    exit_codes = [line for line in status.splitlines() if line.startswith("ExecMainStatus=")]
+    if not closed:
+        raise RuntimeError("The live verifier did not report two closed journals")
+    if summary.get("complete") is True and exit_codes == ["ExecMainStatus=0"]:
+        return
+    if retain_incomplete_appraisal and summary.get("complete") is False and exit_codes == ["ExecMainStatus=2"]:
+        return
+    raise RuntimeError("The live verifier did not finish with a complete appraisal")
 
 
 @contextmanager
 def collect_permission_evidence(bootstrap, namespace, name, *, duration_seconds=230, unit_prefix=None,
-                                verifier_public_key=None):
+                                verifier_public_key=None, retain_incomplete_appraisal=False):
     """Start both read-only collectors before applying the first decision."""
     remote = bootstrap.record("transition-watch-directory", bootstrap.ssh(
         PILOT, "mktemp -d /tmp/runtimeguard-transition-proof.XXXXXXXXXX", timeout=10)).strip()
@@ -133,7 +141,7 @@ def collect_permission_evidence(bootstrap, namespace, name, *, duration_seconds=
                     break
                 time.sleep(1)
         if verifier_unit is not None:
-            finish_appraisal(bootstrap, remote, verifier_unit)
+            finish_appraisal(bootstrap, remote, verifier_unit, retain_incomplete_appraisal=retain_incomplete_appraisal)
         if closed != launched:
             raise RuntimeError("At least one transition watch lacks its closing record")
 

@@ -132,7 +132,8 @@ def runtime_condition(arm, snapshot, signer, verify_fixtures):
         arm.kubectl("mixed-role-namespace", f"create namespace {ns}")
         try:
             with collect_permission_evidence(arm, ns, "", duration_seconds=440,
-                                             unit_prefix=f"runtimeguard-rg-proof-{suffix}", verifier_public_key=pub):
+                                             unit_prefix=f"runtimeguard-rg-proof-{suffix}", verifier_public_key=pub,
+                                             retain_incomplete_appraisal=True):
                 def configure(fixtures):
                     signed_rules(arm,ns,fixtures,private_key)
                     check_applied_maps(arm,fixtures)
@@ -172,6 +173,8 @@ def run_series(bootstrap, snapshot, signer, tetragon_manifest, release, first_pa
                     result = verify_tetragon(arm,tetragon_manifest,check=measure)
                 else:
                     result = runtime_condition(arm,snapshot,signer,verify_fixtures)
+                    journal = (arm.out / "transition-verifier.jsonl").read_text().splitlines()
+                    row["receipt_appraisal"] = json.loads(journal[-1])
                 row.update(status="observed", matched_expected_effects=result["verified"])
             except Exception as exc:
                 row.update(status="interrupted", error=f"{type(exc).__name__}: {exc}")
