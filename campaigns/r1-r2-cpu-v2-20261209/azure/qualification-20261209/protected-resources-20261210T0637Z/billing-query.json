@@ -1,0 +1,29 @@
+{
+  "endpoint": "Microsoft.CostManagement/query (resource group scope, API 2025-03-01)",
+  "request": {
+    "type": "ActualCost",
+    "timeframe": "Custom",
+    "timePeriod": {
+      "from": "2026-12-10T00:00:00Z",
+      "to": "2026-12-10T06:59:53Z"
+    },
+    "dataset": {
+      "granularity": "None",
+      "aggregation": {
+        "totalCost": {
+          "name": "PreTaxCost",
+          "function": "Sum"
+        }
+      }
+    }
+  },
+  "first_attempt": {
+    "http_status": 400,
+    "error": "Invalid request URL"
+  },
+  "retry": {
+    "http_status": 429,
+    "error": "Too many requests"
+  },
+  "cost_status": "unavailable"
+}

@@ -1,0 +1,19 @@
+Started the existing four campaign VMs
+Verified the archived worker kernel and isolated the cluster from RuntimeGuard
+Starting the pinned Tetragon condition and resource collectors
+Starting RuntimeGuard with its scoped scheduler signing profile
+Deallocating the four campaign VMs
+Traceback (most recent call last):
+  File "/home/ihsen/.local/state/runtimeguard/article2-r1r2/campaigns/r1-r2-cpu-v2-20261209/azure/reference_resources_session.py", line 196, in <module>
+    main()
+  File "/home/ihsen/.local/state/runtimeguard/article2-r1r2/campaigns/r1-r2-cpu-v2-20261209/azure/reference_resources_session.py", line 177, in main
+    status["protected_load"] = run_protected_resources(bootstrap, restore_dir, signer, image, tetragon_manifest)
+  File "/home/ihsen/.local/state/runtimeguard/article2-r1r2/campaigns/r1-r2-cpu-v2-20261209/azure/run_protected_resource_windows.py", line 187, in run_protected_resources
+    results["runtimeguard"] = run_runtimeguard_resources(runtimeguard, snapshot, signing_key, workload_image)
+  File "/home/ihsen/.local/state/runtimeguard/article2-r1r2/campaigns/r1-r2-cpu-v2-20261209/azure/run_protected_resource_windows.py", line 150, in run_runtimeguard_resources
+    with collect_permission_evidence(bootstrap, namespace, "", duration_seconds=530, unit_prefix=units):
+  File "/usr/lib/python3.10/contextlib.py", line 142, in __exit__
+    next(self.gen)
+  File "/home/ihsen/.local/state/runtimeguard/article2-r1r2/campaigns/r1-r2-cpu-v2-20261209/azure/watch_permission_evidence.py", line 85, in collect_permission_evidence
+    if closed != launched:
+RuntimeError: At least one transition watch lacks its closing record
