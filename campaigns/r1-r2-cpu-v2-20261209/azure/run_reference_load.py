@@ -49,6 +49,10 @@ def archive_image(bootstrap, directory, image):
             stdin=archive, capture_output=True, timeout=160,
         )
     bootstrap.record("reference-image-import", result)
+    verify_cached_image(bootstrap, image)
+
+
+def verify_cached_image(bootstrap, image):
     query = "sudo -n /usr/local/bin/ctr -n k8s.io images ls " + shlex.quote(f"name=={image['image']}")
     refs = bootstrap.record("reference-image-inventory", bootstrap.ssh(WORKER, query, timeout=15)).splitlines()[1:]
     if len(refs) != 1 or refs[0].split()[0] != image["image"] or refs[0].split()[2] != image["manifest"]:
@@ -56,7 +60,7 @@ def archive_image(bootstrap, directory, image):
 
 
 @contextmanager
-def listener(bootstrap, port=0):
+def listener(bootstrap, port=0, *, service=None):
     ip = HOSTS["pilot"]
     remote = bootstrap.record("reference-listener-directory", bootstrap.ssh(
         PILOT, "mktemp -d /tmp/runtimeguard-reference.XXXXXXXXXX", timeout=12)).strip()
@@ -66,9 +70,15 @@ def listener(bootstrap, port=0):
     journal = f"{remote}/listener.jsonl"
     bootstrap.record("reference-listener-upload", bootstrap.ssh(
         PILOT, f"cat > {script}", body=(CAMPAIGN / "scripts/record_tcp_effects.py").read_bytes(), timeout=12))
-    bootstrap.record("reference-listener-start", bootstrap.ssh(
-        PILOT, f"nohup python3 {script} --bind {ip} --port {port} --duration 540 --out {journal} "
-        f"</dev/null >{remote}/stderr 2>&1 & echo $! >{remote}/pid", timeout=12))
+    listener_command = f"python3 {script} --bind {ip} --port {port} --duration 540 --out {journal}"
+    if service is None:
+        launch = f"nohup {listener_command} </dev/null >{remote}/stderr 2>&1 & echo $! >{remote}/pid"
+    else:
+        if not re.fullmatch(r"runtimeguard-reference-listener-[a-f0-9]{8}", service):
+            raise ValueError("Unexpected listener service name")
+        launch = (f"sudo -n systemd-run --unit={service} --uid=rgpilot --property=CPUAccounting=yes "
+                  f"--property=MemoryAccounting=yes --property=RuntimeMaxSec=540 {listener_command}")
+    bootstrap.record("reference-listener-start", bootstrap.ssh(PILOT, launch, timeout=16))
     try:
         for _ in range(12):
             result = bootstrap.ssh(PILOT, f"if test -s {journal}; then head -n 1 {journal}; fi", timeout=12)
@@ -83,9 +93,12 @@ def listener(bootstrap, port=0):
         raise RuntimeError("Reference listener did not become ready")
     finally:
         try:
-            bootstrap.record("reference-listener-stop", bootstrap.ssh(
-                PILOT, f'read -r pid < {remote}/pid; if grep -zFqx {script} /proc/"$pid"/cmdline 2>/dev/null; '
-                'then kill -TERM "$pid"; fi', timeout=12))
+            if service is None:
+                stop = (f'read -r pid < {remote}/pid; if grep -zFqx {script} /proc/"$pid"/cmdline 2>/dev/null; '
+                        'then kill -TERM "$pid"; fi')
+            else:
+                stop = f"sudo -n systemctl stop {service}"
+            bootstrap.record("reference-listener-stop", bootstrap.ssh(PILOT, stop, timeout=18))
         finally:
             result = bootstrap.ssh(PILOT, f"cat {journal}", timeout=20)
             (bootstrap.out / "reference-listener.jsonl").write_bytes(result.stdout)
@@ -190,8 +203,10 @@ def workloads(bootstrap, namespace, image, target, *, prepare=None, instrument=N
         with sample_scope:
             if prepare is not None:
                 prepare(planned)
+            wait_seconds = max(320, startup_seconds + STABILIZATION + MEASUREMENT + 12)
             bootstrap.kubectl("reference-complete", f"{scope} wait {names} "
-                              "--for=jsonpath='{.status.phase}'=Succeeded --timeout=320s", timeout=325)
+                              f"--for=jsonpath='{{.status.phase}}'=Succeeded --timeout={wait_seconds}s",
+                              timeout=wait_seconds + 5)
     finally:
         for name in NAMES:
             row = bootstrap.kubectl(f"reference-final-{name}", f"{scope} get pod {name} -o json", timeout=15)

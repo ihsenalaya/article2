@@ -5,12 +5,7 @@ import json
 from pathlib import Path
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--record", type=Path, required=True)
-    parser.add_argument("--out", type=Path, required=True)
-    args = parser.parse_args()
-    source = json.loads(args.record.read_text())
+def summarize(source):
     output = {"reference": source["reference"], "interval_unit": "nanoseconds", "nodes": {}}
     for observation in source["observations"]:
         if "error" in observation:
@@ -38,8 +33,16 @@ def main():
             abs((row["t3"]["realtime_ns"] - row["t2"]["realtime_ns"]) -
                 (row["t3"]["monotonic_ns"] - row["t2"]["monotonic_ns"])) for row in rows), default=None)
         output["nodes"][observation["node"]] = report
+    return output
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--record", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
     with args.out.open("x") as stream:
-        json.dump(output, stream, indent=2)
+        json.dump(summarize(json.loads(args.record.read_text())), stream, indent=2)
         stream.write("\n")
 
 
