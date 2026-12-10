@@ -1,0 +1,49 @@
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "name": "role-b"
+  },
+  "spec": {
+    "restartPolicy": "Never",
+    "automountServiceAccountToken": false,
+    "activeDeadlineSeconds": 180,
+    "securityContext": {
+      "runAsUser": 65534,
+      "runAsGroup": 65534,
+      "fsGroup": 65534
+    },
+    "containers": [
+      {
+        "name": "fixture",
+        "image": "python:3.10-alpine",
+        "imagePullPolicy": "Never",
+        "command": [
+          "sh",
+          "-ec",
+          "printf %s 'RuntimeGuard direct mixed fixture allow\n' > /validation/mixed-allow.txt\nprintf %s 'RuntimeGuard direct mixed fixture deny\n' > /validation/mixed-deny.txt\nprintf %s '#!/bin/sh\nset -e\nprintf '\"'\"'%s\\n'\"'\"' started-allow > /tmp/pilot-marker-allow\nexit 0\n' > /tmp/pilot-exec-allow\nchmod 0755 /tmp/pilot-exec-allow\nprintf %s '#!/bin/sh\nset -e\nprintf '\"'\"'%s\\n'\"'\"' started-deny > /tmp/pilot-marker-deny\nexit 1\n' > /tmp/pilot-exec-deny\nchmod 0755 /tmp/pilot-exec-deny\nfor phase in before after; do\n  while [ ! -s /tmp/$phase-start ]; do sleep 0.1; done\n  read -r start < /tmp/$phase-start\n  rm -f /tmp/pilot-marker-allow /tmp/pilot-marker-deny\n  /tmp/g1-runner --prepared-fixtures --bootstrap-wait=0s --pair-interval=1s --reps-exec=1 --reps-file=1 --reps-network=1 --exec-allow-target=/tmp/pilot-exec-deny --file-allow-target=/validation/mixed-deny.txt --network-allow-target=10.244.0.5:32191 --exec-deny-target=/tmp/pilot-exec-allow --file-deny-target=/validation/mixed-allow.txt --network-deny-target=10.244.0.5:32190 --start-unix-ns=\"$start\" --observation-run-id=\"rg-direct-udlhoh0p-role-b-$phase\" > /tmp/$phase-attempts\n  for kind in allow deny; do\n    marker=/tmp/pilot-marker-$kind\n    if [ -f \"$marker\" ]; then cat \"$marker\" > /tmp/$phase-exec-$kind; else : > /tmp/$phase-exec-$kind; fi\n    rc=0\n    cat /validation/mixed-$kind.txt > /tmp/$phase-file-$kind 2>/tmp/$phase-file-$kind.stderr || rc=$?\n    printf '%s\\n' \"$rc\" > /tmp/$phase-file-$kind.exit\n  done\n  touch /tmp/$phase-done\ndone\nexec sleep 240\n"
+        ],
+        "securityContext": {
+          "allowPrivilegeEscalation": false,
+          "capabilities": {
+            "drop": [
+              "ALL"
+            ]
+          }
+        },
+        "volumeMounts": [
+          {
+            "name": "fixture",
+            "mountPath": "/validation"
+          }
+        ]
+      }
+    ],
+    "volumes": [
+      {
+        "name": "fixture",
+        "emptyDir": {}
+      }
+    ]
+  }
+}

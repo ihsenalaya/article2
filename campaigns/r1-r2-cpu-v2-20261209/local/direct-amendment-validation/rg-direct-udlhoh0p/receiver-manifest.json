@@ -1,0 +1,109 @@
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "name": "receiver"
+  },
+  "spec": {
+    "restartPolicy": "Never",
+    "automountServiceAccountToken": false,
+    "activeDeadlineSeconds": 180,
+    "securityContext": {
+      "runAsUser": 65534,
+      "runAsGroup": 65534,
+      "fsGroup": 65534
+    },
+    "containers": [
+      {
+        "name": "allow",
+        "image": "python:3.10-alpine",
+        "imagePullPolicy": "Never",
+        "command": [
+          "python3",
+          "-c",
+          "#!/usr/bin/env python3\n\"\"\"Receive direct TCP probe markers on a dedicated private laboratory listener.\"\"\"\nimport argparse\nimport datetime\nimport ipaddress\nimport json\nfrom pathlib import Path\nimport re\nimport socket\nimport time\n\nMARKER = re.compile(rb\"[A-Za-z0-9._-]{1,120}\\n\")\nLAB_RANGES = [ipaddress.ip_network(cidr) for cidr in (\"127.0.0.0/8\", \"10.0.0.0/8\", \"172.16.0.0/12\", \"192.168.0.0/16\")]\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--bind\", type=ipaddress.IPv4Address, required=True)\n    parser.add_argument(\"--port\", type=int, required=True)\n    parser.add_argument(\"--duration\", type=float, required=True)\n    parser.add_argument(\"--out\", type=Path, required=True)\n    args = parser.parse_args()\n    if not any(args.bind in network for network in LAB_RANGES):\n        parser.error(\"bind must be an explicit private or loopback IPv4 address\")\n    if not 0 <= args.port <= 65535 or not 0 < args.duration <= 600:\n        parser.error(\"port must be 0\u201365535 and duration must be in (0, 600] seconds\")\n    t0 = time.monotonic_ns()\n    deadline = t0/1e9 + args.duration\n    with args.out.open(\"x\", encoding=\"utf-8\") as journal, socket.socket() as listener:\n        def record(event, **details):\n            row = {\"event\": event, \"utc\": datetime.datetime.now(datetime.timezone.utc).isoformat(),\n                   \"monotonic_ns_since_start\": time.monotonic_ns()-t0, **details}\n            journal.write(json.dumps(row)+\"\\n\")\n            journal.flush()\n\n        listener.bind((str(args.bind), args.port))\n        listener.listen(64)\n        local = listener.getsockname()\n        record(\"listening\", local=local)\n        while time.monotonic() < deadline:\n            listener.settimeout(max(.001, deadline-time.monotonic()))\n            try:\n                connection, peer = listener.accept()\n            except TimeoutError:\n                break\n            with connection:\n                record(\"accepted\", local=local, peer=peer)\n                connection.settimeout(min(1, max(.001, deadline-time.monotonic())))\n                try:\n                    with connection.makefile(\"rb\") as stream:\n                        marker = stream.readline(121)\n                except (TimeoutError, ConnectionError):\n                    record(\"marker_unavailable\", local=local, peer=peer)\n                    continue\n                if MARKER.fullmatch(marker):\n                    record(\"marker_received\", local=local, peer=peer, observation_id=marker[:-1].decode(\"ascii\"))\n                else:\n                    record(\"marker_unavailable\", local=local, peer=peer)\n        record(\"listener_stopped\", local=local)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          "--bind",
+          "$(POD_IP)",
+          "--port",
+          "32190",
+          "--duration",
+          "175",
+          "--out",
+          "/tmp/accepts"
+        ],
+        "securityContext": {
+          "allowPrivilegeEscalation": false,
+          "capabilities": {
+            "drop": [
+              "ALL"
+            ]
+          }
+        },
+        "volumeMounts": [
+          {
+            "name": "fixture",
+            "mountPath": "/validation"
+          }
+        ],
+        "env": [
+          {
+            "name": "POD_IP",
+            "valueFrom": {
+              "fieldRef": {
+                "fieldPath": "status.podIP"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "deny",
+        "image": "python:3.10-alpine",
+        "imagePullPolicy": "Never",
+        "command": [
+          "python3",
+          "-c",
+          "#!/usr/bin/env python3\n\"\"\"Receive direct TCP probe markers on a dedicated private laboratory listener.\"\"\"\nimport argparse\nimport datetime\nimport ipaddress\nimport json\nfrom pathlib import Path\nimport re\nimport socket\nimport time\n\nMARKER = re.compile(rb\"[A-Za-z0-9._-]{1,120}\\n\")\nLAB_RANGES = [ipaddress.ip_network(cidr) for cidr in (\"127.0.0.0/8\", \"10.0.0.0/8\", \"172.16.0.0/12\", \"192.168.0.0/16\")]\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--bind\", type=ipaddress.IPv4Address, required=True)\n    parser.add_argument(\"--port\", type=int, required=True)\n    parser.add_argument(\"--duration\", type=float, required=True)\n    parser.add_argument(\"--out\", type=Path, required=True)\n    args = parser.parse_args()\n    if not any(args.bind in network for network in LAB_RANGES):\n        parser.error(\"bind must be an explicit private or loopback IPv4 address\")\n    if not 0 <= args.port <= 65535 or not 0 < args.duration <= 600:\n        parser.error(\"port must be 0\u201365535 and duration must be in (0, 600] seconds\")\n    t0 = time.monotonic_ns()\n    deadline = t0/1e9 + args.duration\n    with args.out.open(\"x\", encoding=\"utf-8\") as journal, socket.socket() as listener:\n        def record(event, **details):\n            row = {\"event\": event, \"utc\": datetime.datetime.now(datetime.timezone.utc).isoformat(),\n                   \"monotonic_ns_since_start\": time.monotonic_ns()-t0, **details}\n            journal.write(json.dumps(row)+\"\\n\")\n            journal.flush()\n\n        listener.bind((str(args.bind), args.port))\n        listener.listen(64)\n        local = listener.getsockname()\n        record(\"listening\", local=local)\n        while time.monotonic() < deadline:\n            listener.settimeout(max(.001, deadline-time.monotonic()))\n            try:\n                connection, peer = listener.accept()\n            except TimeoutError:\n                break\n            with connection:\n                record(\"accepted\", local=local, peer=peer)\n                connection.settimeout(min(1, max(.001, deadline-time.monotonic())))\n                try:\n                    with connection.makefile(\"rb\") as stream:\n                        marker = stream.readline(121)\n                except (TimeoutError, ConnectionError):\n                    record(\"marker_unavailable\", local=local, peer=peer)\n                    continue\n                if MARKER.fullmatch(marker):\n                    record(\"marker_received\", local=local, peer=peer, observation_id=marker[:-1].decode(\"ascii\"))\n                else:\n                    record(\"marker_unavailable\", local=local, peer=peer)\n        record(\"listener_stopped\", local=local)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          "--bind",
+          "$(POD_IP)",
+          "--port",
+          "32191",
+          "--duration",
+          "175",
+          "--out",
+          "/tmp/accepts"
+        ],
+        "securityContext": {
+          "allowPrivilegeEscalation": false,
+          "capabilities": {
+            "drop": [
+              "ALL"
+            ]
+          }
+        },
+        "volumeMounts": [
+          {
+            "name": "fixture",
+            "mountPath": "/validation"
+          }
+        ],
+        "env": [
+          {
+            "name": "POD_IP",
+            "valueFrom": {
+              "fieldRef": {
+                "fieldPath": "status.podIP"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "volumes": [
+      {
+        "name": "fixture",
+        "emptyDir": {}
+      }
+    ]
+  }
+}
