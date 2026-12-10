@@ -2,6 +2,7 @@
 """Check every scoped receipt and align verifier activity to the pilot clock."""
 import argparse
 from collections import Counter
+import datetime
 import json
 from pathlib import Path
 import statistics
@@ -9,6 +10,14 @@ import tempfile
 
 from appraise_evidence import evidence_policy_key, policy_key, read_journal, receipt_fields, verify
 from follow_evidence import OBJECT_EVENTS
+
+
+def utc_ns(stamp):
+    if not stamp.endswith("Z"):
+        raise ValueError(f"Expected a UTC receipt timestamp: {stamp}")
+    second, _, fraction = stamp[:-1].partition(".")
+    epoch_seconds = int(datetime.datetime.fromisoformat(second + "+00:00").timestamp())
+    return epoch_seconds * 10**9 + int(fraction.ljust(9, "0"))
 
 
 def replay(directory, verifier, public_key, work):
@@ -30,8 +39,9 @@ def replay(directory, verifier, public_key, work):
                 and row["object"].get("status", {}).get("signature", {}).get("payloadDigest")}
     work_uids = {row["uid"] for row in json.loads((directory / "reference-workload-identities.json").read_text()).values()}
     inside = Counter()
+    inside_pods = Counter()
     pending = set(expected)
-    durations = []
+    durations, start_delays = [], []
     accepted = 0
     report = None
     for _, row in read_journal(directory / "transition-verifier.jsonl"):
@@ -59,7 +69,9 @@ def replay(directory, verifier, public_key, work):
             raise ValueError(f"Reversed verification interval for receipt {index}")
         if begin <= started <= finished < end:
             inside["accepted" if verdict["valid"] else "rejected"] += 1
+            inside_pods[row["pod_uid"]] += 1
             durations.append(finished - started)
+            start_delays.append(row["verification_started_unix_ns"] - utc_ns(row["received_utc"]))
     if (pending or not report or not report["complete"] or report["appraised"] != len(expected)
             or report["accepted"] != accepted or report["watch_rows"] != {"evidence": len(receipts), "policy": len(policies)}):
         raise ValueError("The live verifier did not account for every scoped signed receipt and both sealed watches")
@@ -68,11 +80,15 @@ def replay(directory, verifier, public_key, work):
         "verifier_service": name, "measured_component": component,
         "all_observations": {"appraised": len(expected), "accepted": accepted, "rejected": len(expected) - accepted},
         "fully_inside_measured_window": {"appraised": len(durations), "accepted": inside["accepted"],
-                                         "rejected": inside["rejected"]},
+                                         "rejected": inside["rejected"], "observed_pod_uids": len(inside_pods),
+                                         "appraisals_by_pod_uid": dict(sorted(inside_pods.items()))},
         "window_alignment": {"pilot_offset_interval_ns": [low, high], "conservative_pilot_begin_ns": begin,
                              "conservative_pilot_end_ns": end},
         "inside_window_verification_duration_ns": {"median": statistics.median(durations) if durations else None,
                                                     "max": max(durations) if durations else None},
+        "inside_window_receipt_to_verification_start_ns": {"min": min(start_delays) if start_delays else None,
+                                                          "max": max(start_delays) if start_delays else None,
+                                                          "median": statistics.median(start_delays) if start_delays else None},
     }
 
 
