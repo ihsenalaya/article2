@@ -99,17 +99,23 @@ def main():
     parser.add_argument("--access-key", type=Path, required=True, help="restricted dedicated SSH Ed25519 key")
     parser.add_argument("--known-hosts", type=Path, help="host keys verified in the existing scoped Azure session")
     parser.add_argument("--protected-signer", type=Path, help="run both protected conditions using a dedicated pilot signer")
+    parser.add_argument("--mixed-roles", action="store_true", help="run the short direct mixed-role qualification")
     args = parser.parse_args()
     key = args.access_key.resolve(strict=True)
     if key.stat().st_mode & 0o077:
         parser.error("The private access key must be restricted to its owner")
+    if args.mixed_roles and not args.protected_signer:
+        parser.error("The mixed-role qualification requires its dedicated pilot signer")
     if args.protected_signer:
         from run_protected_resource_windows import TETRAGON, run_protected_resources
         from verify_file_policy import TOOLS
         signer = args.protected_signer.resolve(strict=True)
         if signer.stat().st_mode & 0o077:
             parser.error("The pilot signing key must be restricted")
-        for app in ("mint-test-decision", "collect-evidence", "verify-evidence"):
+        apps = ("mint-test-decision", "collect-evidence", "verify-evidence")
+        if args.mixed_roles:
+            apps += ("g1-runner",)
+        for app in apps:
             if not (TOOLS / f"r1r2-{app}").is_file():
                 parser.error(f"Build operator/bin/r1r2-{app} before launching the protected conditions")
         tetragon_manifest = gzip.decompress(TETRAGON.read_bytes())
@@ -173,7 +179,10 @@ def main():
             raise RuntimeError("The control plane rebooted during worker kernel qualification")
         print("Verified the archived worker kernel and isolated the cluster from RuntimeGuard", flush=True)
         image = json.loads(REFERENCE.read_text())
-        if args.protected_signer:
+        if args.mixed_roles:
+            from qualify_mixed_roles import qualify
+            status["mixed_roles"] = qualify(bootstrap, restore_dir, signer, tetragon_manifest)
+        elif args.protected_signer:
             status["protected_load"] = run_protected_resources(bootstrap, restore_dir, signer, image, tetragon_manifest)
         else:
             status["reference_load"] = run_reference_resources(bootstrap, image)

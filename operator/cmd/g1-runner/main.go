@@ -196,6 +196,9 @@ func runWithObserver(op, condition, target string, rep int, observationID string
 
 func main() {
 	bootstrapWait := flag.Duration("bootstrap-wait", 25*time.Second, "wait before starting tests, giving the harness time to mint the decision and patch the policy to enforce mode")
+	preparedFixtures := flag.Bool("prepared-fixtures", false, "use preexisting benign fixtures without warming up execution or creating a file")
+	startUTC := flag.Int64("start-unix-ns", 0, "optional common start time on the shared worker clock")
+	pairInterval := flag.Duration("pair-interval", 0, "interval after executing the two direct targets for each class")
 	execAllow := flag.String("exec-allow-target", "/bin/true", "")
 	execDeny := flag.String("exec-deny-target", "/bin/false", "")
 	fileAllow := flag.String("file-allow-target", "/tmp/allowed-testfile", "")
@@ -211,9 +214,51 @@ func main() {
 		fmt.Fprintln(os.Stderr, "observation-run-id must be 1–96 letters, digits, dots, underscores or hyphens")
 		os.Exit(2)
 	}
+	if *pairInterval < 0 || *startUTC < 0 || (*startUTC > 0 && !*preparedFixtures) {
+		fmt.Fprintln(os.Stderr, "a shared start requires prepared fixtures and the pair interval must be nonnegative")
+		os.Exit(2)
+	}
 
 	time.Sleep(*bootstrapWait)
+	if *preparedFixtures {
+		if *startUTC > 0 {
+			untilStart := time.Until(time.Unix(0, *startUTC))
+			if untilStart <= 0 {
+				fmt.Fprintln(os.Stderr, "the process missed its requested start time")
+				os.Exit(2)
+			}
+			time.Sleep(untilStart)
+		}
+	} else {
+		prepareLegacyFixtures(*execAllow, *fileAllow)
+	}
 
+	var results []probeResult
+	for i := 1; i <= *repsExec; i++ {
+		results = append(results, run("exec", "allow", *execAllow, i))
+		results = append(results, run("exec", "deny", *execDeny, i))
+		time.Sleep(*pairInterval)
+	}
+	for i := 1; i <= *repsFile; i++ {
+		results = append(results, run("file", "allow", *fileAllow, i))
+		results = append(results, run("file", "deny", *fileDeny, i))
+		time.Sleep(*pairInterval)
+	}
+	for i := 1; i <= *repsNetwork; i++ {
+		for _, condition := range []struct{ label, target string }{{"allow", *netAllow}, {"deny", *netDeny}} {
+			marker := ""
+			if *observationRun != "" {
+				marker = fmt.Sprintf("%s-%s-%d", *observationRun, condition.label, i)
+			}
+			results = append(results, runWithObserver("network", condition.label, condition.target, i, marker))
+		}
+		time.Sleep(*pairInterval)
+	}
+
+	json.NewEncoder(os.Stdout).Encode(results)
+}
+
+func prepareLegacyFixtures(execAllow, fileAllow string) {
 	// Diagnostic warm-up: repeatedly probe the exec-allow target (logged
 	// to stderr, not part of the final JSON result) until it succeeds or
 	// a hard cap is reached, instead of trusting a single fixed
@@ -225,7 +270,7 @@ func main() {
 	// observable instead of guessed at.
 	warmupDeadline := time.Now().Add(90 * time.Second)
 	for time.Now().Before(warmupDeadline) {
-		ok, errno, isEPERM, _, rawErr := probeExecDetails(*execAllow)
+		ok, errno, isEPERM, _, rawErr := probeExecDetails(execAllow)
 		fmt.Fprintf(os.Stderr, "warmup exec-allow probe: success=%v errno=%q eperm=%v raw=%q\n", ok, errno, isEPERM, rawErr)
 		if ok {
 			break
@@ -236,31 +281,10 @@ func main() {
 	// The file-allow target must be created by THIS process (the one the
 	// container started with), matching AllowedPathPrefixes -- see
 	// package comment for why kubectl exec cannot be used for this.
-	if f, err := os.Create(*fileAllow); err == nil {
+	if f, err := os.Create(fileAllow); err == nil {
 		f.WriteString("g1 allow marker\n")
 		f.Close()
 	} else {
-		fmt.Fprintf(os.Stderr, "warning: could not create file-allow target %s: %v\n", *fileAllow, err)
+		fmt.Fprintf(os.Stderr, "warning: could not create file-allow target %s: %v\n", fileAllow, err)
 	}
-
-	var results []probeResult
-	for i := 1; i <= *repsExec; i++ {
-		results = append(results, run("exec", "allow", *execAllow, i))
-		results = append(results, run("exec", "deny", *execDeny, i))
-	}
-	for i := 1; i <= *repsFile; i++ {
-		results = append(results, run("file", "allow", *fileAllow, i))
-		results = append(results, run("file", "deny", *fileDeny, i))
-	}
-	for i := 1; i <= *repsNetwork; i++ {
-		for _, condition := range []struct{ label, target string }{{"allow", *netAllow}, {"deny", *netDeny}} {
-			marker := ""
-			if *observationRun != "" {
-				marker = fmt.Sprintf("%s-%s-%d", *observationRun, condition.label, i)
-			}
-			results = append(results, runWithObserver("network", condition.label, condition.target, i, marker))
-		}
-	}
-
-	json.NewEncoder(os.Stdout).Encode(results)
 }
