@@ -5,8 +5,10 @@ import re
 import shlex
 import time
 
-from bootstrap_pilot import KUBECTL, PILOT
+from bootstrap_pilot import CAMPAIGN, PILOT
 from verify_file_policy import TOOLS
+
+SCRIPTS = CAMPAIGN / "scripts"
 
 
 def read_watch(bootstrap, remote, resource):
@@ -21,7 +23,7 @@ def wait_for_watch(bootstrap, remote, resource, predicate, timeout):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         _, rows = read_watch(bootstrap, remote, resource)
-        if any(row["type"] in ("WATCH_GAP", "WATCH_ERROR", "COLLECTION_STOPPED") for row in rows):
+        if any(row.get("type") in ("WATCH_GAP", "WATCH_ERROR", "COLLECTION_STOPPED") for row in rows):
             raise RuntimeError(f"The {resource} watch interrupted before the required observation")
         for row in rows:
             if predicate(row):
@@ -30,8 +32,48 @@ def wait_for_watch(bootstrap, remote, resource, predicate, timeout):
     raise RuntimeError(f"The required {resource} watch observation did not arrive")
 
 
+def start_appraisal(bootstrap, remote, namespace, unit, public_key, duration):
+    inputs = {
+        "appraise_evidence.py": SCRIPTS / "appraise_evidence.py",
+        "follow_evidence.py": SCRIPTS / "follow_evidence.py",
+        "verify-evidence": TOOLS / "r1r2-verify-evidence",
+        "agent-public-key.hex": public_key,
+    }
+    for name, source in inputs.items():
+        path = f"{remote}/{name}"
+        bootstrap.record(f"transition-verifier-upload-{name}", bootstrap.ssh(
+            PILOT, f"cat > {path} && chmod 0700 {path}", body=source.read_bytes(), timeout=45))
+    command = shlex.join([
+        "sudo", "-n", "systemd-run", "--remain-after-exit", f"--unit={unit}", "--uid=rgpilot", "--property=CPUAccounting=yes",
+        "--property=MemoryAccounting=yes", f"--property=StandardOutput=append:{remote}/verifier.log",
+        "--property=StandardError=inherit", "python3", f"{remote}/follow_evidence.py", "--policy",
+        f"{remote}/policy.jsonl", "--evidence", f"{remote}/evidence.jsonl", "--verifier", f"{remote}/verify-evidence",
+        "--policy-namespace", namespace, "--public-key-file", f"{remote}/agent-public-key.hex", "--duration",
+        str(duration), "--out", f"{remote}/verifier.jsonl",
+    ])
+    bootstrap.record("transition-verifier-start", bootstrap.ssh(PILOT, command, timeout=15))
+
+
+def finish_appraisal(bootstrap, remote, unit):
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        content, rows = read_watch(bootstrap, remote, "verifier")
+        (bootstrap.out / "transition-verifier.jsonl").write_bytes(content)
+        if rows and rows[-1]["event"] == "journal_summary":
+            break
+        time.sleep(0.5)
+    command = f"systemctl show -p ActiveState -p Result -p ExecMainStatus {unit}"
+    status = bootstrap.record("transition-verifier-final-state", bootstrap.ssh(PILOT, command, timeout=12))
+    bootstrap.record("transition-verifier-stop", bootstrap.ssh(PILOT, f"sudo -n systemctl stop {unit}", timeout=12))
+    log = bootstrap.ssh(PILOT, f"cat {remote}/verifier.log", timeout=12)
+    (bootstrap.out / "transition-verifier.stderr").write_bytes(log.stdout)
+    if not rows or not rows[-1].get("complete") or "ExecMainStatus=0" not in status.splitlines():
+        raise RuntimeError("The live verifier did not finish with two closed journals")
+
+
 @contextmanager
-def collect_permission_evidence(bootstrap, namespace, name, *, duration_seconds=230, unit_prefix=None):
+def collect_permission_evidence(bootstrap, namespace, name, *, duration_seconds=230, unit_prefix=None,
+                                verifier_public_key=None):
     """Start both read-only collectors before applying the first decision."""
     remote = bootstrap.record("transition-watch-directory", bootstrap.ssh(
         PILOT, "mktemp -d /tmp/runtimeguard-transition-proof.XXXXXXXXXX", timeout=10)).strip()
@@ -44,7 +86,10 @@ def collect_permission_evidence(bootstrap, namespace, name, *, duration_seconds=
     context = shlex.quote(bootstrap.kubectl("transition-watch-context", "config current-context").strip())
     if unit_prefix is not None and not re.fullmatch(r"runtimeguard-rg-proof-[a-f0-9]{8}", unit_prefix):
         raise ValueError("Unexpected proof collector service prefix")
+    if verifier_public_key is not None and not unit_prefix:
+        raise ValueError("Live appraisal requires separately metered services")
     launched = []
+    verifier_unit = None
     try:
         for resource, scope in (("policy", namespace), ("evidence", "aiops-system")):
             prefix = f"{remote}/{resource}"
@@ -63,6 +108,11 @@ def collect_permission_evidence(bootstrap, namespace, name, *, duration_seconds=
             launched.append(resource)
         for resource in launched:
             wait_for_watch(bootstrap, remote, resource, lambda row: row["type"] == "WATCH_OPEN", 18)
+        if verifier_public_key is not None:
+            unit = unit_prefix + "-verifier"
+            start_appraisal(bootstrap, remote, namespace, unit, verifier_public_key, duration_seconds + 15)
+            verifier_unit = unit
+            wait_for_watch(bootstrap, remote, "verifier", lambda row: row["event"] == "live_verifier_started", 12)
         yield remote
     finally:
         closed = []
@@ -82,6 +132,8 @@ def collect_permission_evidence(bootstrap, namespace, name, *, duration_seconds=
                     closed.append(resource)
                     break
                 time.sleep(1)
+        if verifier_unit is not None:
+            finish_appraisal(bootstrap, remote, verifier_unit)
         if closed != launched:
             raise RuntimeError("At least one transition watch lacks its closing record")
 

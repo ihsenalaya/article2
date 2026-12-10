@@ -109,7 +109,7 @@ def main():
         signer = args.protected_signer.resolve(strict=True)
         if signer.stat().st_mode & 0o077:
             parser.error("The pilot signing key must be restricted")
-        for app in ("mint-test-decision", "collect-evidence"):
+        for app in ("mint-test-decision", "collect-evidence", "verify-evidence"):
             if not (TOOLS / f"r1r2-{app}").is_file():
                 parser.error(f"Build operator/bin/r1r2-{app} before launching the protected conditions")
         tetragon_manifest = gzip.decompress(TETRAGON.read_bytes())

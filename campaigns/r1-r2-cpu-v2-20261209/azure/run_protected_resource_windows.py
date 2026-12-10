@@ -147,14 +147,16 @@ def run_runtimeguard_resources(bootstrap, snapshot, signing_key, workload_image)
         units = f"runtimeguard-rg-proof-{suffix}"
         bootstrap.kubectl("comparison-namespace", f"create namespace {namespace}")
         try:
-            with collect_permission_evidence(bootstrap, namespace, "", duration_seconds=530, unit_prefix=units):
+            public_key = CORRECTED / "transition-agent-public-key.hex"
+            with collect_permission_evidence(bootstrap, namespace, "", duration_seconds=530, unit_prefix=units,
+                                             verifier_public_key=public_key):
                 def before_window(start):
                     observed = authorize(bootstrap, namespace, workload_image, private_key)
                     write_json(bootstrap.out, "comparison-before-window", {"scheduled_ns": start, "verified_ns": observed})
                     if observed >= start:
                         raise RuntimeError("The policies did not reach the worker before the common start")
                 return run_aligned(bootstrap, namespace, workload_image, "runtimeguard", prepare=before_window,
-                                   pilot_units=(units + "-policy", units + "-evidence"))
+                                   pilot_units=tuple(f"{units}-{service}" for service in ("policy", "evidence", "verifier")))
         finally:
             bootstrap.kubectl("comparison-runtimeguard-cleanup", f"delete namespace {namespace} --timeout=85s", timeout=95)
 
