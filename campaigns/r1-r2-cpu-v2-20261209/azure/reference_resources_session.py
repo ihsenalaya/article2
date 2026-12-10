@@ -134,8 +134,7 @@ def main():
                 ip = address if node == PILOT else HOSTS[node.removeprefix("runtimeguard-")]
                 stream.write(f"{ip} {value}\n")
         configured = config.read_text().replace("StrictHostKeyChecking accept-new", "StrictHostKeyChecking yes")
-        config.write_text(configured + "  HostKeyAlgorithms ssh-ed25519\n"
-                          f'  ControlPath "{out}/ssh-%C"\n  ControlMaster auto\n  ControlPersist 90\n')
+        config.write_text(configured + "  HostKeyAlgorithms ssh-ed25519\n")
         bootstrap = Bootstrap(config, out / "qualification")
         bootstrap.wait(PILOT)
         wait_for_nodes(bootstrap, IMAGE_KERNEL, IMAGE_KERNEL, label="qualification-before-archive-nodes")
