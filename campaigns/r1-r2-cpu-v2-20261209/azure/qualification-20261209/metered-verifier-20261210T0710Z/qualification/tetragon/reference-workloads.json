@@ -1,0 +1,556 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "role-a-1",
+        "namespace": "runtimeguard-tetragon-file-4e5973fb",
+        "labels": {
+          "runtimeguard-reference": "role-a-1"
+        }
+      },
+      "spec": {
+        "nodeName": "runtimeguard-worker-a",
+        "restartPolicy": "Never",
+        "automountServiceAccountToken": false,
+        "terminationGracePeriodSeconds": 1,
+        "containers": [
+          {
+            "name": "workload",
+            "image": "docker.io/library/runtimeguard-r1r2-perf:pilot-1181276",
+            "imagePullPolicy": "Never",
+            "command": [
+              "/perf-workload"
+            ],
+            "args": [
+              "--op=mixed",
+              "--mixed-cycle=exec,file,network",
+              "--file-target=/validation/expected.txt",
+              "--network-target=10.44.1.30:38685",
+              "--run-id=runtimeguard-tetragon-file-4e5973fb",
+              "--role=role-a-1",
+              "--offered-ops-per-second=9",
+              "--stabilization=60s",
+              "--duration=180s",
+              "--start-monotonic-ns=227073307830",
+              "--observe-effects"
+            ],
+            "volumeMounts": [
+              {
+                "name": "fixture",
+                "mountPath": "/validation",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "fixture",
+            "configMap": {
+              "name": "fixture"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "role-a-2",
+        "namespace": "runtimeguard-tetragon-file-4e5973fb",
+        "labels": {
+          "runtimeguard-reference": "role-a-2"
+        }
+      },
+      "spec": {
+        "nodeName": "runtimeguard-worker-a",
+        "restartPolicy": "Never",
+        "automountServiceAccountToken": false,
+        "terminationGracePeriodSeconds": 1,
+        "containers": [
+          {
+            "name": "workload",
+            "image": "docker.io/library/runtimeguard-r1r2-perf:pilot-1181276",
+            "imagePullPolicy": "Never",
+            "command": [
+              "/perf-workload"
+            ],
+            "args": [
+              "--op=mixed",
+              "--mixed-cycle=exec,file,network",
+              "--file-target=/validation/expected.txt",
+              "--network-target=10.44.1.30:38685",
+              "--run-id=runtimeguard-tetragon-file-4e5973fb",
+              "--role=role-a-2",
+              "--offered-ops-per-second=9",
+              "--stabilization=60s",
+              "--duration=180s",
+              "--start-monotonic-ns=227073307830",
+              "--observe-effects"
+            ],
+            "volumeMounts": [
+              {
+                "name": "fixture",
+                "mountPath": "/validation",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "fixture",
+            "configMap": {
+              "name": "fixture"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "role-a-3",
+        "namespace": "runtimeguard-tetragon-file-4e5973fb",
+        "labels": {
+          "runtimeguard-reference": "role-a-3"
+        }
+      },
+      "spec": {
+        "nodeName": "runtimeguard-worker-a",
+        "restartPolicy": "Never",
+        "automountServiceAccountToken": false,
+        "terminationGracePeriodSeconds": 1,
+        "containers": [
+          {
+            "name": "workload",
+            "image": "docker.io/library/runtimeguard-r1r2-perf:pilot-1181276",
+            "imagePullPolicy": "Never",
+            "command": [
+              "/perf-workload"
+            ],
+            "args": [
+              "--op=mixed",
+              "--mixed-cycle=exec,file,network",
+              "--file-target=/validation/expected.txt",
+              "--network-target=10.44.1.30:38685",
+              "--run-id=runtimeguard-tetragon-file-4e5973fb",
+              "--role=role-a-3",
+              "--offered-ops-per-second=9",
+              "--stabilization=60s",
+              "--duration=180s",
+              "--start-monotonic-ns=227073307830",
+              "--observe-effects"
+            ],
+            "volumeMounts": [
+              {
+                "name": "fixture",
+                "mountPath": "/validation",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "fixture",
+            "configMap": {
+              "name": "fixture"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "role-a-4",
+        "namespace": "runtimeguard-tetragon-file-4e5973fb",
+        "labels": {
+          "runtimeguard-reference": "role-a-4"
+        }
+      },
+      "spec": {
+        "nodeName": "runtimeguard-worker-a",
+        "restartPolicy": "Never",
+        "automountServiceAccountToken": false,
+        "terminationGracePeriodSeconds": 1,
+        "containers": [
+          {
+            "name": "workload",
+            "image": "docker.io/library/runtimeguard-r1r2-perf:pilot-1181276",
+            "imagePullPolicy": "Never",
+            "command": [
+              "/perf-workload"
+            ],
+            "args": [
+              "--op=mixed",
+              "--mixed-cycle=exec,file,network",
+              "--file-target=/validation/expected.txt",
+              "--network-target=10.44.1.30:38685",
+              "--run-id=runtimeguard-tetragon-file-4e5973fb",
+              "--role=role-a-4",
+              "--offered-ops-per-second=9",
+              "--stabilization=60s",
+              "--duration=180s",
+              "--start-monotonic-ns=227073307830",
+              "--observe-effects"
+            ],
+            "volumeMounts": [
+              {
+                "name": "fixture",
+                "mountPath": "/validation",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "fixture",
+            "configMap": {
+              "name": "fixture"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "role-a-5",
+        "namespace": "runtimeguard-tetragon-file-4e5973fb",
+        "labels": {
+          "runtimeguard-reference": "role-a-5"
+        }
+      },
+      "spec": {
+        "nodeName": "runtimeguard-worker-a",
+        "restartPolicy": "Never",
+        "automountServiceAccountToken": false,
+        "terminationGracePeriodSeconds": 1,
+        "containers": [
+          {
+            "name": "workload",
+            "image": "docker.io/library/runtimeguard-r1r2-perf:pilot-1181276",
+            "imagePullPolicy": "Never",
+            "command": [
+              "/perf-workload"
+            ],
+            "args": [
+              "--op=mixed",
+              "--mixed-cycle=exec,file,network",
+              "--file-target=/validation/expected.txt",
+              "--network-target=10.44.1.30:38685",
+              "--run-id=runtimeguard-tetragon-file-4e5973fb",
+              "--role=role-a-5",
+              "--offered-ops-per-second=9",
+              "--stabilization=60s",
+              "--duration=180s",
+              "--start-monotonic-ns=227073307830",
+              "--observe-effects"
+            ],
+            "volumeMounts": [
+              {
+                "name": "fixture",
+                "mountPath": "/validation",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "fixture",
+            "configMap": {
+              "name": "fixture"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "role-b-1",
+        "namespace": "runtimeguard-tetragon-file-4e5973fb",
+        "labels": {
+          "runtimeguard-reference": "role-b-1"
+        }
+      },
+      "spec": {
+        "nodeName": "runtimeguard-worker-a",
+        "restartPolicy": "Never",
+        "automountServiceAccountToken": false,
+        "terminationGracePeriodSeconds": 1,
+        "containers": [
+          {
+            "name": "workload",
+            "image": "docker.io/library/runtimeguard-r1r2-perf:pilot-1181276",
+            "imagePullPolicy": "Never",
+            "command": [
+              "/perf-workload"
+            ],
+            "args": [
+              "--op=mixed",
+              "--mixed-cycle=exec,file,network",
+              "--file-target=/validation/expected.txt",
+              "--network-target=10.44.1.30:38685",
+              "--run-id=runtimeguard-tetragon-file-4e5973fb",
+              "--role=role-b-1",
+              "--offered-ops-per-second=9",
+              "--stabilization=60s",
+              "--duration=180s",
+              "--start-monotonic-ns=227073307830",
+              "--observe-effects"
+            ],
+            "volumeMounts": [
+              {
+                "name": "fixture",
+                "mountPath": "/validation",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "fixture",
+            "configMap": {
+              "name": "fixture"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "role-b-2",
+        "namespace": "runtimeguard-tetragon-file-4e5973fb",
+        "labels": {
+          "runtimeguard-reference": "role-b-2"
+        }
+      },
+      "spec": {
+        "nodeName": "runtimeguard-worker-a",
+        "restartPolicy": "Never",
+        "automountServiceAccountToken": false,
+        "terminationGracePeriodSeconds": 1,
+        "containers": [
+          {
+            "name": "workload",
+            "image": "docker.io/library/runtimeguard-r1r2-perf:pilot-1181276",
+            "imagePullPolicy": "Never",
+            "command": [
+              "/perf-workload"
+            ],
+            "args": [
+              "--op=mixed",
+              "--mixed-cycle=exec,file,network",
+              "--file-target=/validation/expected.txt",
+              "--network-target=10.44.1.30:38685",
+              "--run-id=runtimeguard-tetragon-file-4e5973fb",
+              "--role=role-b-2",
+              "--offered-ops-per-second=9",
+              "--stabilization=60s",
+              "--duration=180s",
+              "--start-monotonic-ns=227073307830",
+              "--observe-effects"
+            ],
+            "volumeMounts": [
+              {
+                "name": "fixture",
+                "mountPath": "/validation",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "fixture",
+            "configMap": {
+              "name": "fixture"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "role-b-3",
+        "namespace": "runtimeguard-tetragon-file-4e5973fb",
+        "labels": {
+          "runtimeguard-reference": "role-b-3"
+        }
+      },
+      "spec": {
+        "nodeName": "runtimeguard-worker-a",
+        "restartPolicy": "Never",
+        "automountServiceAccountToken": false,
+        "terminationGracePeriodSeconds": 1,
+        "containers": [
+          {
+            "name": "workload",
+            "image": "docker.io/library/runtimeguard-r1r2-perf:pilot-1181276",
+            "imagePullPolicy": "Never",
+            "command": [
+              "/perf-workload"
+            ],
+            "args": [
+              "--op=mixed",
+              "--mixed-cycle=exec,file,network",
+              "--file-target=/validation/expected.txt",
+              "--network-target=10.44.1.30:38685",
+              "--run-id=runtimeguard-tetragon-file-4e5973fb",
+              "--role=role-b-3",
+              "--offered-ops-per-second=9",
+              "--stabilization=60s",
+              "--duration=180s",
+              "--start-monotonic-ns=227073307830",
+              "--observe-effects"
+            ],
+            "volumeMounts": [
+              {
+                "name": "fixture",
+                "mountPath": "/validation",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "fixture",
+            "configMap": {
+              "name": "fixture"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "role-b-4",
+        "namespace": "runtimeguard-tetragon-file-4e5973fb",
+        "labels": {
+          "runtimeguard-reference": "role-b-4"
+        }
+      },
+      "spec": {
+        "nodeName": "runtimeguard-worker-a",
+        "restartPolicy": "Never",
+        "automountServiceAccountToken": false,
+        "terminationGracePeriodSeconds": 1,
+        "containers": [
+          {
+            "name": "workload",
+            "image": "docker.io/library/runtimeguard-r1r2-perf:pilot-1181276",
+            "imagePullPolicy": "Never",
+            "command": [
+              "/perf-workload"
+            ],
+            "args": [
+              "--op=mixed",
+              "--mixed-cycle=exec,file,network",
+              "--file-target=/validation/expected.txt",
+              "--network-target=10.44.1.30:38685",
+              "--run-id=runtimeguard-tetragon-file-4e5973fb",
+              "--role=role-b-4",
+              "--offered-ops-per-second=9",
+              "--stabilization=60s",
+              "--duration=180s",
+              "--start-monotonic-ns=227073307830",
+              "--observe-effects"
+            ],
+            "volumeMounts": [
+              {
+                "name": "fixture",
+                "mountPath": "/validation",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "fixture",
+            "configMap": {
+              "name": "fixture"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "role-b-5",
+        "namespace": "runtimeguard-tetragon-file-4e5973fb",
+        "labels": {
+          "runtimeguard-reference": "role-b-5"
+        }
+      },
+      "spec": {
+        "nodeName": "runtimeguard-worker-a",
+        "restartPolicy": "Never",
+        "automountServiceAccountToken": false,
+        "terminationGracePeriodSeconds": 1,
+        "containers": [
+          {
+            "name": "workload",
+            "image": "docker.io/library/runtimeguard-r1r2-perf:pilot-1181276",
+            "imagePullPolicy": "Never",
+            "command": [
+              "/perf-workload"
+            ],
+            "args": [
+              "--op=mixed",
+              "--mixed-cycle=exec,file,network",
+              "--file-target=/validation/expected.txt",
+              "--network-target=10.44.1.30:38685",
+              "--run-id=runtimeguard-tetragon-file-4e5973fb",
+              "--role=role-b-5",
+              "--offered-ops-per-second=9",
+              "--stabilization=60s",
+              "--duration=180s",
+              "--start-monotonic-ns=227073307830",
+              "--observe-effects"
+            ],
+            "volumeMounts": [
+              {
+                "name": "fixture",
+                "mountPath": "/validation",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "fixture",
+            "configMap": {
+              "name": "fixture"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

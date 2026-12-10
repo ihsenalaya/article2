@@ -1,0 +1,37 @@
+{
+  "scope": "Azure Cost Management ActualCost for the dedicated resource group over the requested period",
+  "request": {
+    "type": "ActualCost",
+    "timeframe": "Custom",
+    "timePeriod": {
+      "from": "2026-12-10T00:00:00Z",
+      "to": "2026-12-10T07:33:36Z"
+    },
+    "dataset": {
+      "granularity": "None",
+      "aggregation": {
+        "totalCost": {
+          "name": "PreTaxCost",
+          "function": "Sum"
+        }
+      }
+    }
+  },
+  "columns": [
+    {
+      "name": "PreTaxCost",
+      "type": "Number"
+    },
+    {
+      "name": "Currency",
+      "type": "String"
+    }
+  ],
+  "rows": [
+    [
+      0.0716096,
+      "USD"
+    ]
+  ],
+  "limitation": "The day-to-date group total includes other group activity and may be incomplete while charges are metered. No separate billed amount for this session was returned."
+}
