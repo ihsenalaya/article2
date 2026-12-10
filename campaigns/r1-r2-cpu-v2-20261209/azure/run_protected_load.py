@@ -1,6 +1,7 @@
 """Measure the same positive workload with the two isolated protection tools."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+import hashlib
 import json
 import os
 import re
@@ -63,27 +64,40 @@ def configure_tetragon(bootstrap, namespace, agent, *, projected_file):
 
 
 def collect_tetragon(bootstrap, namespace):
-    script = rb"""import json
+    script = rb"""import hashlib
+import json
+import os
 from pathlib import Path
 import sys
 root=Path('/var/run/cilium/tetragon')
-files=sorted(root.glob('tetragon*.log'),key=lambda p:p.stat().st_mtime_ns)
+files=sorted(root.glob('tetragon*.log'),key=lambda path:(path.stat().st_mtime_ns,path.name))
 if not files:
     raise SystemExit('No Tetragon event export files')
+offset=0
 for path in files:
-    info=path.stat()
-    print(json.dumps({'export_file':path.name,'bytes_before_read':info.st_size,'mtime_ns':info.st_mtime_ns}),
-          file=sys.stderr)
-    for line in path.open():
-        try:
-            event=json.loads(line)
-        except json.JSONDecodeError:
-            print(json.dumps({'export_parse_error':path.name}),file=sys.stderr)
-            continue
-        for key in ('process_exec','process_exit','process_lsm'):
-            if event.get(key,{}).get('process',{}).get('pod',{}).get('namespace')==sys.argv[1]:
-                print(line,end='')
-                break
+    digest=hashlib.sha256()
+    retained=0
+    start=offset
+    with path.open('rb') as source:
+        info=os.fstat(source.fileno())
+        for line in source:
+            try:
+                event=json.loads(line)
+            except (json.JSONDecodeError,UnicodeDecodeError):
+                print(json.dumps({'export_parse_error':path.name}),file=sys.stderr)
+                continue
+            for key in ('process_exec','process_exit','process_lsm'):
+                if event.get(key,{}).get('process',{}).get('pod',{}).get('namespace')==sys.argv[1]:
+                    sys.stdout.buffer.write(line)
+                    digest.update(line)
+                    retained+=1
+                    offset+=len(line)
+                    break
+        size_after_read=os.fstat(source.fileno()).st_size
+    print(json.dumps({'export_file':path.name,'bytes_before_read':info.st_size,'mtime_ns':info.st_mtime_ns,
+                      'bytes_after_read':size_after_read,
+                      'retained_offset_bytes':start,'retained_bytes':offset-start,
+                      'retained_lines':retained,'retained_sha256':digest.hexdigest()}),file=sys.stderr)
 """
     result = bootstrap.ssh(WORKER, "sudo -n python3 - " + shlex.quote(namespace), body=script, timeout=70)
     (bootstrap.out / "comparison-tetragon-events.jsonl").write_bytes(result.stdout)
@@ -100,6 +114,17 @@ for path in files:
     write_json(bootstrap.out, "comparison-tetragon-export-files", export_files)
     (bootstrap.out / "comparison-tetragon-events.stderr").write_bytes(b"".join(line + b"\n" for line in errors))
     result.check_returncode()
+    offset = 0
+    journal = memoryview(result.stdout)
+    for row in export_files:
+        end = offset + row["retained_bytes"]
+        if (row["retained_offset_bytes"] != offset or end < offset or end > len(journal)
+                or result.stdout.count(b"\n", offset, end) != row["retained_lines"]
+                or hashlib.sha256(journal[offset:end]).hexdigest() != row["retained_sha256"]):
+            raise RuntimeError(f"Tetragon export index disagrees with the saved bytes for {row['export_file']}")
+        offset = end
+    if not export_files or offset != len(journal):
+        raise RuntimeError("The Tetragon export index does not cover the saved journal")
 
 
 @contextmanager
