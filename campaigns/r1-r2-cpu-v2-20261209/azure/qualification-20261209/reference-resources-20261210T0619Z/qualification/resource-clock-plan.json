@@ -1,0 +1,134 @@
+{
+  "run_id": "runtimeguard-reference-17504e42",
+  "scope": "Azure paced pilot guest and component resources",
+  "reference_clock_node": "runtimeguard-worker-a",
+  "offset_scope": "private-network calibration snapshot for the same VM boots",
+  "measurement_begin_reference_ns": 253785137394,
+  "measurement_end_reference_ns": 433785137394,
+  "nodes": {
+    "active-worker": {
+      "name": "runtimeguard-worker-a",
+      "transport": "ssh",
+      "monotonic_offset_interval_ns": [
+        0,
+        0
+      ],
+      "components": {
+        "kubelet": {
+          "path": "/system.slice/kubelet.service",
+          "id": 5862
+        },
+        "containerd": {
+          "path": "/system.slice/containerd.service",
+          "id": 3418
+        },
+        "role-a-1": {
+          "path": "/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod9f542a52_58e3_4023_8765_bd9fb6a95fec.slice/cri-containerd-dd62366cfaf2e85af725ef887b73e56d9a6f3d23e61ee9e2b595a3a02f5b423e.scope",
+          "id": 9549
+        },
+        "role-a-2": {
+          "path": "/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod108ec5c5_692c_4292_bf97_f29cc52c9108.slice/cri-containerd-58b9cd7d06eea0916c3bc2746f6639c94bec011644d40b7d53e97f8e9a3b1291.scope",
+          "id": 9470
+        },
+        "role-a-3": {
+          "path": "/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-podf92a5421_6810_47a7_bb88_5be15c4c0841.slice/cri-containerd-80beff400ddba00fb62a0bf280609d397047cfc5835672be16fc53fe6c72adc9.scope",
+          "id": 9628
+        },
+        "role-a-4": {
+          "path": "/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod214a6f41_5b20_40be_a44c_3db4a5a95a85.slice/cri-containerd-dbe7738227acaa48a366bdb2d69b03773ab7229469d51232abdced917cf61dae.scope",
+          "id": 9707
+        },
+        "role-a-5": {
+          "path": "/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-podd2b00b26_bc73_4ce2_9147_b42668ee5545.slice/cri-containerd-9058d5aa7190a2758633a477648d51c191484f11512e68126a6da94c75e5569d.scope",
+          "id": 9786
+        },
+        "role-b-1": {
+          "path": "/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod53a615e9_7f4c_4398_96b8_83f221ce5f2e.slice/cri-containerd-8605a76043e2a878cbb8174e55a601b4162b9bb48d197da662b84c414fbab66d.scope",
+          "id": 10181
+        },
+        "role-b-2": {
+          "path": "/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod7bd39ab1_5ece_42ef_a3c5_db5c6c5814a6.slice/cri-containerd-cf8effe4c4e31e860a5af86111737af6003a98753ca9b152fd0d0ec26959bb84.scope",
+          "id": 10023
+        },
+        "role-b-3": {
+          "path": "/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-podb0bb99a9_226f_437a_9ace_fcdadd361c73.slice/cri-containerd-31ae78c74ee172fe4d26a251840bf6028c6539b4c68dd627d2d0779812c9fabe.scope",
+          "id": 9944
+        },
+        "role-b-4": {
+          "path": "/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-podd13a31fc_495c_4e56_84c6_31c39e41344a.slice/cri-containerd-73d6a6ca35f6ebd766c4917bcc3da7a4fb12d2b2482b1627ac2363edc2a2c1b6.scope",
+          "id": 9865
+        },
+        "role-b-5": {
+          "path": "/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod0b73b772_8689_48ee_a49c_ea3dbecd8627.slice/cri-containerd-73ae32f55766f9fac9c7ce61caa3271ec9b9d6a8f8e27b4a6939cdd1c62bcc2e.scope",
+          "id": 10102
+        }
+      }
+    },
+    "second-worker": {
+      "name": "runtimeguard-worker-b",
+      "transport": "ssh",
+      "monotonic_offset_interval_ns": [
+        -40643824210,
+        -40643548541
+      ],
+      "components": {
+        "kubelet": {
+          "path": "/system.slice/kubelet.service",
+          "id": 5862
+        },
+        "containerd": {
+          "path": "/system.slice/containerd.service",
+          "id": 3418
+        }
+      }
+    },
+    "control-plane": {
+      "name": "runtimeguard-control-plane",
+      "transport": "ssh",
+      "monotonic_offset_interval_ns": [
+        110677313570,
+        110677634034
+      ],
+      "components": {
+        "kubelet": {
+          "path": "/system.slice/kubelet.service",
+          "id": 5586
+        },
+        "containerd": {
+          "path": "/system.slice/containerd.service",
+          "id": 3418
+        },
+        "etcd": {
+          "path": "/kubepods.slice/kubepods-burstable.slice/kubepods-burstable-pod8b719c7e6a99e62dbd8026cdb9e006c2.slice/cri-containerd-ba11c24049b3d440b2ecb316a9bcca5e73516f3c6a0780ae61947d1b67814b31.scope",
+          "id": 6780
+        },
+        "kube-apiserver": {
+          "path": "/kubepods.slice/kubepods-burstable.slice/kubepods-burstable-podcecdf244a5f1de14ebe40fc0d7d34227.slice/cri-containerd-94e86f11f837b8b7723d262c268c89829cc15e4c647c2ef9c48657b16eae5ad0.scope",
+          "id": 6938
+        },
+        "kube-controller-manager": {
+          "path": "/kubepods.slice/kubepods-burstable.slice/kubepods-burstable-poda4eac4657758b54599a1c9b7f9e31e59.slice/cri-containerd-e341be71aaa36262d7d92ae13887ea1aa59110b18024241c9641c734fbfdb4de.scope",
+          "id": 7017
+        },
+        "kube-scheduler": {
+          "path": "/kubepods.slice/kubepods-burstable.slice/kubepods-burstable-pod79059fdf805116c0350f10c445684cd0.slice/cri-containerd-b0e0c68f677b7b9e2c47643b7ac1cf6524b5e792c2c5a35fe275b8ba6977b0c2.scope",
+          "id": 6859
+        }
+      }
+    },
+    "pilot": {
+      "name": "runtimeguard-pilot",
+      "transport": "ssh",
+      "monotonic_offset_interval_ns": [
+        101882161451,
+        101882314650
+      ],
+      "components": {
+        "tcp-listener": {
+          "path": "/system.slice/runtimeguard-reference-listener-17504e42.service",
+          "id": 8112
+        }
+      }
+    }
+  }
+}
