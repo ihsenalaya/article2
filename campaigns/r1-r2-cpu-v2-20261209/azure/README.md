@@ -128,3 +128,18 @@ After saving and replaying the outputs, remove the deallocated group with the sc
 python3 "$camp/azure/remove_campaign.py" --archived-session "$private_dir/session" \
   --out "$private_dir/final-group-cleanup.jsonl"
 ```
+
+## Aligned guest and component resource collection
+
+The [kind validation](../local/resource-collection-20261210/) checks a common monotonic window and explicit component cgroup identifiers on the local kernel. In Azure, obtain the private clock summary from the same VM boots and inspect the component cgroups while the workload and tools are live. Keep the four node roles separate. Use the actual paced workload manifest to calculate the start and end of its measurement phase. Run capture before the scheduled start, and record a further clock exchange at the end to document drift. The plan retains the pre-window offset brackets and the replay reports observed sampling delays. The brackets describe the calibration snapshot.
+
+```sh
+python3 "$camp/azure/plan_resource_window.py" --workloads "$workload_manifest" \
+  --clock-summary "$clock_summary" --components "$component_cgroups" --out "$private_dir/clock-plan.json"
+python3 "$camp/scripts/capture_node_resources.py" --clock-plan "$private_dir/clock-plan.json" \
+  --ssh-config "$private_dir/ssh_config" --out "$private_dir/node-journals" --timeout 360
+python3 "$camp/scripts/replay_node_resources.py" --clock-plan "$private_dir/clock-plan.json" \
+  --journals "$private_dir/node-journals" --out "$private_dir/node-resources.json"
+```
+
+The component map uses the keys `active-worker`, `second-worker`, `control-plane` and `pilot`, with component labels mapped to cgroup `path` and inode `id`. Archive all relevant agent, operator and Kubernetes service cgroups and record dedicated or process-level accounting for the pilot listener and verifier. Guest active CPU is user, nice, system, IRQ and softirq time in seconds. Guest counters include the component CPU. The system and component totals must therefore be reported without summing these overlapping scopes. Distinct scopes and missing reads are explicit in the raw journals and replay. The full four-VM collection remains pending.

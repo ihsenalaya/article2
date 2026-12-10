@@ -1,0 +1,88 @@
+{
+  "run_id": "runtimeguard-telemetry-20261210",
+  "scope": "local kind instrumentation validation on one Linux kernel",
+  "shared_kernel_boot_and_zero_time_namespace_offsets_verified": true,
+  "measurement_begin_reference_ns": 594002316044,
+  "measurement_end_reference_ns": 602002316044,
+  "nodes": {
+    "active-worker": {
+      "name": "runtimeguard-telemetry-20261210-worker",
+      "transport": "docker",
+      "monotonic_offset_interval_ns": [
+        0,
+        0
+      ],
+      "components": {
+        "kubelet": {
+          "path": "/kubelet.slice/kubelet.service",
+          "id": 9573
+        },
+        "containerd": {
+          "path": "/system.slice/containerd.service",
+          "id": 7560
+        }
+      },
+      "kernel": "6.6.87.2-microsoft-standard-WSL2"
+    },
+    "second-worker": {
+      "name": "runtimeguard-telemetry-20261210-worker2",
+      "transport": "docker",
+      "monotonic_offset_interval_ns": [
+        0,
+        0
+      ],
+      "components": {
+        "kubelet": {
+          "path": "/kubelet.slice/kubelet.service",
+          "id": 9837
+        },
+        "containerd": {
+          "path": "/system.slice/containerd.service",
+          "id": 6052
+        }
+      },
+      "kernel": "6.6.87.2-microsoft-standard-WSL2"
+    },
+    "control-plane": {
+      "name": "runtimeguard-telemetry-20261210-control-plane",
+      "transport": "docker",
+      "monotonic_offset_interval_ns": [
+        0,
+        0
+      ],
+      "components": {
+        "kubelet": {
+          "path": "/kubelet.slice/kubelet.service",
+          "id": 9092
+        },
+        "containerd": {
+          "path": "/system.slice/containerd.service",
+          "id": 7456
+        },
+        "kube-apiserver": {
+          "path": "/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-pode552ed1353d581d6de42e969340b71b8.slice/cri-containerd-d6e61b04720ab03257feb1721eade039c27d8860d876b3569f05d649994c795d.scope",
+          "id": 9024
+        },
+        "etcd": {
+          "path": "/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-podb04a65c00210d4b15000e5fe39d1f20b.slice/cri-containerd-08a198d235b3f6e637348f0ab572c285198af744358bb02d5145c20bfa2bf246.scope",
+          "id": 8956
+        }
+      },
+      "kernel": "6.6.87.2-microsoft-standard-WSL2"
+    },
+    "pilot": {
+      "name": "local-wsl-pilot",
+      "transport": "local",
+      "monotonic_offset_interval_ns": [
+        0,
+        0
+      ],
+      "components": {
+        "wsl-sampler-scope": {
+          "path": "/",
+          "id": 1
+        }
+      }
+    }
+  }
+}

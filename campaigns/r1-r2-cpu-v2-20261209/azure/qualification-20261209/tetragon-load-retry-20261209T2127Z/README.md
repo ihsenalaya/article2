@@ -39,3 +39,26 @@ python3 "$camp/azure/plot_candidate_batches.py" --reference "$q/reference-load-2
 ```
 
 The outer command session ended after the workload and scoped deallocation had completed. The driver retained the workload verdict and Azure teardown journal. A separate Azure CLI query recovered the independent final power state. [Completed session](session.json), [outer exit](driver-exit.txt), [recovery record](driver-error.txt).
+
+## Temporal attribution of the file records
+
+The archived workload logged the start and end of all 7,200 fixture reads. The replay uses the median of 40 UTC and monotonic clock pairs from worker A to express the exported Tetragon timestamps on the worker's monotonic clock. The offset pairs span 5.960 µs. It matches records by Kubernetes UID, container ID, process, fixture path, and the unique non-overlapping read window with the specified margin. The margin is a sensitivity parameter. It does not establish a bound on the observer's timestamp error or on its export delay.
+
+| Margin per side | Read windows with records | Read windows with multiple records | Assigned records | Unassigned records |
+|---|---:|---:|---:|---:|
+| 0 µs | 7,196 | 1,461 | 73,531 | 23 |
+| 100 µs | 7,199 | 1,461 | 73,548 | 6 |
+| 1 ms | 7,200 | 1,461 | 73,554 | 0 |
+| 5 ms | 7,200 | 1,461 | 73,554 | 0 |
+
+At 1 ms the largest read window contained 2,251 lines. The single pre-window `cat` process had 1,145 lines carrying 366 timestamps within 6.851 µs. Repeated emission is consistent with the residual LSM output described upstream. The archived export has no ring-buffer delivery timestamps or internal sensor counters to identify the stage responsible for the additional lines. The proposed upstream fix remained open when checked on 10 December 2026. A reconstructed read count cannot recover the CPU incurred by the observer or the exporter. [Replay summary](fixture-attribution.json), [per-attempt CSV](fixture-attribution-attempts.csv), [Tetragon issue](https://github.com/cilium/tetragon/issues/5237), [proposed upstream fix](https://github.com/cilium/tetragon/pull/5460).
+
+```sh
+camp=campaigns/r1-r2-cpu-v2-20261209
+record="$camp/azure/qualification-20261209/tetragon-load-retry-20261209T2127Z"
+replay=$(mktemp -d)
+python3 "$camp/azure/replay_tetragon_fixture_attribution.py" --record "$record" \
+  --out "$replay/fixture-attribution.json" --attempts-csv "$replay/fixture-attribution-attempts.csv"
+cmp "$record/fixture-attribution.json" "$replay/fixture-attribution.json"
+cmp "$record/fixture-attribution-attempts.csv" "$replay/fixture-attribution-attempts.csv"
+```
