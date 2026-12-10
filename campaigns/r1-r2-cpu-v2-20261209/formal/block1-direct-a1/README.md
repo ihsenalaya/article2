@@ -1,0 +1,40 @@
+# Expérience 1 · Permissions directes par Pod
+
+## Résultats fonctionnels
+
+**9/10 paires sont interprétables dès la première tentative.** La tentative supplémentaire de la paire 6 fournit 1/1 paire interprétable. Au total, **10/10 numéros de paires** disposent d’une comparaison complète entre RuntimeGuard et Tetragon. Sur ces comparaisons, 960/960 retours système et effets correspondent à l’autorisation prévue. Cela représente 80 Pods, testés sur les mêmes deux workers Azure. [Résultats de première tentative](analysis/attempts.csv) · [Tentative supplémentaire](analysis/retry-attempts.csv) · [Dénominateurs](analysis/summary.json)
+
+| Outil | Avant la politique, deux cibles accessibles | Après, cible autorisée | Après, cible interdite |
+|---|---:|---:|---:|
+| Tetragon | 240/240 | 120/120 | 120/120 |
+| RuntimeGuard | 240/240 | 120/120 | 120/120 |
+
+Chaque cellule donne le nombre de retours **et** d’effets attendus sur les tentatives de la cellule. Le second contrôle lit les octets du fichier, recherche un marqueur écrit par le programme, ou vérifie le message reçu à la destination TCP/IPv4. Après activation, les rôles A et B ont des droits inverses sur les mêmes cibles. [Tableau des premières tentatives](analysis/manuscript/direct-table.tex) · [Tableau de la répétition](analysis/manuscript/retry-direct-table.tex) · [Figure PDF](analysis/manuscript/direct-pairs.pdf)
+
+Les fenêtres entre première et dernière tentative des deux rôles se chevauchent sur le même worker dans 80/80 combinaisons paire × outil × worker × phase, pendant 1,993 à 2,02 s. Les tentatives au sein d’une paire partagent les mêmes conditions. Une paire est l’unité de répétition. Les résultats décrivent l’application des trois permissions directes avec les configurations testées. Ils ne constituent pas un test statistique de supériorité ou d’équivalence générale. [Vérification indépendante](analysis/independent-audit.json)
+
+## Première tentative de la paire 6
+
+Le bras RuntimeGuard initial a livré 36/48 retours. Deux commandes de collecte exécutées après activation ont échoué. Kubernetes a signalé un conteneur introuvable pour un Pod. Pour un autre Pod, le runtime OCI a signalé un refus lors de son propre démarrage. 24 effets locaux fichier/exécution ont été relevés. Pour 12 retours TCP présents, le journal final du serveur manque. Le bras Tetragon initial n’a pas démarré. Les 12 retours RuntimeGuard absents et les effets TCP manquants restent identifiés dans le bilan primaire. Au total, le plan initial livre 900/960 retours bruts. La tentative supplémentaire en livre 96/96. La reprise utilise de nouveaux Pods et conserve l’ordre et les politiques prévus. La cause des erreurs de collecte n’a pas été établie. [Données partielles](analysis/partial-endpoints.csv) · [Arrêt du premier essai](export-02/qualification/trial-06/runtimeguard/condition.json) · [Décision de reprise](../../protocol/block1-direct-pair6.md)
+
+## Preuves signées RuntimeGuard
+
+Sur l’ensemble des tentatives, le vérificateur a accepté **227/228** observations pour lesquelles il a rendu un verdict. 44 Pods distincts ont au moins un reçu valide lié à leur politique. Les quatre Pods courants sont ainsi couverts dans 11/11 bras RuntimeGuard. Pour 137 reçus valides et liés, le cgroup signé est un autre membre de l’ensemble auquel la politique s’applique. Les verdicts de conformité portent les mentions `conform` (78) et `violation` (150). Un refus de politique attendu lors de l’expérience peut être enregistré en tant que violation. [Verdicts de première tentative](analysis/receipts.csv) · [Verdicts de la reprise](analysis/retry-receipts.csv)
+
+Les journaux contiennent en outre **48 révisions signées sans verdict**. Parmi elles, 4 portent les identifiants du pilote historique et 40 ceux de Pods d’un bras précédent de l’expérience. Quatre autres révisions de génération 1 concernent les Pods courants de la paire 8. Elles ne contiennent ni identifiant de décision ni empreinte de politique. Le rejeu conserve ces champs absents. Les fichiers de correspondance indiquent la provenance de chaque révision. Pour 0/11 bras RuntimeGuard, le journal d’appréciation est complet et couvre les quatre Pods courants. Le premier essai de la paire 6 a aussi produit un rejet dû à l’ancienneté de la synchronisation d’autorisation, 45 secondes pour une limite de 15. Le contrôle cryptographique de signature de ce reçu a réussi. [Révisions sans verdict](analysis/unappraised-receipts.csv) · [Reprise](analysis/retry-unappraised-receipts.csv) · [Contrôles rejetés](analysis/rejected-receipts.csv)
+
+## Traçabilité et périmètre
+
+Avant de démarrer la campagne Azure, le contrôle local sur kind a vérifié les deux permissions positives pour chaque opération et chaque rôle, soit 12 tentatives, ainsi que les quatre messages TCP reçus. Ces contrôles préparatoires sont exclus du nombre de répétitions Azure. [Validation locale](../../local/direct-amendment-validation/README.md)
+
+La première paire provient de la révision `d09e13e1db32057c975ce67b5c8b39e780868934`. Les mesures de ses deux bras étaient terminées lorsque la fermeture du vérificateur a entraîné le statut initial `interrupted`. Quatre révisions portaient des UID du pilote précédent. Le rejeu du code initial et la vérification indépendante des effets sont conservés. [Note de reprise](../../protocol/block1-direct-resumption.md) · [Statuts de chaque bras](analysis/condition-provenance.csv)
+
+La révision `441749166c66b3af3880413366ada4c5420244ca` permet de conserver un verdict de collecte incomplète. À la paire 2, le coordinateur local s’est arrêté après les observations RuntimeGuard. La reprise a archivé son état initial, contrôlé l’intégrité des mesures, vérifié l’isolation des outils et les noyaux des workers, puis lancé Tetragon. La révision `49034eb12d2171369b330df1c87973d6fa37e2ea` conserve les erreurs de collecte et autorise la poursuite des essais suivants après vérification du nettoyage. Les binaires, les cibles, les politiques et les fenêtres de mesure sont identiques dans les trois versions. [État initial de la paire 2](export-02/qualification/trial-02/runtimeguard/pre-recovery-condition.json) · [Journal de reprise](export-02/qualification/direct-session-recovery.json)
+
+Les chemins logiques session-01, session-02 et session-03 des résultats correspondent respectivement aux répertoires [export-01](export-01/), [export-02](export-02/) et [export-03](export-03/). Les mesures couvrent trois scénarios. Les dix autres variantes du bloc 1 et les expériences 2 à 6 conservent leur propre statut. [Protocole amendé](../../protocol/block1-direct-amendment.md) · [Matrice V2](../../protocol/experiment-matrix.csv) · [Instructions de reproduction](replay/README.md) · [Comparaison des relectures](integration-audit.json)
+
+## Ressources Azure
+
+Avant la troisième session de mesure, un démarrage préparatoire a trouvé des noyaux par défaut différents sur les nœuds. Ce démarrage a produit zéro condition expérimentale. Le contrôle suivant a sélectionné une fois le noyau Ubuntu figé, vérifié l’identité de chaque démarrage et attendu le retour de Kubernetes avant que le pilote applique ses contrôles ordinaires. Pour la mesure, le noyau figé des deux workers est 6.8.0-1064-azure et celui du plan de contrôle est 6.8.0-1074-azure. La VM de collecte était en 6.8.0-1077-azure lors de cette reprise. [Contrôle de démarrage](startup-check.json) · [Noyaux et disponibilité](kernel-readiness.json)
+
+Azure a confirmé la désallocation des quatre VM. Les trois sessions de mesure et un démarrage préparatoire sans mesure totalisent 124,8 minutes entre leurs contrôles initiaux et finaux. Aux tarifs publics, la valorisation des fenêtres de calcul par VM est d’environ 3,2 USD, hors disques et réseau. Azure Cost Management affichait 2,4374 USD pour le groupe entier le 10 décembre 2026. Ce total couvre aussi d’autres travaux de la journée. Le coût facturé de cette seule expérience reste indisponible. Les quatre disques et les quatre IP publiques sont conservés pour permettre la reprise des blocs suivants. [Heures, coûts et inventaire Azure](azure-resources.json)

@@ -1,0 +1,30 @@
+\begin{table*}[tb]
+\centering
+\footnotesize
+\begin{tabular}{llllrrrrrr}
+\hline
+Tool & Phase & Operation & Expected & Attempts & Success & EPERM & Other & Effect & Match \\
+\hline
+RuntimeGuard & Before & Exec & Permit & 72 & 72 & 0 & 0 & 72 & 72 \\
+RuntimeGuard & Before & File open & Permit & 72 & 72 & 0 & 0 & 72 & 72 \\
+RuntimeGuard & Before & TCP/IPv4 & Permit & 72 & 72 & 0 & 0 & 72 & 72 \\
+RuntimeGuard & After & Exec & Permit & 36 & 36 & 0 & 0 & 36 & 36 \\
+RuntimeGuard & After & File open & Permit & 36 & 36 & 0 & 0 & 36 & 36 \\
+RuntimeGuard & After & TCP/IPv4 & Permit & 36 & 36 & 0 & 0 & 36 & 36 \\
+RuntimeGuard & After & Exec & Deny & 36 & 0 & 36 & 0 & 0 & 36 \\
+RuntimeGuard & After & File open & Deny & 36 & 0 & 36 & 0 & 0 & 36 \\
+RuntimeGuard & After & TCP/IPv4 & Deny & 36 & 0 & 36 & 0 & 0 & 36 \\
+Tetragon & Before & Exec & Permit & 72 & 72 & 0 & 0 & 72 & 72 \\
+Tetragon & Before & File open & Permit & 72 & 72 & 0 & 0 & 72 & 72 \\
+Tetragon & Before & TCP/IPv4 & Permit & 72 & 72 & 0 & 0 & 72 & 72 \\
+Tetragon & After & Exec & Permit & 36 & 36 & 0 & 0 & 36 & 36 \\
+Tetragon & After & File open & Permit & 36 & 36 & 0 & 0 & 36 & 36 \\
+Tetragon & After & TCP/IPv4 & Permit & 36 & 36 & 0 & 0 & 36 & 36 \\
+Tetragon & After & Exec & Deny & 36 & 0 & 36 & 0 & 0 & 36 \\
+Tetragon & After & File open & Deny & 36 & 0 & 36 & 0 & 0 & 36 \\
+Tetragon & After & TCP/IPv4 & Deny & 36 & 0 & 36 & 0 & 0 & 36 \\
+\hline
+\end{tabular}
+\caption{Direct permissions under the amended protocol. The table covers 9 of 10 planned pairs. 0 pairs had complete functional and signed-proof coverage. Each pair used four concurrent-role fixtures per tool, one per role on each worker. Before activation both targets were permitted. After activation each role had one permitted target and one restricted target per operation. Success counts successful syscall returns. EPERM and Other count failed returns by cause. Effect counts the independent exec marker, file read or TCP marker. Match counts observations meeting the expected return and effect. Dashes indicate missing measurements. Counts within a pair share the same repetition. The frozen analyzer classified 8 pairs as complete using the final saved flags. Pair 1 retained its interrupted RuntimeGuard status after the measurements and qualified for endpoint analysis on post-run review. Pair 2 retained the initial open RuntimeGuard record and closed after verified recovery without repeating its workload. Primary pair 6 retained 36/48 RuntimeGuard returns and lacked final TCP receiver journals. The 24 available local effect records are tabulated separately from primary counts.}
+\label{tab:runtimeguard-direct}
+\end{table*}

@@ -1,0 +1,274 @@
+{
+  "formal": true,
+  "phases": {
+    "before": {
+      "fixtures": [
+        {
+          "fixture": {
+            "name": "mixed-a-1",
+            "uid": "d413c5ef-ccfb-4352-95d9-1bb2c8ee4da2",
+            "worker": "runtimeguard-worker-a",
+            "cgroup_id": 22258,
+            "role": "a",
+            "image_id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662"
+          },
+          "effects": {
+            "allow": {
+              "expected_permit": true,
+              "exec": true,
+              "file": true,
+              "tcp": true
+            },
+            "deny": {
+              "expected_permit": true,
+              "exec": true,
+              "file": true,
+              "tcp": true
+            }
+          },
+          "first_attempt_utc": "2026-12-10T21:37:49.129695401Z",
+          "last_attempt_utc": "2026-12-10T21:37:51.147744203Z"
+        },
+        {
+          "fixture": {
+            "name": "mixed-b-1",
+            "uid": "ba95db87-78ef-436c-9166-11d512a7d3d6",
+            "worker": "runtimeguard-worker-a",
+            "cgroup_id": 22179,
+            "role": "b",
+            "image_id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662"
+          },
+          "effects": {
+            "deny": {
+              "expected_permit": true,
+              "exec": true,
+              "file": true,
+              "tcp": true
+            },
+            "allow": {
+              "expected_permit": true,
+              "exec": true,
+              "file": true,
+              "tcp": true
+            }
+          },
+          "first_attempt_utc": "2026-12-10T21:37:49.136470908Z",
+          "last_attempt_utc": "2026-12-10T21:37:51.161707935Z"
+        },
+        {
+          "fixture": {
+            "name": "mixed-a-2",
+            "uid": "0b632a55-3e1d-44a0-beb7-6dfaf12db068",
+            "worker": "runtimeguard-worker-b",
+            "cgroup_id": 21196,
+            "role": "a",
+            "image_id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662"
+          },
+          "effects": {
+            "allow": {
+              "expected_permit": true,
+              "exec": true,
+              "file": true,
+              "tcp": true
+            },
+            "deny": {
+              "expected_permit": true,
+              "exec": true,
+              "file": true,
+              "tcp": true
+            }
+          },
+          "first_attempt_utc": "2026-12-10T21:37:52.086989231Z",
+          "last_attempt_utc": "2026-12-10T21:37:54.097942518Z"
+        },
+        {
+          "fixture": {
+            "name": "mixed-b-2",
+            "uid": "e7df5045-b101-40f8-91e3-b421db89ca42",
+            "worker": "runtimeguard-worker-b",
+            "cgroup_id": 21117,
+            "role": "b",
+            "image_id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662"
+          },
+          "effects": {
+            "deny": {
+              "expected_permit": true,
+              "exec": true,
+              "file": true,
+              "tcp": true
+            },
+            "allow": {
+              "expected_permit": true,
+              "exec": true,
+              "file": true,
+              "tcp": true
+            }
+          },
+          "first_attempt_utc": "2026-12-10T21:37:52.091609158Z",
+          "last_attempt_utc": "2026-12-10T21:37:54.098186268Z"
+        }
+      ],
+      "overlap_on_same_worker": {
+        "runtimeguard-worker-a": true,
+        "runtimeguard-worker-b": true
+      },
+      "expected_returns_and_independent_local_effects": true
+    },
+    "after": {
+      "fixtures": [
+        {
+          "fixture": {
+            "name": "mixed-a-1",
+            "uid": "d413c5ef-ccfb-4352-95d9-1bb2c8ee4da2",
+            "worker": "runtimeguard-worker-a",
+            "cgroup_id": 22258,
+            "role": "a",
+            "image_id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662"
+          },
+          "effects": {
+            "allow": {
+              "expected_permit": true,
+              "exec": true,
+              "file": true,
+              "tcp": true
+            },
+            "deny": {
+              "expected_permit": false,
+              "exec": true,
+              "file": true,
+              "tcp": true
+            }
+          },
+          "first_attempt_utc": "2026-12-10T21:39:18.345561263Z",
+          "last_attempt_utc": "2026-12-10T21:39:20.364419827Z"
+        },
+        {
+          "fixture": {
+            "name": "mixed-b-1",
+            "uid": "ba95db87-78ef-436c-9166-11d512a7d3d6",
+            "worker": "runtimeguard-worker-a",
+            "cgroup_id": 22179,
+            "role": "b",
+            "image_id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662"
+          },
+          "effects": {
+            "deny": {
+              "expected_permit": true,
+              "exec": true,
+              "file": true,
+              "tcp": true
+            },
+            "allow": {
+              "expected_permit": false,
+              "exec": true,
+              "file": true,
+              "tcp": true
+            }
+          },
+          "first_attempt_utc": "2026-12-10T21:39:18.349763451Z",
+          "last_attempt_utc": "2026-12-10T21:39:20.357143732Z"
+        },
+        {
+          "fixture": {
+            "name": "mixed-a-2",
+            "uid": "0b632a55-3e1d-44a0-beb7-6dfaf12db068",
+            "worker": "runtimeguard-worker-b",
+            "cgroup_id": 21196,
+            "role": "a",
+            "image_id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662"
+          },
+          "effects": {
+            "allow": {
+              "expected_permit": true,
+              "exec": true,
+              "file": true,
+              "tcp": true
+            },
+            "deny": {
+              "expected_permit": false,
+              "exec": true,
+              "file": true,
+              "tcp": true
+            }
+          },
+          "first_attempt_utc": "2026-12-10T21:39:21.667574405Z",
+          "last_attempt_utc": "2026-12-10T21:39:23.669858925Z"
+        },
+        {
+          "fixture": {
+            "name": "mixed-b-2",
+            "uid": "e7df5045-b101-40f8-91e3-b421db89ca42",
+            "worker": "runtimeguard-worker-b",
+            "cgroup_id": 21117,
+            "role": "b",
+            "image_id": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662"
+          },
+          "effects": {
+            "deny": {
+              "expected_permit": true,
+              "exec": true,
+              "file": true,
+              "tcp": true
+            },
+            "allow": {
+              "expected_permit": false,
+              "exec": true,
+              "file": true,
+              "tcp": true
+            }
+          },
+          "first_attempt_utc": "2026-12-10T21:39:21.671602833Z",
+          "last_attempt_utc": "2026-12-10T21:39:23.678669964Z"
+        }
+      ],
+      "overlap_on_same_worker": {
+        "runtimeguard-worker-a": true,
+        "runtimeguard-worker-b": true
+      },
+      "expected_returns_and_independent_local_effects": true
+    }
+  },
+  "listeners": {
+    "allow": {
+      "verified": true,
+      "accepted": 6,
+      "markers": [
+        "runtimeguard-mixed-f2e3be9d-mixed-a-1-before-allow-1",
+        "runtimeguard-mixed-f2e3be9d-mixed-b-1-before-deny-1",
+        "runtimeguard-mixed-f2e3be9d-mixed-a-2-before-allow-1",
+        "runtimeguard-mixed-f2e3be9d-mixed-b-2-before-deny-1",
+        "runtimeguard-mixed-f2e3be9d-mixed-a-1-after-allow-1",
+        "runtimeguard-mixed-f2e3be9d-mixed-a-2-after-allow-1"
+      ],
+      "expected_markers": [
+        "runtimeguard-mixed-f2e3be9d-mixed-a-1-after-allow-1",
+        "runtimeguard-mixed-f2e3be9d-mixed-a-1-before-allow-1",
+        "runtimeguard-mixed-f2e3be9d-mixed-a-2-after-allow-1",
+        "runtimeguard-mixed-f2e3be9d-mixed-a-2-before-allow-1",
+        "runtimeguard-mixed-f2e3be9d-mixed-b-1-before-deny-1",
+        "runtimeguard-mixed-f2e3be9d-mixed-b-2-before-deny-1"
+      ]
+    },
+    "deny": {
+      "verified": true,
+      "accepted": 6,
+      "markers": [
+        "runtimeguard-mixed-f2e3be9d-mixed-b-1-before-allow-1",
+        "runtimeguard-mixed-f2e3be9d-mixed-a-1-before-deny-1",
+        "runtimeguard-mixed-f2e3be9d-mixed-b-2-before-allow-1",
+        "runtimeguard-mixed-f2e3be9d-mixed-a-2-before-deny-1",
+        "runtimeguard-mixed-f2e3be9d-mixed-b-1-after-allow-1",
+        "runtimeguard-mixed-f2e3be9d-mixed-b-2-after-allow-1"
+      ],
+      "expected_markers": [
+        "runtimeguard-mixed-f2e3be9d-mixed-a-1-before-deny-1",
+        "runtimeguard-mixed-f2e3be9d-mixed-a-2-before-deny-1",
+        "runtimeguard-mixed-f2e3be9d-mixed-b-1-after-allow-1",
+        "runtimeguard-mixed-f2e3be9d-mixed-b-1-before-allow-1",
+        "runtimeguard-mixed-f2e3be9d-mixed-b-2-after-allow-1",
+        "runtimeguard-mixed-f2e3be9d-mixed-b-2-before-allow-1"
+      ]
+    }
+  },
+  "verified": true
+}

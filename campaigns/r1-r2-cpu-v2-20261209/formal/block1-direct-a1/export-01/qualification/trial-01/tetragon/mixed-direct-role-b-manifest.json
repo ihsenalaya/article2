@@ -1,0 +1,108 @@
+{
+  "apiVersion": "cilium.io/v1alpha1",
+  "kind": "TracingPolicyNamespaced",
+  "metadata": {
+    "name": "mixed-direct-role-b",
+    "namespace": "runtimeguard-tetragon-file-0a1e69b9"
+  },
+  "spec": {
+    "podSelector": {
+      "matchLabels": {
+        "runtimeguard-pilot-direct": "b"
+      }
+    },
+    "lsmhooks": [
+      {
+        "hook": "bprm_check_security",
+        "args": [
+          {
+            "index": 0,
+            "type": "linux_binprm"
+          }
+        ],
+        "selectors": [
+          {
+            "matchArgs": [
+              {
+                "index": 0,
+                "operator": "Equal",
+                "values": [
+                  "/tmp/pilot-exec-allow"
+                ]
+              }
+            ],
+            "matchActions": [
+              {
+                "action": "Override",
+                "argError": -1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "hook": "file_open",
+        "args": [
+          {
+            "index": 0,
+            "type": "file"
+          }
+        ],
+        "selectors": [
+          {
+            "matchArgs": [
+              {
+                "index": 0,
+                "operator": "Equal",
+                "values": [
+                  "/validation/mixed-allow.txt"
+                ]
+              }
+            ],
+            "matchActions": [
+              {
+                "action": "Override",
+                "argError": -1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "hook": "socket_connect",
+        "args": [
+          {
+            "index": 1,
+            "type": "sockaddr"
+          }
+        ],
+        "selectors": [
+          {
+            "matchArgs": [
+              {
+                "index": 1,
+                "operator": "SAddr",
+                "values": [
+                  "10.44.1.30/32"
+                ]
+              },
+              {
+                "index": 1,
+                "operator": "SPort",
+                "values": [
+                  "32190"
+                ]
+              }
+            ],
+            "matchActions": [
+              {
+                "action": "Override",
+                "argError": -1
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
