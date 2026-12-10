@@ -35,7 +35,8 @@ def audit(directory):
     observed_files = Counter()
     results = []
     offset = 0
-    stream = lines(directory / PODS_FILE)
+    archive = directory / PODS_FILE
+    stream = lines(archive if archive.is_file() else archive.with_suffix(""))
     for entry in index:
         name = entry["export_file"]
         if entry.get("retained_offset_bytes") != offset:
