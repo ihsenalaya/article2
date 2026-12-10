@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Sample guest-wide and selected cgroup CPU and memory on one Linux VM."""
 import argparse
+from contextlib import nullcontext
 import json
 import os
 from pathlib import Path
 import socket
+import sys
 import time
 
 from sample_cgroup import ROOT, sample
@@ -50,7 +52,7 @@ def main():
     parser.add_argument("--begin-monotonic-ns", type=int, required=True)
     parser.add_argument("--end-monotonic-ns", type=int, required=True)
     parser.add_argument("--cgroups", type=Path, help='JSON map of component names to {"path": ..., "id": ...}')
-    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True, help="new JSONL file or - for standard output")
     args = parser.parse_args()
     if not time.monotonic_ns() < args.begin_monotonic_ns < args.end_monotonic_ns:
         parser.error("requires a future start and an end on the local monotonic clock")
@@ -58,7 +60,8 @@ def main():
     host = socket.gethostname()
     tick_rate = os.sysconf("SC_CLK_TCK")
     deadline = args.begin_monotonic_ns
-    with args.out.open("x", encoding="utf-8") as output:
+    output_stream = nullcontext(sys.stdout) if args.out == Path("-") else args.out.open("x", encoding="utf-8")
+    with output_stream as output:
         while True:
             time.sleep(max(0, deadline - time.monotonic_ns()) / NANOSECONDS)
             begin = time.monotonic_ns()
