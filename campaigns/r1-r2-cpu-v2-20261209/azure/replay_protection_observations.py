@@ -78,11 +78,12 @@ def utc_order(stamp):
     return second, fraction.ljust(9, "0")
 
 
-def runtimeguard(directory, appraisals):
+def runtimeguard(directory, appraisals, watches=None):
     observed = identities(directory)
-    receipt_archive = list(rows(directory / "transition-evidence-watch.jsonl"))
+    watch_directory = watches or directory
+    receipt_archive = list(rows(watch_directory / "transition-evidence-watch.jsonl"))
     policy_history = defaultdict(list)
-    for event in rows(directory / "transition-policy-watch.jsonl"):
+    for event in rows(watch_directory / "transition-policy-watch.jsonl"):
         if event["type"] not in ("SNAPSHOT", "ADDED", "MODIFIED", "DELETED"):
             continue
         policy = event["object"]
@@ -150,6 +151,7 @@ def main():
     parser.add_argument("--record", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--appraisals", type=Path)
+    parser.add_argument("--runtimeguard-watches", type=Path, help="directory of independently recovered full watch journals")
     parser.add_argument("--export-multiplicity", action="store_true", help="count distinct raw file fixture export lines")
     args = parser.parse_args()
     qualification = args.record / "qualification"
@@ -161,7 +163,7 @@ def main():
     if events.is_file() and (comparator / "reference-workload-identities.json").is_file():
         result["tetragon"] = tetragon(comparator, events, export_multiplicity=args.export_multiplicity)
     if args.appraisals:
-        result["runtimeguard"] = runtimeguard(qualification / "runtimeguard", args.appraisals)
+        result["runtimeguard"] = runtimeguard(qualification / "runtimeguard", args.appraisals, args.runtimeguard_watches)
     with args.out.open("x") as stream:
         json.dump(result, stream, indent=2)
         stream.write("\n")

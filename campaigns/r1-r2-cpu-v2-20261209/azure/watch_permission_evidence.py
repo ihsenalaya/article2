@@ -68,10 +68,11 @@ def collect_permission_evidence(bootstrap, namespace, name, *, duration_seconds=
         closed = []
         for resource in launched:
             prefix = f"{remote}/{resource}"
-            stop = (
-                f'read -r pid < {prefix}.pid; '
-                f'if grep -zFqx {agent} /proc/"$pid"/cmdline 2>/dev/null; then kill -TERM "$pid"; fi'
-            )
+            if unit_prefix is None:
+                stop = (f'read -r pid < {prefix}.pid; '
+                        f'if grep -zFqx {agent} /proc/"$pid"/cmdline 2>/dev/null; then kill -TERM "$pid"; fi')
+            else:
+                stop = f"sudo -n systemctl stop {unit_prefix}-{resource}"
             bootstrap.record(f"transition-watch-{resource}-stop", bootstrap.ssh(PILOT, stop, timeout=12))
             deadline = time.monotonic() + 10
             while time.monotonic() < deadline:
