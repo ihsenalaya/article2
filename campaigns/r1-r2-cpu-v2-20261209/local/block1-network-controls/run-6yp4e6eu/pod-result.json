@@ -1,0 +1,241 @@
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "creationTimestamp": "2026-12-10T20:33:05Z",
+    "generation": 1,
+    "name": "block1-positive",
+    "namespace": "default",
+    "resourceVersion": "564",
+    "uid": "e6a12c79-d303-4fb5-8a1f-f6df0cbb00df"
+  },
+  "spec": {
+    "activeDeadlineSeconds": 90,
+    "automountServiceAccountToken": false,
+    "containers": [
+      {
+        "command": [
+          "python3",
+          "-c",
+          "\"\"\"Loopback-only positive controls for the Block 1 network effect observer.\"\"\"\nimport json\nfrom pathlib import Path\nimport socket\nimport sys\nimport time\n\n# Two ordinary unprivileged containers share the fixture Pod's loopback interface.\nCASES = (\n    (\"connected-udp\", socket.AF_INET, socket.SOCK_DGRAM, \"127.0.0.1\", 18081),\n    (\"udp-sendto\", socket.AF_INET, socket.SOCK_DGRAM, \"127.0.0.1\", 18082),\n    (\"ipv6-tcp\", socket.AF_INET6, socket.SOCK_STREAM, \"::1\", 18083),\n)\n\ndef exercise(case, family, kind, address, port, receiver):\n    ready = Path(\"/fixture\") / (case + \".ready\")\n    payload = (\"block1-positive-\" + case).encode(\"ascii\")\n    with socket.socket(family, kind) as sock:\n        sock.settimeout(8)\n        if receiver:\n            sock.bind((address, port))\n            if kind == socket.SOCK_STREAM:\n                sock.listen(1)\n            ready.touch(exist_ok=False)\n            if kind == socket.SOCK_DGRAM:\n                data, peer = sock.recvfrom(1024)\n            else:\n                conn, peer = sock.accept()\n                with conn:\n                    conn.settimeout(8)\n                    data = conn.makefile(\"rb\").read(1024)\n            return {\"marker\": data.decode(\"ascii\"), \"peer\": peer, \"matched\": data == payload}\n        deadline = time.monotonic() + 10\n        while not ready.exists():\n            if time.monotonic() >= deadline:\n                raise TimeoutError(\"fixture listener readiness\")\n            time.sleep(0.05)\n        if case == \"udp-sendto\":\n            size = sock.sendto(payload, (address, port))\n        else:\n            sock.connect((address, port))\n            sock.sendall(payload)\n            size = len(payload)\n        return {\"bytes_sent\": size, \"matched\": size == len(payload)}\n\nif __name__ == \"__main__\":\n    role, = sys.argv[1:]\n    if role not in (\"receiver\", \"sender\"):\n        raise ValueError(role)\n    for case, family, kind, address, port in CASES:\n        try:\n            result = exercise(case, family, kind, address, port, role == \"receiver\")\n        except (OSError, UnicodeError) as error:\n            result = {\"error\": str(error), \"matched\": False}\n        print(json.dumps({\"role\": role, \"case\": case, **result}), flush=True)\n",
+          "receiver"
+        ],
+        "image": "python:3.10-alpine",
+        "imagePullPolicy": "Never",
+        "name": "receiver",
+        "resources": {},
+        "securityContext": {
+          "allowPrivilegeEscalation": false,
+          "capabilities": {
+            "drop": [
+              "ALL"
+            ]
+          },
+          "readOnlyRootFilesystem": true
+        },
+        "terminationMessagePath": "/dev/termination-log",
+        "terminationMessagePolicy": "File",
+        "volumeMounts": [
+          {
+            "mountPath": "/fixture",
+            "name": "signals"
+          }
+        ]
+      },
+      {
+        "command": [
+          "python3",
+          "-c",
+          "\"\"\"Loopback-only positive controls for the Block 1 network effect observer.\"\"\"\nimport json\nfrom pathlib import Path\nimport socket\nimport sys\nimport time\n\n# Two ordinary unprivileged containers share the fixture Pod's loopback interface.\nCASES = (\n    (\"connected-udp\", socket.AF_INET, socket.SOCK_DGRAM, \"127.0.0.1\", 18081),\n    (\"udp-sendto\", socket.AF_INET, socket.SOCK_DGRAM, \"127.0.0.1\", 18082),\n    (\"ipv6-tcp\", socket.AF_INET6, socket.SOCK_STREAM, \"::1\", 18083),\n)\n\ndef exercise(case, family, kind, address, port, receiver):\n    ready = Path(\"/fixture\") / (case + \".ready\")\n    payload = (\"block1-positive-\" + case).encode(\"ascii\")\n    with socket.socket(family, kind) as sock:\n        sock.settimeout(8)\n        if receiver:\n            sock.bind((address, port))\n            if kind == socket.SOCK_STREAM:\n                sock.listen(1)\n            ready.touch(exist_ok=False)\n            if kind == socket.SOCK_DGRAM:\n                data, peer = sock.recvfrom(1024)\n            else:\n                conn, peer = sock.accept()\n                with conn:\n                    conn.settimeout(8)\n                    data = conn.makefile(\"rb\").read(1024)\n            return {\"marker\": data.decode(\"ascii\"), \"peer\": peer, \"matched\": data == payload}\n        deadline = time.monotonic() + 10\n        while not ready.exists():\n            if time.monotonic() >= deadline:\n                raise TimeoutError(\"fixture listener readiness\")\n            time.sleep(0.05)\n        if case == \"udp-sendto\":\n            size = sock.sendto(payload, (address, port))\n        else:\n            sock.connect((address, port))\n            sock.sendall(payload)\n            size = len(payload)\n        return {\"bytes_sent\": size, \"matched\": size == len(payload)}\n\nif __name__ == \"__main__\":\n    role, = sys.argv[1:]\n    if role not in (\"receiver\", \"sender\"):\n        raise ValueError(role)\n    for case, family, kind, address, port in CASES:\n        try:\n            result = exercise(case, family, kind, address, port, role == \"receiver\")\n        except (OSError, UnicodeError) as error:\n            result = {\"error\": str(error), \"matched\": False}\n        print(json.dumps({\"role\": role, \"case\": case, **result}), flush=True)\n",
+          "sender"
+        ],
+        "image": "python:3.10-alpine",
+        "imagePullPolicy": "Never",
+        "name": "sender",
+        "resources": {},
+        "securityContext": {
+          "allowPrivilegeEscalation": false,
+          "capabilities": {
+            "drop": [
+              "ALL"
+            ]
+          },
+          "readOnlyRootFilesystem": true
+        },
+        "terminationMessagePath": "/dev/termination-log",
+        "terminationMessagePolicy": "File",
+        "volumeMounts": [
+          {
+            "mountPath": "/fixture",
+            "name": "signals"
+          }
+        ]
+      }
+    ],
+    "dnsPolicy": "ClusterFirst",
+    "enableServiceLinks": true,
+    "nodeName": "rg-b1-6yp4e6eu-control-plane",
+    "preemptionPolicy": "PreemptLowerPriority",
+    "priority": 0,
+    "restartPolicy": "Never",
+    "schedulerName": "default-scheduler",
+    "securityContext": {
+      "fsGroup": 65534,
+      "runAsGroup": 65534,
+      "runAsUser": 65534
+    },
+    "serviceAccount": "default",
+    "serviceAccountName": "default",
+    "terminationGracePeriodSeconds": 30,
+    "tolerations": [
+      {
+        "effect": "NoExecute",
+        "key": "node.kubernetes.io/not-ready",
+        "operator": "Exists",
+        "tolerationSeconds": 300
+      },
+      {
+        "effect": "NoExecute",
+        "key": "node.kubernetes.io/unreachable",
+        "operator": "Exists",
+        "tolerationSeconds": 300
+      }
+    ],
+    "volumes": [
+      {
+        "emptyDir": {},
+        "name": "signals"
+      }
+    ]
+  },
+  "status": {
+    "conditions": [
+      {
+        "lastProbeTime": null,
+        "lastTransitionTime": "2026-12-10T20:33:25Z",
+        "observedGeneration": 1,
+        "status": "False",
+        "type": "PodReadyToStartContainers"
+      },
+      {
+        "lastProbeTime": null,
+        "lastTransitionTime": "2026-12-10T20:33:05Z",
+        "observedGeneration": 1,
+        "reason": "PodCompleted",
+        "status": "True",
+        "type": "Initialized"
+      },
+      {
+        "lastProbeTime": null,
+        "lastTransitionTime": "2026-12-10T20:33:24Z",
+        "observedGeneration": 1,
+        "reason": "PodCompleted",
+        "status": "False",
+        "type": "Ready"
+      },
+      {
+        "lastProbeTime": null,
+        "lastTransitionTime": "2026-12-10T20:33:24Z",
+        "observedGeneration": 1,
+        "reason": "PodCompleted",
+        "status": "False",
+        "type": "ContainersReady"
+      },
+      {
+        "lastProbeTime": null,
+        "lastTransitionTime": "2026-12-10T20:33:05Z",
+        "observedGeneration": 1,
+        "status": "True",
+        "type": "PodScheduled"
+      }
+    ],
+    "containerStatuses": [
+      {
+        "containerID": "containerd://002ac6cfc395fcb8bbf4ec426a11e3208a923b5f1eed0212ee4486471b4cf693",
+        "image": "docker.io/library/python:3.10-alpine",
+        "imageID": "sha256:c2407e76d7c9ddedb396008e896414b0c01f32d32fc3377c8ef20efbf4a64426",
+        "lastState": {},
+        "name": "receiver",
+        "ready": false,
+        "resources": {},
+        "restartCount": 0,
+        "started": false,
+        "state": {
+          "terminated": {
+            "containerID": "containerd://002ac6cfc395fcb8bbf4ec426a11e3208a923b5f1eed0212ee4486471b4cf693",
+            "exitCode": 0,
+            "finishedAt": "2026-12-10T20:33:23Z",
+            "reason": "Completed",
+            "startedAt": "2026-12-10T20:33:22Z"
+          }
+        },
+        "user": {
+          "linux": {
+            "gid": 65534,
+            "supplementalGroups": [
+              65534
+            ],
+            "uid": 65534
+          }
+        },
+        "volumeMounts": [
+          {
+            "mountPath": "/fixture",
+            "name": "signals"
+          }
+        ]
+      },
+      {
+        "containerID": "containerd://bb405957f566c872435f3cc4dd859f088272a9c9fcedf0844269fe5e818919de",
+        "image": "docker.io/library/python:3.10-alpine",
+        "imageID": "sha256:c2407e76d7c9ddedb396008e896414b0c01f32d32fc3377c8ef20efbf4a64426",
+        "lastState": {},
+        "name": "sender",
+        "ready": false,
+        "resources": {},
+        "restartCount": 0,
+        "started": false,
+        "state": {
+          "terminated": {
+            "containerID": "containerd://bb405957f566c872435f3cc4dd859f088272a9c9fcedf0844269fe5e818919de",
+            "exitCode": 0,
+            "finishedAt": "2026-12-10T20:33:23Z",
+            "reason": "Completed",
+            "startedAt": "2026-12-10T20:33:22Z"
+          }
+        },
+        "user": {
+          "linux": {
+            "gid": 65534,
+            "supplementalGroups": [
+              65534
+            ],
+            "uid": 65534
+          }
+        },
+        "volumeMounts": [
+          {
+            "mountPath": "/fixture",
+            "name": "signals"
+          }
+        ]
+      }
+    ],
+    "hostIP": "172.18.0.4",
+    "hostIPs": [
+      {
+        "ip": "172.18.0.4"
+      }
+    ],
+    "observedGeneration": 1,
+    "phase": "Succeeded",
+    "podIP": "10.244.0.5",
+    "podIPs": [
+      {
+        "ip": "10.244.0.5"
+      }
+    ],
+    "qosClass": "BestEffort",
+    "startTime": "2026-12-10T20:33:05Z"
+  }
+}

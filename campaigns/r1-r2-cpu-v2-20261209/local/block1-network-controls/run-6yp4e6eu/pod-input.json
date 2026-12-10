@@ -1,0 +1,77 @@
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "name": "block1-positive"
+  },
+  "spec": {
+    "automountServiceAccountToken": false,
+    "restartPolicy": "Never",
+    "activeDeadlineSeconds": 90,
+    "securityContext": {
+      "runAsUser": 65534,
+      "runAsGroup": 65534,
+      "fsGroup": 65534
+    },
+    "containers": [
+      {
+        "name": "receiver",
+        "image": "python:3.10-alpine",
+        "imagePullPolicy": "Never",
+        "command": [
+          "python3",
+          "-c",
+          "\"\"\"Loopback-only positive controls for the Block 1 network effect observer.\"\"\"\nimport json\nfrom pathlib import Path\nimport socket\nimport sys\nimport time\n\n# Two ordinary unprivileged containers share the fixture Pod's loopback interface.\nCASES = (\n    (\"connected-udp\", socket.AF_INET, socket.SOCK_DGRAM, \"127.0.0.1\", 18081),\n    (\"udp-sendto\", socket.AF_INET, socket.SOCK_DGRAM, \"127.0.0.1\", 18082),\n    (\"ipv6-tcp\", socket.AF_INET6, socket.SOCK_STREAM, \"::1\", 18083),\n)\n\ndef exercise(case, family, kind, address, port, receiver):\n    ready = Path(\"/fixture\") / (case + \".ready\")\n    payload = (\"block1-positive-\" + case).encode(\"ascii\")\n    with socket.socket(family, kind) as sock:\n        sock.settimeout(8)\n        if receiver:\n            sock.bind((address, port))\n            if kind == socket.SOCK_STREAM:\n                sock.listen(1)\n            ready.touch(exist_ok=False)\n            if kind == socket.SOCK_DGRAM:\n                data, peer = sock.recvfrom(1024)\n            else:\n                conn, peer = sock.accept()\n                with conn:\n                    conn.settimeout(8)\n                    data = conn.makefile(\"rb\").read(1024)\n            return {\"marker\": data.decode(\"ascii\"), \"peer\": peer, \"matched\": data == payload}\n        deadline = time.monotonic() + 10\n        while not ready.exists():\n            if time.monotonic() >= deadline:\n                raise TimeoutError(\"fixture listener readiness\")\n            time.sleep(0.05)\n        if case == \"udp-sendto\":\n            size = sock.sendto(payload, (address, port))\n        else:\n            sock.connect((address, port))\n            sock.sendall(payload)\n            size = len(payload)\n        return {\"bytes_sent\": size, \"matched\": size == len(payload)}\n\nif __name__ == \"__main__\":\n    role, = sys.argv[1:]\n    if role not in (\"receiver\", \"sender\"):\n        raise ValueError(role)\n    for case, family, kind, address, port in CASES:\n        try:\n            result = exercise(case, family, kind, address, port, role == \"receiver\")\n        except (OSError, UnicodeError) as error:\n            result = {\"error\": str(error), \"matched\": False}\n        print(json.dumps({\"role\": role, \"case\": case, **result}), flush=True)\n",
+          "receiver"
+        ],
+        "securityContext": {
+          "allowPrivilegeEscalation": false,
+          "readOnlyRootFilesystem": true,
+          "capabilities": {
+            "drop": [
+              "ALL"
+            ]
+          }
+        },
+        "volumeMounts": [
+          {
+            "name": "signals",
+            "mountPath": "/fixture"
+          }
+        ]
+      },
+      {
+        "name": "sender",
+        "image": "python:3.10-alpine",
+        "imagePullPolicy": "Never",
+        "command": [
+          "python3",
+          "-c",
+          "\"\"\"Loopback-only positive controls for the Block 1 network effect observer.\"\"\"\nimport json\nfrom pathlib import Path\nimport socket\nimport sys\nimport time\n\n# Two ordinary unprivileged containers share the fixture Pod's loopback interface.\nCASES = (\n    (\"connected-udp\", socket.AF_INET, socket.SOCK_DGRAM, \"127.0.0.1\", 18081),\n    (\"udp-sendto\", socket.AF_INET, socket.SOCK_DGRAM, \"127.0.0.1\", 18082),\n    (\"ipv6-tcp\", socket.AF_INET6, socket.SOCK_STREAM, \"::1\", 18083),\n)\n\ndef exercise(case, family, kind, address, port, receiver):\n    ready = Path(\"/fixture\") / (case + \".ready\")\n    payload = (\"block1-positive-\" + case).encode(\"ascii\")\n    with socket.socket(family, kind) as sock:\n        sock.settimeout(8)\n        if receiver:\n            sock.bind((address, port))\n            if kind == socket.SOCK_STREAM:\n                sock.listen(1)\n            ready.touch(exist_ok=False)\n            if kind == socket.SOCK_DGRAM:\n                data, peer = sock.recvfrom(1024)\n            else:\n                conn, peer = sock.accept()\n                with conn:\n                    conn.settimeout(8)\n                    data = conn.makefile(\"rb\").read(1024)\n            return {\"marker\": data.decode(\"ascii\"), \"peer\": peer, \"matched\": data == payload}\n        deadline = time.monotonic() + 10\n        while not ready.exists():\n            if time.monotonic() >= deadline:\n                raise TimeoutError(\"fixture listener readiness\")\n            time.sleep(0.05)\n        if case == \"udp-sendto\":\n            size = sock.sendto(payload, (address, port))\n        else:\n            sock.connect((address, port))\n            sock.sendall(payload)\n            size = len(payload)\n        return {\"bytes_sent\": size, \"matched\": size == len(payload)}\n\nif __name__ == \"__main__\":\n    role, = sys.argv[1:]\n    if role not in (\"receiver\", \"sender\"):\n        raise ValueError(role)\n    for case, family, kind, address, port in CASES:\n        try:\n            result = exercise(case, family, kind, address, port, role == \"receiver\")\n        except (OSError, UnicodeError) as error:\n            result = {\"error\": str(error), \"matched\": False}\n        print(json.dumps({\"role\": role, \"case\": case, **result}), flush=True)\n",
+          "sender"
+        ],
+        "securityContext": {
+          "allowPrivilegeEscalation": false,
+          "readOnlyRootFilesystem": true,
+          "capabilities": {
+            "drop": [
+              "ALL"
+            ]
+          }
+        },
+        "volumeMounts": [
+          {
+            "name": "signals",
+            "mountPath": "/fixture"
+          }
+        ]
+      }
+    ],
+    "volumes": [
+      {
+        "name": "signals",
+        "emptyDir": {}
+      }
+    ]
+  }
+}
