@@ -30,6 +30,7 @@ This qualification used the four prescribed VMs in `eastus2` under the FHIR subs
 | [Reference load with four-node telemetry](reference-resources-20261210T0619Z/) | The ten Pods completed all 16,200 scheduled operations. Each Azure role supplied 182 samples and separately attributed component counters. |
 | [Protected load with four-node telemetry](protected-resources-20261210T0637Z/) | Aligned resource pilot records were verified for tetragon and runtimeguard. The export and proof records preserve each observed measurement scope. |
 | [Live verifier and export provenance](metered-verifier-20261210T0710Z/) | The live verifier used 341,359 µs of measured pilot cgroup CPU with 60 appraisals fully inside the measurement window. Tetragon had 27,118 additional occurrences of identical records within the indexed source files. |
+| [Mixed direct permissions and concurrent roles](mixed-roles-20261210T0740Z/) | The independent direct-effect replay verified tetragon, runtimeguard for both roles on both workers. |
 
 The readiness retry waits for the API and requires all three kubelets to report the expected archived kernel. The published worker A package history shows that the original `linux-tools-azure` metapackage pulled in `6.8.0-1077-azure` as a dependency. The bootstrap now installs the tools for the running ABI directly. The recorded image-boot mismatch and the subsequent check with `6.8.0-1077-azure` explicitly required on both workers are separate runs.
 
