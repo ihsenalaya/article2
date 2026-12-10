@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Resume only the named Azure reference qualification and verify deallocation."""
+"""Resume the named Azure resource qualification and verify deallocation."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import gzip
+import hashlib
 import ipaddress
 import json
 from pathlib import Path
@@ -95,10 +97,25 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--private-out", type=Path, required=True)
     parser.add_argument("--access-key", type=Path, required=True, help="restricted dedicated SSH Ed25519 key")
+    parser.add_argument("--known-hosts", type=Path, help="host keys verified in the existing scoped Azure session")
+    parser.add_argument("--protected-signer", type=Path, help="run both protected conditions using a dedicated pilot signer")
     args = parser.parse_args()
     key = args.access_key.resolve(strict=True)
     if key.stat().st_mode & 0o077:
         parser.error("The private access key must be restricted to its owner")
+    if args.protected_signer:
+        from run_protected_resource_windows import TETRAGON, run_protected_resources
+        from verify_file_policy import TOOLS
+        signer = args.protected_signer.resolve(strict=True)
+        if signer.stat().st_mode & 0o077:
+            parser.error("The pilot signing key must be restricted")
+        for app in ("mint-test-decision", "collect-evidence"):
+            if not (TOOLS / f"r1r2-{app}").is_file():
+                parser.error(f"Build operator/bin/r1r2-{app} before launching the protected conditions")
+        tetragon_manifest = gzip.decompress(TETRAGON.read_bytes())
+        expected_digest = (TETRAGON.parent / "tetragon-rendered.sha256").read_text().strip()
+        if hashlib.sha256(tetragon_manifest).hexdigest() != expected_digest:
+            raise ValueError("The archived Tetragon chart rendering differs from its verified digest")
     out = args.private_out.resolve()
     out.mkdir(mode=0o700, parents=True, exist_ok=False)
     account = az("account", "show", "--query", "{id:id,name:name,isDefault:isDefault,state:state}")
@@ -126,13 +143,19 @@ def main():
         print("Started the existing four campaign VMs", flush=True)
         address = str(ipaddress.IPv4Address(az("network", "public-ip", "show", "--subscription", subscription,
                       "--resource-group", GROUP, "--name", "runtimeguard-pilot-public", "--query", "ipAddress")))
-        host_keys = ensure_rgpilot_access(subscription, out, key)
         config = ssh_config(out, key, ipaddress.IPv4Address(address))
         known = out / "known_hosts"
-        with known.open("x") as stream:
-            for node, value in host_keys.items():
-                ip = address if node == PILOT else HOSTS[node.removeprefix("runtimeguard-")]
-                stream.write(f"{ip} {value}\n")
+        if args.known_hosts:
+            verified_keys = args.known_hosts.resolve(strict=True).read_bytes()
+            if len(verified_keys.splitlines()) != 4:
+                raise ValueError("Expected the four already verified Azure host keys")
+            known.write_bytes(verified_keys)
+        else:
+            host_keys = ensure_rgpilot_access(subscription, out, key)
+            with known.open("x") as stream:
+                for node, value in host_keys.items():
+                    ip = address if node == PILOT else HOSTS[node.removeprefix("runtimeguard-")]
+                    stream.write(f"{ip} {value}\n")
         configured = config.read_text().replace("StrictHostKeyChecking accept-new", "StrictHostKeyChecking yes")
         config.write_text(configured + "  HostKeyAlgorithms ssh-ed25519\n")
         bootstrap = Bootstrap(config, out / "qualification")
@@ -148,8 +171,12 @@ def main():
         status["control_plane_boot_preserved"] = bootstrap.wait(CONTROL) == same_boot
         if not status["control_plane_boot_preserved"]:
             raise RuntimeError("The control plane rebooted during worker kernel qualification")
-        print("Verified the archived worker kernel and isolated reference condition", flush=True)
-        status["reference_load"] = run_reference_resources(bootstrap, json.loads(REFERENCE.read_text()))
+        print("Verified the archived worker kernel and isolated the cluster from RuntimeGuard", flush=True)
+        image = json.loads(REFERENCE.read_text())
+        if args.protected_signer:
+            status["protected_load"] = run_protected_resources(bootstrap, restore_dir, signer, image, tetragon_manifest)
+        else:
+            status["reference_load"] = run_reference_resources(bootstrap, image)
     finally:
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
         signal.signal(signal.SIGINT, signal.SIG_IGN)

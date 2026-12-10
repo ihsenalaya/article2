@@ -65,34 +65,49 @@ def observe_clocks(bootstrap, phase):
     return result
 
 
-def control_plane_tasks(bootstrap):
-    result = bootstrap.ssh(PILOT, f"{KUBECTL} get pods -n kube-system -o json", timeout=15)
+def live_container_tasks(bootstrap, condition):
+    result = bootstrap.ssh(PILOT, f"{KUBECTL} get pods --all-namespaces -o json", timeout=15)
     result.check_returncode()
-    tasks = {}
+    tasks = {node: {} for node in (CONTROL, *WORKERS)}
+    static = {"etcd", "kube-apiserver", "kube-scheduler", "kube-controller-manager"}
     for pod in json.loads(result.stdout)["items"]:
-        if pod["spec"]["nodeName"] != CONTROL:
+        metadata = pod["metadata"]
+        labels = metadata.get("labels", {})
+        node = pod["spec"].get("nodeName")
+        if node not in tasks or metadata.get("deletionTimestamp"):
             continue
-        service = pod["metadata"].get("labels", {}).get("component")
-        if service in {"etcd", "kube-apiserver", "kube-scheduler", "kube-controller-manager"}:
-            container, = [c["containerID"].removeprefix("containerd://")
-                          for c in pod["status"]["containerStatuses"] if c["name"] == service and c["ready"]]
-            if not re.fullmatch(r"[a-f0-9]{64}", container):
-                raise ValueError("Unexpected control-plane component container ID")
-            tasks[service] = container
-    if set(tasks) != {"etcd", "kube-apiserver", "kube-scheduler", "kube-controller-manager"}:
+        service = labels.get("component")
+        if node == CONTROL and metadata["namespace"] == "kube-system" and service in static:
+            components = [(service, container) for container in pod["status"]["containerStatuses"]
+                          if container["name"] == service and container["ready"]]
+        elif ((condition == "tetragon" and labels.get("app.kubernetes.io/instance") == SELECTOR.split("=", 1)[1])
+              or (condition == "runtimeguard" and metadata["namespace"] in (
+                  "runtime-guard-agent-system", "runtime-guard-operator-system"))):
+            components = [(f"{metadata['name']}-{container['name']}", container)
+                          for container in pod["status"].get("containerStatuses", []) if container["ready"]]
+        else:
+            continue
+        for label, container in components:
+            cid = container["containerID"].removeprefix("containerd://")
+            if not re.fullmatch(r"[a-f0-9]{64}", cid) or label in tasks[node]:
+                raise ValueError(f"{node}: unexpected component container identity")
+            tasks[node][label] = cid
+    if not static.issubset(tasks[CONTROL]):
         raise RuntimeError("The live control plane lacks one or more measured static Pod components")
+    if condition != "reference" and any(not tasks[node] for node in WORKERS):
+        raise RuntimeError(f"{condition}: no live protection components inventoried on one or more workers")
     return tasks
 
 
-def cgroup_map(bootstrap, service):
-    tasks = control_plane_tasks(bootstrap)
+def cgroup_map(bootstrap, service, *, condition="reference", pilot_units=()):
+    tasks = live_container_tasks(bootstrap, condition)
     workload = json.loads((bootstrap.out / "reference-workload-identities.json").read_text())
     nodes = {"active-worker": WORKER, "second-worker": WORKERS[1], "control-plane": CONTROL, "pilot": PILOT}
 
     def collect(role):
         node = nodes[role]
-        unit_names = [service] if node == PILOT else ["kubelet", "containerd"]
-        containers = tasks if node == CONTROL else {}
+        unit_names = [service, *pilot_units] if node == PILOT else ["kubelet", "containerd"]
+        containers = tasks.get(node, {})
         command = shlex.join([*unit_names, "--", *(f"{name}={cid}" for name, cid in containers.items())])
         script = rb"""
 set -eu
@@ -136,10 +151,10 @@ done
 
 
 @contextmanager
-def resource_capture(bootstrap, service, calibration):
+def resource_capture(bootstrap, service, calibration, *, condition="reference", pilot_units=()):
     directory = bootstrap.out
     plan = clock_plan(json.loads((directory / "reference-workloads.json").read_text()), calibration,
-                      cgroup_map(bootstrap, service))
+                      cgroup_map(bootstrap, service, condition=condition, pilot_units=pilot_units))
     write_json(directory, "resource-clock-plan", plan)
     journals = directory / "node-journals"
     command = [sys.executable, SCRIPTS / "capture_node_resources.py", "--clock-plan", directory / "resource-clock-plan.json",

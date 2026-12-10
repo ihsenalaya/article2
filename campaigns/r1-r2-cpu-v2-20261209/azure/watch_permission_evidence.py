@@ -31,7 +31,7 @@ def wait_for_watch(bootstrap, remote, resource, predicate, timeout):
 
 
 @contextmanager
-def collect_permission_evidence(bootstrap, namespace, name, *, duration_seconds=230):
+def collect_permission_evidence(bootstrap, namespace, name, *, duration_seconds=230, unit_prefix=None):
     """Start both read-only collectors before applying the first decision."""
     remote = bootstrap.record("transition-watch-directory", bootstrap.ssh(
         PILOT, "mktemp -d /tmp/runtimeguard-transition-proof.XXXXXXXXXX", timeout=10)).strip()
@@ -42,15 +42,23 @@ def collect_permission_evidence(bootstrap, namespace, name, *, duration_seconds=
         PILOT, f"cat > {agent} && chmod 0755 {agent}",
         body=(TOOLS / "r1r2-collect-evidence").read_bytes(), timeout=45))
     context = shlex.quote(bootstrap.kubectl("transition-watch-context", "config current-context").strip())
+    if unit_prefix is not None and not re.fullmatch(r"runtimeguard-rg-proof-[a-f0-9]{8}", unit_prefix):
+        raise ValueError("Unexpected proof collector service prefix")
     launched = []
     try:
         for resource, scope in (("policy", namespace), ("evidence", "aiops-system")):
             prefix = f"{remote}/{resource}"
-            command = (
-                f"nohup {agent} --kubeconfig .kube/runtimeguard-campaign --context {context} "
+            collector = (
+                f"{agent} --kubeconfig .kube/runtimeguard-campaign --context {context} "
                 f"--resource {resource} --namespace {shlex.quote(scope)} --name {shlex.quote(name)} "
-                f"--duration {duration_seconds}s --out {prefix}.jsonl </dev/null >{prefix}.log 2>&1 & echo $! >{prefix}.pid"
+                f"--duration {duration_seconds}s --out {prefix}.jsonl"
             )
+            if unit_prefix is None:
+                command = f"nohup {collector} </dev/null >{prefix}.log 2>&1 & echo $! >{prefix}.pid"
+            else:
+                command = (f"sudo -n systemd-run --unit={unit_prefix}-{resource} --uid=rgpilot "
+                           "--working-directory=/home/rgpilot --property=CPUAccounting=yes --property=MemoryAccounting=yes "
+                           f"--property=StandardOutput=append:{prefix}.log --property=StandardError=inherit {collector}")
             bootstrap.record(f"transition-watch-{resource}-start", bootstrap.ssh(PILOT, command, timeout=12))
             launched.append(resource)
         for resource in launched:
