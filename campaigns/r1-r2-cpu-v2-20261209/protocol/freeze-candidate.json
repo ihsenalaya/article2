@@ -1,0 +1,171 @@
+{
+  "reviewed_source_commit": "3f28d601b56c87d1c00b5ded75a1627b245279b5",
+  "zenodo_baseline_commit": "bd26492b78b6b5d469f06a7aa07e2cf3152eeaa4",
+  "protocol_frozen": false,
+  "formal_measurements_started": false,
+  "formal_counts": {
+    "matrix_entries": 33,
+    "blocks_completed": 0,
+    "completed_repetitions": 0,
+    "valid_repetitions": 0,
+    "excluded_repetitions": 0
+  },
+  "formal_selection": {
+    "experimental_commit": null,
+    "paired_order_seed": null,
+    "analysis_bootstrap_seed": null,
+    "paired_order": null,
+    "rates": null,
+    "effective_manifest_set": null,
+    "validation_and_exclusion_revision": null
+  },
+  "fixed_by_v2": {
+    "location": "eastus2",
+    "regional_vcpus_for_campaign": 24,
+    "memory_gib_total": 96,
+    "paired_blocks": 30,
+    "blocks_per_worker": 15,
+    "conditions": [
+      "reference",
+      "tetragon",
+      "runtimeguard"
+    ],
+    "pods_per_comparison_condition": 10,
+    "pods_per_role": 5,
+    "stabilization_seconds": 60,
+    "measurement_seconds": 180
+  },
+  "observed_pilot": {
+    "azure_power_at_review": [
+      {
+        "name": "runtimeguard-control-plane",
+        "power": "VM deallocated",
+        "size": "Standard_D4s_v7"
+      },
+      {
+        "name": "runtimeguard-pilot",
+        "power": "VM deallocated",
+        "size": "Standard_D4s_v7"
+      },
+      {
+        "name": "runtimeguard-worker-a",
+        "power": "VM deallocated",
+        "size": "Standard_D8s_v7"
+      },
+      {
+        "name": "runtimeguard-worker-b",
+        "power": "VM deallocated",
+        "size": "Standard_D8s_v7"
+      }
+    ],
+    "kubernetes_nodes": {
+      "runtimeguard-control-plane": {
+        "kernel": "6.8.0-1074-azure",
+        "os": "Ubuntu 22.04.5 LTS",
+        "kubelet": "v1.30.14",
+        "container_runtime": "containerd://2.2.1",
+        "allocatable_pods": 110
+      },
+      "runtimeguard-worker-a": {
+        "kernel": "6.8.0-1064-azure",
+        "os": "Ubuntu 22.04.5 LTS",
+        "kubelet": "v1.30.14",
+        "container_runtime": "containerd://2.2.1",
+        "allocatable_pods": 110
+      },
+      "runtimeguard-worker-b": {
+        "kernel": "6.8.0-1064-azure",
+        "os": "Ubuntu 22.04.5 LTS",
+        "kubelet": "v1.30.14",
+        "container_runtime": "containerd://2.2.1",
+        "allocatable_pods": 110
+      }
+    },
+    "tetragon_version": "1.7.1",
+    "tetragon_runtime_image_ids": [
+      "quay.io/cilium/hubble-export-stdout@sha256:cf701f96d1c8de30231792e35733e1ab07451e11751ef4f676f482836759da06",
+      "quay.io/cilium/tetragon-operator@sha256:cd8b71f6860e4b969c195baa52ddf337505098157e0123577f2db3328b591379",
+      "quay.io/cilium/tetragon-rthooks@sha256:e4ef2d3758a1d3f3dff145fe34213072695c45f4b8f316fe3f97fb4e6a1b1b57",
+      "quay.io/cilium/tetragon@sha256:afc9458ba4bc3f2795da3df6b03d88ce50e175ac3903027de8036e2046b84a02"
+    ],
+    "tetragon_rendered_manifest_sha256": "a2d117c5f99553878214ca9ec0d3d84667486603ba2ee3a8795d0d8bfa5f1ed5",
+    "execution_commits": {
+      "reference": "584e82d6897d11d1ffdf08b048d89c4e1282eb39",
+      "protected": "45dee3d4e088abcef8d85d0ebf8ba40c17a0cfc0",
+      "mixed_roles": "f575a55c5cb192e0ac6899ba6f815fa25a76966a"
+    },
+    "workload_image": {
+      "image": "docker.io/library/runtimeguard-r1r2-perf:pilot-1181276",
+      "manifest": "sha256:93f8c1bebd6fe72071e475937b9d8fe3b68c9cdbe08b742772ee697b10910d93",
+      "config": "sha256:a7b6664fa0c921f2a5986fe375f03ebae4a223b136b54fe30ce79e1eb67266f7",
+      "archive": "sha256:0e910c3c96e342c00e6edc7cb9edc6778171f91161943a79e03461ed62df4b90",
+      "source_commit": "1181276a4adf24e4f0af72a34ed423012decaba3"
+    },
+    "runtimeguard_agent_image": {
+      "image": "docker.io/library/runtimeguard-r1r2-agent:pilot-b123e68",
+      "manifest": "sha256:92e279c18aefa13d61a20a53853ed84d31f15e6c443e5e7ba4b71780813fc1dc",
+      "config": "sha256:2ba9c49d2451847ca635966ce281659c33e3f8823644f03aff933a31a8f4bdda",
+      "archive": "sha256:d28d1f3acdab6e2f457afd13e2bd883dce70aef23e73f4a24e9f325673340033",
+      "source_commit": "b123e68480289f555620349baa0ef6b84db7bafe"
+    },
+    "aggregate_offered_ops_per_second": 90,
+    "operations_completed_per_measured_window": 16200,
+    "runtimeguard_verifier_cpu_microseconds": 341359,
+    "binary_rebuilds": {
+      "verify-evidence": {
+        "base_commit": "eed6faf2631266f7cbfa4bd59ab9ae19c7036f0e",
+        "executed_commit": "45dee3d4e088abcef8d85d0ebf8ba40c17a0cfc0",
+        "sha256": "e96f452b0a9c801deb7b3e481066a770a1baf8e2d8db4587baac787fc04a589c"
+      },
+      "g1-runner": {
+        "base_commit": "d2301b83cc80f4b095597ddc913bbf7181c96ecb",
+        "executed_commit": "f575a55c5cb192e0ac6899ba6f815fa25a76966a",
+        "sha256": "2d3d4428ae12a823f0dff47201ca98ff491624e22b43ca63125cbf802afa8ca9"
+      }
+    }
+  },
+  "qualification_open": [
+    "functional_matrix_and_remaining_variant_coverage",
+    "common_observation_scope",
+    "paced_load_with_distinct_permission_roles",
+    "transitions_at_load_and_revocation_timing",
+    "sustained_active_capacity_and_update_rates",
+    "event_rate_and_loss_qualification",
+    "full_effective_environment_and_replayable_image_delivery"
+  ],
+  "artifact_sha256": {
+    "protocol/execution-instructions.md": "b79f1c3196e08824980992c6bcd70ce492fe63495927c557fa3067a7ed6171b8",
+    "protocol/roadmap-v2-original.md": "11084bb22e7670955d71571245694f9815485708681aeb57bbabb464e6cb1e9a",
+    "protocol/experiment-matrix.csv": "d433ecbe1a00e4c05eda7ef78890d245bc03e44a232000a55eed03cc5f00be55",
+    "protocol/validation-criteria-draft.md": "ddd009c4490e76c9107a7400697651dbd88c8e1cbc9bdec1a1a13f378b5df9e9",
+    "scripts/paired_order.py": "585503e389249736027f93cc136c4e5f3b37ab6519f4b70a86dbcffc84e920b5",
+    "scripts/analyze_paired_cost.py": "aad481c3deb4eca9987a0e83c417129c8296a6c7466088b480f093f029494ef1",
+    "azure/qualification-20261209/metered-verifier-20261210T0710Z/qualification/qualification-nodes.json": "5e7e69a409596c021843268bce9c11e3e56d88af8c81480ca515309610b47fa2",
+    "azure/qualification-20261209/metered-verifier-20261210T0710Z/qualification/tetragon/tetragon-pods.json": "4a1c5ee579e54f3f8bd0ddb91aef6a89b212d6d28cb78dda90771616c269e4d0",
+    "azure/qualification-20261209/tetragon-load-retry-20261209T2127Z/tetragon-rendered.yaml.gz": "940eb3b1c7ce68c44477ee48aced98b14b937c1d7d02a4407e727b13eeb95696",
+    "azure/qualification-20261209/tetragon-load-retry-20261209T2127Z/tetragon-rendered.sha256": "6178dc3b088f2438698c6465e12e15517c0ab3eb32da4aa807d03902ffe7efac",
+    "azure/qualification-20261209/reference-resources-20261210T0619Z/qualification/reference-image.json": "c8ceb075d2bc90992897926b2660169d2707d99d4e4b794e948b67e01a64083b",
+    "azure/qualification-20261209/reference-resources-20261210T0619Z/qualification/reference-workloads.json": "604a739976ade19a10619a1d361f31636ddaecb938dc2c1c7bcc7b42736c74a8",
+    "azure/qualification-20261209/reference-resources-20261210T0619Z/replay.json": "601bfb90d3362c35a2db6e51577b22a31c0f8fd4d6d1748746623b1a9645f344",
+    "azure/qualification-20261209/reference-resources-20261210T0619Z/qualification/node-resources.json": "1a411cfab4156a57285b6947007f70e2c1e03088201f0cb2fda395185ec0380c",
+    "azure/qualification-20261209/metered-verifier-20261210T0710Z/qualification/runtimeguard/transition-image-input.json": "3b9f2ad52db799ef4779c01f2e77a20fd06bb6878a4f8c2e947edbc69ebdef88",
+    "azure/qualification-20261209/metered-verifier-20261210T0710Z/qualification/runtimeguard/transition-image-running.json": "e79fef64cfca461bb6cc699eeb29735a7a344d473bdafe0103ea9b614deacee2",
+    "azure/qualification-20261209/metered-verifier-20261210T0710Z/qualification/tetragon/comparison-tetragon-policy.json": "79004157cc910735b2b2e0eb5d440e1a34e43ce753cbf86b5a8ec1c60ece3023",
+    "azure/qualification-20261209/metered-verifier-20261210T0710Z/qualification/runtimeguard/reference-workloads.json": "c3068b69e5e1b2d091bae63ff7dbd2d6f407191bf91d3e7650000e0be3c8bebc",
+    "azure/qualification-20261209/metered-verifier-20261210T0710Z/qualification/tetragon/reference-workloads.json": "ae2e561c6ed449b115794a70971db205ecaf2f893ed88de5875a92cd591892d8",
+    "azure/qualification-20261209/metered-verifier-20261210T0710Z/tetragon-replay.json": "52c6d5a7950f316aadeb8f87a75035f9f2c31c7e4094fb478d71f6fcace7d92f",
+    "azure/qualification-20261209/metered-verifier-20261210T0710Z/runtimeguard-replay.json": "d890eb2fc93ca7fafc454c625239fa7e06c134dd8dc76b5e40aeabeab297de99",
+    "azure/qualification-20261209/metered-verifier-20261210T0710Z/component-resources.csv": "9c4cf9be557a076e08f3af2d5cdd3e0c7e51ea332a044441967c20352349a1b1",
+    "azure/qualification-20261209/metered-verifier-20261210T0710Z/live-verifier-replay.json": "4e894f9a460756af094717958eff1a0faeeb74b3634183046246a5779767013d",
+    "azure/qualification-20261209/metered-verifier-20261210T0710Z/tetragon-source-file-audit.json": "c19b5f9b64648dba7f3162f5a6371a80c861c925ffe917f9c093c43453721331",
+    "azure/qualification-20261209/metered-verifier-20261210T0710Z/verifier-sha256.txt": "8349a53877103dc18ea1a87492f9fc4e58046b8df302ec3701c72a6c7a99d0a9",
+    "azure/qualification-20261209/mixed-roles-20261210T0740Z/qualification/runtimeguard/mixed-role-manifest.json": "25cf45e8ec3f6962ed19422afb410bee7d6970dc8c18822a2213413995cf16ba",
+    "azure/qualification-20261209/mixed-roles-20261210T0740Z/qualification/tetragon/mixed-direct-role-a-manifest.json": "33434a26feec3e901f4e18385c68008d04f4a3ea2d8dbe2b323ee1275ad527e5",
+    "azure/qualification-20261209/mixed-roles-20261210T0740Z/qualification/tetragon/mixed-direct-role-b-manifest.json": "c58f0d8f8d195b2b4a1f2ba7b194f4e28458c7dd837a987afc5868fb32a918ec",
+    "azure/qualification-20261209/mixed-roles-20261210T0740Z/runtimeguard-independent-replay.json": "2334fde5b1ca0429d4aa2d1eab50901dcbcd29d1d8e23920e648d1b6582310a3",
+    "azure/qualification-20261209/mixed-roles-20261210T0740Z/tetragon-independent-replay.json": "b57538cbdf3f69713d81a30156af207d78a3a07290a26d30d3baa32ed2995da6",
+    "azure/qualification-20261209/mixed-roles-20261210T0740Z/signed-appraisal-replay.json": "de44d79bed8dd1378295d5517ff53384074328e131c8b3e1d7cb62ebda30b0ea",
+    "azure/qualification-20261209/mixed-roles-20261210T0740Z/binary-sha256.txt": "2da9cb999d59e7a807b1feb3759db8303055a31ddf227b1779b00f976882eb61",
+    "local/b1-wrapper-trace-20261210/trace-validation.json": "529f3972e080beac824126a0b82b3d3c3e83b22d620578bfb1d13145e7da7d4c"
+  }
+}
