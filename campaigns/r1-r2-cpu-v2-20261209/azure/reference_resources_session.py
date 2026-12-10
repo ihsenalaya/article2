@@ -26,11 +26,11 @@ REFERENCE = HERE / "qualification-20261209/reference-load-20261209T1945Z/workloa
 HOST_KEY = re.compile(r"RUNTIMEGUARD_HOST_KEY (ssh-ed25519 [A-Za-z0-9+/=]+)")
 
 
-def ensure_rgpilot_access(subscription, out, key):
+def ensure_rgpilot_access(subscription, out, key, tag="runtimeguard-reference-resume"):
     public_key = subprocess.check_output(["ssh-keygen", "-y", "-f", key], text=True, timeout=10).strip()
     if not re.fullmatch(r"ssh-ed25519 [A-Za-z0-9+/=]+(?: [A-Za-z0-9@._-]+)?", public_key):
         raise ValueError("Expected the dedicated Ed25519 campaign public key")
-    line = " ".join(public_key.split()[:2]) + " runtimeguard-reference-resume"
+    line = " ".join(public_key.split()[:2]) + " " + tag
     command = (
         "set -eu; "
         "test \"$(getent passwd rgpilot | cut -d: -f6)\" = /home/rgpilot; "
@@ -74,6 +74,25 @@ def ensure_rgpilot_access(subscription, out, key):
         return dict(zip(EXPECTED, pool.map(host_key, EXPECTED)))
 
 
+def remove_series_access(subscription, tag):
+    """Remove only the uniquely commented SSH grant for this direct session."""
+    if not re.fullmatch(r"runtimeguard-direct-[a-f0-9]{32}", tag):
+        raise ValueError("Unexpected temporary SSH key tag")
+    script = ("set -eu; auth=/home/rgpilot/.ssh/authorized_keys; test ! -L \"$auth\"; "
+              "if test -f \"$auth\"; then "
+              f"sed -i '/ {tag}$/d' \"$auth\"; chown rgpilot:rgpilot \"$auth\"; "
+              f"if grep -q ' {tag}$' \"$auth\"; then exit 1; fi; fi; echo RG_KEY_REMOVED")
+    def remove(vm):
+        raw = subprocess.check_output(
+            ["az", "vm", "run-command", "invoke", "--subscription", subscription,
+             "--resource-group", GROUP, "--name", vm, "--command-id", "RunShellScript",
+             "--scripts", script, "--only-show-errors", "-o", "json"], timeout=180)
+        if not any("RG_KEY_REMOVED" in r.get("message", "").splitlines() for r in json.loads(raw)["value"]):
+            raise RuntimeError(f"{vm}: temporary key removal unconfirmed")
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(remove, EXPECTED))
+
+
 def restore_snapshot(bootstrap, source):
     for label, _, _ in reversed(RUNTIMEGUARD):
         bootstrap.kubectl(f"restore-runtimeguard-{label}", "apply -f -",
@@ -113,12 +132,23 @@ def main():
     parser.add_argument("--access-key", type=Path, required=True, help="restricted dedicated SSH Ed25519 key")
     parser.add_argument("--known-hosts", type=Path, help="host keys verified in the existing scoped Azure session")
     parser.add_argument("--protected-signer", type=Path, help="run both protected conditions using a dedicated pilot signer")
-    parser.add_argument("--mixed-roles", action="store_true", help="run the short direct mixed-role qualification")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--mixed-roles", action="store_true", help="run the short direct mixed-role qualification")
+    modes.add_argument("--direct-series", action="store_true", help="run the amended ten-pair direct experiment")
+    parser.add_argument("--frozen-commit", help="complete Git revision of the released direct experiment")
+    parser.add_argument("--first-pair", type=int, choices=range(1,11), default=1,
+                        help="resume at this preassigned pair in a new private session")
     args = parser.parse_args()
     key = args.access_key.resolve(strict=True)
     if key.stat().st_mode & 0o077:
         parser.error("The private access key must be restricted to its owner")
-    if args.mixed_roles and not args.protected_signer:
+    direct = args.mixed_roles or args.direct_series
+    if args.direct_series:
+        from direct_series import freeze_inputs
+        release = freeze_inputs(args.frozen_commit or "")
+    elif args.frozen_commit or args.first_pair != 1:
+        parser.error("--frozen-commit and --first-pair require --direct-series")
+    if direct and not args.protected_signer:
         parser.error("The mixed-role qualification requires its dedicated pilot signer")
     if args.protected_signer:
         from run_protected_resource_windows import TETRAGON, run_protected_resources
@@ -127,7 +157,7 @@ def main():
         if signer.stat().st_mode & 0o077:
             parser.error("The pilot signing key must be restricted")
         apps = ("mint-test-decision", "collect-evidence", "verify-evidence")
-        if args.mixed_roles:
+        if direct:
             apps += ("g1-runner",)
             verify_mixed_role_binaries(TOOLS)
         for app in apps:
@@ -149,13 +179,20 @@ def main():
                   if json.loads(row)["event"] == "inventory_verified")
     if {vm["name"]: vm["size"] for vm in inventory} != EXPECTED:
         raise RuntimeError("Incomplete campaign VM inventory")
+    if args.direct_series:
+        inventory_lines = [json.loads(line) for line in (out / "start-inventory.jsonl").read_text().splitlines()]
+        deallocated = {line["name"] for line in inventory_lines if line["event"] == "instance_status"
+                       and line["power_states"] == ["PowerState/deallocated"]}
+        if deallocated != set(EXPECTED):
+            raise RuntimeError("The four campaign VMs must be idle before starting the direct session")
     for vm in EXPECTED:
         user = az("vm", "show", "--subscription", subscription, "--resource-group", GROUP, "--name", vm,
                   "--query", "osProfile.adminUsername")
         if user != "rgpilot":
             raise RuntimeError(f"{vm}: unexpected campaign SSH user")
     signal.signal(signal.SIGTERM, interrupt)
-    status = {"formal": False, "deallocation_exit": None, "reference_load": None}
+    status = {"formal": args.direct_series, "deallocation_exit": None, "reference_load": None}
+    access_tag = None
     paused = False
     restore_dir = out / "runtimeguard-snapshot"
     try:
@@ -172,7 +209,12 @@ def main():
                 raise ValueError("Expected the four already verified Azure host keys")
             known.write_bytes(verified_keys)
         else:
-            host_keys = ensure_rgpilot_access(subscription, out, key)
+            if args.direct_series:
+                import uuid
+                access_tag = "runtimeguard-direct-" + uuid.uuid4().hex
+                host_keys = ensure_rgpilot_access(subscription, out, key, access_tag)
+            else:
+                host_keys = ensure_rgpilot_access(subscription, out, key)
             with known.open("x") as stream:
                 for node, value in host_keys.items():
                     ip = address if node == PILOT else HOSTS[node.removeprefix("runtimeguard-")]
@@ -194,7 +236,10 @@ def main():
             raise RuntimeError("The control plane rebooted during worker kernel qualification")
         print("Verified the archived worker kernel and isolated the cluster from RuntimeGuard", flush=True)
         image = json.loads(REFERENCE.read_text())
-        if args.mixed_roles:
+        if args.direct_series:
+            from direct_series import run_series
+            status["direct_series"] = run_series(bootstrap, restore_dir, signer, tetragon_manifest, release, args.first_pair)
+        elif args.mixed_roles:
             from qualify_mixed_roles import qualify
             status["mixed_roles"] = qualify(bootstrap, restore_dir, signer, tetragon_manifest)
         elif args.protected_signer:
@@ -209,9 +254,15 @@ def main():
                 restore_snapshot(bootstrap, restore_dir)
                 status["runtimeguard_restored"] = True
         finally:
-            print("Deallocating the four campaign VMs", flush=True)
-            status["deallocation_exit"] = subprocess.run([*deallocate, "--out", out / "deallocation.jsonl"]).returncode
-            (out / "session.json").write_text(json.dumps(status, indent=2) + "\n")
+            try:
+                if access_tag:
+                    status["temporary_access_removed"] = False
+                    remove_series_access(subscription, access_tag)
+                    status["temporary_access_removed"] = True
+            finally:
+                print("Deallocating the four campaign VMs", flush=True)
+                status["deallocation_exit"] = subprocess.run([*deallocate, "--out", out / "deallocation.jsonl"]).returncode
+                (out / "session.json").write_text(json.dumps(status, indent=2) + "\n")
     if status["deallocation_exit"] != 0:
         raise RuntimeError("The scoped Azure deallocation is unconfirmed")
 

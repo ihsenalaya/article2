@@ -216,10 +216,12 @@ def comparator_rules(bootstrap, namespace, agents):
             wait_policy(bootstrap, f"{worker}-{policy_name}", command, enabled)
 
 
-def compare_roles(bootstrap, namespace, configure):
+def compare_roles(bootstrap, namespace, configure, *, verify_fixtures=None):
     scratch = f"/tmp/{namespace}"
     expected = {kind: set() for kind in PORTS}
     fixtures = create_fixtures(bootstrap, namespace)
+    if verify_fixtures is not None:
+        verify_fixtures(fixtures)
     results = {}
     try:
         start_listeners(bootstrap, scratch)
@@ -247,7 +249,7 @@ def compare_roles(bootstrap, namespace, configure):
             on_pilot(bootstrap, f"listener-{kind}-live",
                      f'read -r pid < {scratch}/{kind}.pid; grep -zFqx {scratch}/listener.py /proc/"$pid"/cmdline')
         listeners = verify_listeners(bootstrap, scratch, expected)
-        summary = {"formal": False, "phases": results, "listeners": listeners,
+        summary = {"formal": verify_fixtures is not None, "phases": results, "listeners": listeners,
                    "verified": all(arm["expected_returns_and_independent_local_effects"] and
                                    all(arm["overlap_on_same_worker"].values()) for arm in results.values())
                    and all(listener["verified"] for listener in listeners.values())}
