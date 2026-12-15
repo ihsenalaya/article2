@@ -134,4 +134,5 @@ def retire(name):
     assert re.fullmatch('rgp-(?:p-[0-9]{3}|pilot)-[0-9a-f]{8}',name)
     kub('-n run-'+name+' delete pod '+name+' --ignore-not-found --wait=true --timeout=20s')
     kub('delete namespace run-'+name+' --ignore-not-found --wait=false')
-    kub('-n aiops-system delete runtimeplacementevidence '+name+' --ignore-not-found --wait=false')
+    # The agent can emit a final report until it observes Pod disappearance.
+    # The post-deletion boundary exports that report before deleting it.

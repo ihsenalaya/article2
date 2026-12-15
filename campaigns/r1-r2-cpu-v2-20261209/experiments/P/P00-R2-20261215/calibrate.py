@@ -6,6 +6,10 @@ with (private/'runner.lock').open('a') as lock:
     for n,case,field in [(1,'calibration','none'),(2,'status','D.status.decision')]:
         tag='check-%02d'%n
         d=here/'calibration'/tag
+        if n==1 and d.exists():
+            sp.run(['sha256sum','-c','--quiet','SHA256SUMS'],cwd=d,check=True)
+            assert (here/'between/check-01-after.json').is_file()
+            continue
         boundary(tag,'before')
         name=trial(dict(slot='pilot',case=case,changed_field=field),d)
         fetch(name,d)

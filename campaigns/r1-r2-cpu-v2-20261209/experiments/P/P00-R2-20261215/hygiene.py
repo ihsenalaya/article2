@@ -27,8 +27,15 @@ def boundary(slot,phase,name=None):
         assert name
         # Wait for deletion and two full agent poll periods before one read.
         wait_for(lambda: not kub('get namespace run-'+name+' --ignore-not-found -o name').strip(),35,'namespace still present')
-        wait_for(lambda: not kub('-n aiops-system get runtimeplacementevidence '+name+' --ignore-not-found -o name').strip(),10,'report still present')
         time.sleep(2.1)
+        directory=here/('calibration' if slot.startswith('check-') else 'records')/slot
+        command='-n aiops-system get runtimeplacementevidence '+name+' --ignore-not-found'
+        report=kub(command+' -o json')
+        if report:
+            assert json.loads(report)['status']['podUID']==json.loads((directory/'pod-before.json').read_bytes())['uid']
+            write(path/(slot+'-last.json'),report)
+            kub('-n aiops-system delete runtimeplacementevidence '+name+' --ignore-not-found --wait=true --timeout=10s')
+        assert not kub(command+' -o name').strip(),'report still present'
     snap=snapshot([])
     meta=identity()
     ntp={role:ssh(host,'timedatectl show -p NTPSynchronized --value').stdout.decode().strip()
@@ -41,6 +48,7 @@ def boundary(slot,phase,name=None):
         write(path/(slot+'-teardown.txt'),b''.join(line for line in logs.splitlines(True) if name.encode() in line))
     ref=json.loads((here/'enrolled.json').read_text())
     assert empty(snap),'residual rules in '+str(label)
+    assert all([int(v,0) for v in row['value']]==[1,0,0,0,0,0,1,0] for row in snap['data']['all_configs']),'active grant in idle config'
     assert meta==ref['agent'] and meta['image']==images['agent'] and meta['ready'] and meta['restarts']==0
     assert all(snap[k]==ref['maps'][k] for k in ('maps','hooks','boot'))
     assert set(ntp.values())=={'yes'}

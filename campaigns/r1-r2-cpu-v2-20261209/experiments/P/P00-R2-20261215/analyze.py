@@ -236,7 +236,7 @@ def main(tool,out,limit):
             assert (d/'public.hex').read_bytes()==(campaign/'qcpu/cloud/records/run-02/runtimeguard-worker-a/public.hex').read_bytes()
             assert load(d/'setup.json')['worker_boot']==env['worker']['boot'] and load(d/'setup.json')['boot']==env['pilot']['boot']
             controls={p.name:sha(p) for p in (here/'between').glob(slot+'-*')}
-            assert len(controls)==3 and controls==sealed['controls']
+            assert len(controls) in (3,4) and controls==sealed['controls']
             for phase in ('before','after'):
                 check=load(here/'between'/(slot+'-'+phase+'.json'))
                 assert check['phase']==phase and check['slot']==slot and check['idle']

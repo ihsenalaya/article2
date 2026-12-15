@@ -59,7 +59,7 @@ def run(rows):
             retire(name)
             boundary(slot,'after',name)
             parts=sorted((here/'between').glob(slot+'-*'))
-            assert len(parts)==3
+            assert len(parts) in (3,4)
             log(slot=slot,event='sealed',sha256=hashlib.sha256(payload).hexdigest(),
                 controls={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in parts})
         except Exception as exc:
