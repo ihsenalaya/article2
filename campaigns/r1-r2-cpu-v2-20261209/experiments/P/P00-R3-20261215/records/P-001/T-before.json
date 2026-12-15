@@ -1,0 +1,126 @@
+{
+  "apiVersion": "aiops.imperium.io/v1alpha1",
+  "kind": "RuntimePlacementEvidence",
+  "metadata": {
+    "creationTimestamp": "2026-12-15T22:07:21Z",
+    "generation": 1,
+    "managedFields": [
+      {
+        "apiVersion": "aiops.imperium.io/v1alpha1",
+        "fieldsType": "FieldsV1",
+        "fieldsV1": {
+          "f:spec": {
+            ".": {},
+            "f:nodeName": {},
+            "f:policyRef": {
+              ".": {},
+              "f:name": {},
+              "f:namespace": {}
+            },
+            "f:targetRef": {
+              ".": {},
+              "f:name": {},
+              "f:namespace": {}
+            }
+          }
+        },
+        "manager": "agent",
+        "operation": "Update",
+        "time": "2026-12-15T22:07:21Z"
+      },
+      {
+        "apiVersion": "aiops.imperium.io/v1alpha1",
+        "fieldsType": "FieldsV1",
+        "fieldsV1": {
+          "f:status": {
+            ".": {},
+            "f:agentIntegrity": {
+              ".": {},
+              "f:digestVerified": {},
+              "f:imageDigest": {}
+            },
+            "f:authorizationState": {},
+            "f:behavior": {
+              ".": {},
+              "f:connectAllowed": {}
+            },
+            "f:cgroupID": {},
+            "f:conformance": {},
+            "f:decisionHash": {},
+            "f:decisionID": {},
+            "f:evidenceMode": {},
+            "f:evidenceSequence": {},
+            "f:hookSetDigest": {},
+            "f:lastAuthorizationSync": {},
+            "f:lastHeartbeat": {},
+            "f:monitorEpoch": {},
+            "f:monitorID": {},
+            "f:podUID": {},
+            "f:policyGeneration": {},
+            "f:policyHash": {},
+            "f:signature": {
+              ".": {},
+              "f:algorithm": {},
+              "f:expiresAt": {},
+              "f:issuedAt": {},
+              "f:keyIdentifier": {},
+              "f:payloadDigest": {},
+              "f:signature": {}
+            }
+          }
+        },
+        "manager": "agent",
+        "operation": "Update",
+        "subresource": "status",
+        "time": "2026-12-15T22:07:21Z"
+      }
+    ],
+    "name": "rgp-p-001-c01963f1",
+    "namespace": "aiops-system",
+    "resourceVersion": "17710",
+    "uid": "bb400bc2-78b0-4df5-8216-5525fdfc3943"
+  },
+  "spec": {
+    "nodeName": "runtimeguard-worker-a",
+    "policyRef": {
+      "name": "rgp-p-001-c01963f1",
+      "namespace": "run-rgp-p-001-c01963f1"
+    },
+    "targetRef": {
+      "name": "rgp-p-001-c01963f1",
+      "namespace": "run-rgp-p-001-c01963f1"
+    }
+  },
+  "status": {
+    "agentIntegrity": {
+      "digestVerified": true,
+      "imageDigest": "ghcr.io/ihsenalaya/runtimeguard-qcpu-agent@sha256:ea808ab6dcf750936ede408686d2418a69f251d35b247802e49a0895777402a0"
+    },
+    "authorizationState": "authorized",
+    "behavior": {
+      "connectAllowed": 1
+    },
+    "cgroupID": "8620",
+    "conformance": "conform",
+    "decisionHash": "db0ea31ee3339c4b04aa0f3ed284ae935a54cbde2d850c752c92a84fa4ac26da",
+    "decisionID": "run-rgp-p-001-c01963f1/rgp-p-001-c01963f1",
+    "evidenceMode": "real",
+    "evidenceSequence": 1,
+    "hookSetDigest": "cf93c4a3ea12d8d6b5bfd5b3dce949094d994a1c357df0d261630ca8256e0c57",
+    "lastAuthorizationSync": "2026-12-15T22:07:20Z",
+    "lastHeartbeat": "2026-12-15T22:07:21Z",
+    "monitorEpoch": "367c9a0e0786af5f1c3498fe71963b01",
+    "monitorID": "agent-runtimeguard-worker-a",
+    "podUID": "5165ec14-a7c2-4570-ba61-1415dafc9e4a",
+    "policyGeneration": 2,
+    "policyHash": "7c682ee9e664ef0b40c1873ef7991b8899bf27e374e91ce4be9f5b0ec506927b",
+    "signature": {
+      "algorithm": "ed25519",
+      "expiresAt": "2026-12-15T22:17:21Z",
+      "issuedAt": "2026-12-15T22:07:21Z",
+      "keyIdentifier": "agent-runtimeguard-worker-a",
+      "payloadDigest": "c6eff0619cc02b025bd922529ab63c1c80e23498bb8380fb61fb229a2f564143",
+      "signature": "b953cb7e683ffd7dea3c0c0eb4738beddc257b343f5384e6c617d26596097b813ef895577a01e269a9ed0a1871bafc787c0e8868c9b0d67582dbc78060573d06"
+    }
+  }
+}
