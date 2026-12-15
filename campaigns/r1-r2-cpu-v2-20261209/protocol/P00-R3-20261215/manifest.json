@@ -1,0 +1,58 @@
+{
+  "production_source": "1f905c62ad66328ea0391d5b8851f22f893b150f",
+  "baseline": "c9efd04352ef9ac8b9d5806e08505aa8c1b30c3b",
+  "protocol_sha256": {
+    "R2.1": "43e963df1a8356ce0bc045df744f02445f3f2854940303ff65c489fc052ca1bc",
+    "R2.2": "a68dd8474674503d587621cc194907ecf64ef8fe277ae387177d625e5aaa784e"
+  },
+  "seed": "P00-R1-20261215/v1",
+  "planned_slots": 40,
+  "guest_linux_release": "6.8.0-1064-azure",
+  "toolchain": {
+    "go": "1.27.5 linux/amd64",
+    "clang": "14.0.0-1ubuntu1.1",
+    "qemu": "6.2.0",
+    "envtest": "1.29.0 linux/amd64"
+  },
+  "inputs": {
+    "vmlinuz-6.8.0-1064-azure": "ebb569805ab12818a57c79a578df576faca23b749dc379538087af430519986a",
+    "busybox": "b3c1009e1b5c927e537487c80639cdf404f69e3eb49371d9be5d841672be3ff9",
+    "vmlinux.h": "1963836a5621562d300046fc2f4b3b486c56c59bd98ae6722d549ac5767865c8",
+    "agent_x86_bpfel.o": "b716a0baa253ad8af34108d7651acecd3a40b9ff106dd2c05a939a9c709ace83"
+  },
+  "id": "P00-R3-20261215",
+  "previous_campaign": "P00-R2-20261215",
+  "previous_publication": "33a0c12f545a7a1e9ee3c839c7bf96d48917ad4e",
+  "images": {
+    "agent": "ghcr.io/ihsenalaya/runtimeguard-qcpu-agent@sha256:ea808ab6dcf750936ede408686d2418a69f251d35b247802e49a0895777402a0",
+    "manager": "ghcr.io/ihsenalaya/runtimeguard-qcpu-manager@sha256:b67dab515387968f62ba61e03c92bbbbfb2900c6780d578e15ac84e7623b835f",
+    "busybox": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+    "client_sha256": "4786f77b143956f3f1d996a435d2b154f3d4a830d3079482b65ad99ae13cfc92"
+  },
+  "controls": {
+    "clean_before": true,
+    "clean_after": true,
+    "no_restart": true,
+    "worker": "A",
+    "agent_poll_s": 1,
+    "evidence_s": 2,
+    "observation_s": 10,
+    "trial_cap_s": 120,
+    "clock_budget_ns": 50000000,
+    "clock_wait_ms": 12,
+    "map_clock_wait_ms": 2,
+    "protected_decisions": true,
+    "release_guard_minutes": 45
+  },
+  "cases": {
+    "rule": 10,
+    "mode": 10,
+    "hash": 10,
+    "status": 10
+  },
+  "scope": [
+    "R2.1",
+    "R2.2 case 2"
+  ],
+  "source_blocks_validated": 16
+}

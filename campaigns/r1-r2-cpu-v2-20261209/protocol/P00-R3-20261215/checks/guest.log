@@ -1,0 +1,21 @@
+6.8.0-1064-azure
+lockdown,capability,bpf
+=== RUN   TestDenyCapacity
+    capacity_test.go:60: Expected limit 4096 revoke cgroup_configs[4097]: update: key too big for map: argument list too long
+--- PASS: TestDenyCapacity (0.69s)
+=== RUN   TestDenyOverrideLSM
+    deny_linux_test.go:77: expectDenied=false open=<nil> connect=<nil> exec=<nil>
+    deny_linux_test.go:88: cgroup=28 CLOCK_MONOTONIC before_ns=25065053080 after_ns=25066670520 cleanup_error=true
+    deny_linux_test.go:110: stale exec, file and IPv4 allows confirmed with deny_override=1
+    deny_linux_test.go:111: expectDenied=true open=open /init: operation not permitted connect=operation not permitted exec=operation not permitted
+    deny_linux_test.go:117: expectDenied=true open=open /init: operation not permitted connect=operation not permitted exec=operation not permitted
+    deny_linux_test.go:123: expectDenied=true open=open /init: operation not permitted connect=operation not permitted exec=operation not permitted
+    deny_linux_test.go:125: expectDenied=false open=<nil> connect=<nil> exec=<nil>
+--- PASS: TestDenyOverrideLSM (20.30s)
+=== RUN   TestGuestAuditLoad
+--- PASS: TestGuestAuditLoad (16.18s)
+=== RUN   TestApplyPlanReplacesKernelRules
+--- PASS: TestApplyPlanReplacesKernelRules (0.13s)
+PASS
+KERNEL_CHECK_PASS
+[   41.783497] reboot: Power down

@@ -1,0 +1,79 @@
+package loader
+
+import (
+	"errors"
+	"github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/lsmdetect"
+	"os"
+	"testing"
+
+	"github.com/cilium/ebpf"
+	"github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/bpfobjs"
+	"github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/policy"
+)
+
+// Run in a kernel-capable validation container with
+// RUNTIME_GUARD_KERNEL_TESTS=1. These are real kernel maps, not mocks;
+// a missing capability is an error when the test is explicitly requested.
+func TestDenyCapacity(t *testing.T) {
+	if os.Getenv("RUNTIME_GUARD_KERNEL_TESTS") != "1" {
+		t.Skip("real eBPF map regression requires RUNTIME_GUARD_KERNEL_TESTS=1 and kernel capabilities")
+	}
+	spec, err := bpfobjs.LoadAgent()
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := Agent{mode: lsmdetect.ModeEnforce}
+	maps := []struct {
+		name string
+		dst  **ebpf.Map
+	}{
+		{"cgroup_configs", &a.maps.CgroupConfigs},
+		{"exec_rules", &a.maps.ExecRules},
+		{"file_rules", &a.maps.FileRules},
+		{"net_rules", &a.maps.NetRules},
+	}
+	for _, entry := range maps {
+		m, err := ebpf.NewMap(spec.Maps[entry.name])
+		if err != nil {
+			t.Fatalf("create real map %s: %v", entry.name, err)
+		}
+		*entry.dst = m
+		t.Cleanup(func() { m.Close() })
+	}
+	limit := a.maps.CgroupConfigs.MaxEntries()
+	if limit != 4096 {
+		t.Fatal(limit)
+	}
+	for id := uint64(1); id <= uint64(limit); id++ {
+		inv, err := a.RevokeCgroup(id)
+		if err != nil || !inv.Applied {
+			t.Fatal(id, err)
+		}
+	}
+	inv, err := a.RevokeCgroup(1)
+	if err != nil || !inv.AlreadyDenied {
+		t.Fatal(inv, err)
+	}
+	if _, err = a.RevokeCgroup(uint64(limit) + 1); err == nil {
+		t.Fatal("unexpected insertion above capacity")
+	}
+	t.Log("Expected limit", limit, err)
+	var cfg bpfobjs.AgentCgroupConfig
+	if err = a.maps.CgroupConfigs.Lookup(uint64(1), &cfg); err != nil || cfg.DenyOverride != 1 {
+		t.Fatal(cfg, err)
+	}
+	if err = a.ApplyPlan(&policy.Plan{CgroupID: 1}); err != nil {
+		t.Fatal(err)
+	}
+	if err = a.maps.CgroupConfigs.Lookup(uint64(1), &cfg); err != nil || cfg.DenyOverride != 0 {
+		t.Fatal(cfg, err)
+	}
+	fresh, err := ebpf.NewMap(spec.Maps["cgroup_configs"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer fresh.Close()
+	if err = fresh.Lookup(uint64(1), &cfg); err != ebpf.ErrKeyNotExist && !errors.Is(err, ebpf.ErrKeyNotExist) {
+		t.Fatal(err)
+	}
+}
