@@ -1,0 +1,19 @@
+# P00-R2-20261215 · Full replacement series
+
+This series evaluates R2.1 and the ten shared status trials of R2.2 case 2. Its [manifest](manifest.json), [order](slots.csv) and [program hashes](acquisition.sha256) bind a separate implementation and dataset. The [original protocol](../P00-R1-20261215/README.md) defines the four hypotheses and the required observations. The same seed and byte-identical balanced roster apply, with one new Pod per slot, ten trials per intervention, five changes to each hash and no pooling with the first campaign. The earlier series remains [separately archived](../../experiments/P/P00-R1-20261215/README.md).
+
+## Additional controls required for this full rerun
+
+The agent now retires vanished leaf IDs before replacing the tracked set. See the [cause, negative control and kernel regression](../../../../ebpf-agent/checks/leaf-cleanup/README.md). Only the agent executable changed. We rebuilt both project images from scratch locally for linux/amd64, with no external base filesystem. The original third-party BusyBox fixture is pinned by digest. The pilot and control plane use their existing kernels. Worker A must run 6.8.0-1064-azure with the BPF LSM active. The external pilot uses the prior worker key pin and retains both verifier streams. A separate local Ed25519 check covers the decision token before submission. Only digests leave the issuer record.
+
+One controller serializes Pods because the linked maps, agent and receiver are shared. Compilation, testing and analysis of closed files can run independently. A repeated positive control and a separate status withdrawal control on Azure must pass before formal collection. They do not enter the roster. The same agent Pod, container, zero restart count, boot, map and hook IDs must span the controls and all slots. No reset, map purge, or remedial restart is allowed.
+
+Before each trial, verify idle state and empty explicit exec, file and network tables. After closing and checking the raw export, delete the Pod, namespace and evidence object. Following resource disappearance allow two 1 s poll periods plus 100 ms, then take one full idle snapshot. Keep all deny configurations visible. They protect potentially live cgroups and differ from explicit rule entries. Preserve both snapshots, identity, synchronization and teardown logs. A residual rule or agent discontinuity blocks further trials. Preserve the affected series and diagnose before a separate complete series under a new freeze. Resume only a sealed prefix, with no repetition of an attempt.
+
+## Interpretation
+
+An interpretable observation can contradict the hypothesis. Require correct initial permissions and receipts, matched UID, container, process, generation and intervention, intact controls, evidence, and clean boundaries. Keep deviations, unavailable evidence, mixed interventions, lost controls and partial attempts identifiable. Count scientifically adverse behavior as contrary. Never rerun it to replace a result. Report all denominators and descriptive Wilson 95% intervals per condition. A shared node limits generalization.
+
+Use worker CLOCK_MONOTONIC for local ordering and the [TQ1 criteria](../../qcpu/timing/README.md) for private pilot exchanges. An interval wider than 50 ms or overlapping another cannot establish coarse cross-machine order at that resolution. No 2 ms inference. Keep local observations independently. Kernel denial evidence combines the live linked tables, worker invalidation bounds, signed counters, the process return and external receipt controls. There is no continuous per-syscall ring-buffer trace. This is a functional study, with no propagation latency claim.
+
+The controller reserves three dedicated CPU VMs. The deadline for starting new work is 40 minutes from allocation, with an independent 45 minute release guard. Publish sealed increments at least every eight trials and at closure. Certification by external review is pending.
