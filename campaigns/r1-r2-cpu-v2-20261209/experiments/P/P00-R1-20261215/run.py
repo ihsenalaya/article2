@@ -1,5 +1,6 @@
 """One writer. Never repeat or overwrite a started slot."""
 from orchestrate import *
+from hygiene import clean
 import fcntl,datetime
 
 def gate():
@@ -26,6 +27,8 @@ def run(rows):
             if not (path/'SHA256SUMS').exists():raise RuntimeError('unsealed slot '+slot)
             sp.run(['sha256sum','--quiet','-c','SHA256SUMS'],cwd=path,check=True)
             continue
+        gate()
+        clean(slot)
         gate()
         log(slot=slot,case=row['case'],event='started')
         try:
