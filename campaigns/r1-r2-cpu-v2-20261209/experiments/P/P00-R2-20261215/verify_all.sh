@@ -21,5 +21,6 @@ test -e "$here/qualified.json"
 python3 -B "$here/qualify_pilots.py"
 python3 -B "$here/crosscheck.py" "$tmp/verify-evidence" "$here/analysis" "$tmp/verification"
 python3 -B "$here/tables.py" "$here/analysis" "$tmp/verification"
+python3 -B "$here/diagnostics.py" "$here/analysis" "$tmp/verification"
 diff -qr "$here/verification" "$tmp/verification"
 echo 'Verified both pilots, digest reconstruction, controls, tables and timing.'
