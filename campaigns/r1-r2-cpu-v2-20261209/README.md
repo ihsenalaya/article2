@@ -2,11 +2,13 @@
 
 ## P · 15 December 2026 · Awaiting independent review
 
-The corrected series **P00-R2-20261215** completed 40 of 40 planned trials, with ten interpretable results in each scenario and 40 expected functional outcomes. All 80 formal boundary checks found empty explicit rule tables. The same worker agent remained active throughout. The ten status withdrawals are shared with R2.2 case 2 and count once. Hash-only changes left local TCP access active in ten trials while the verifier rejected the mismatched policy. For rule, mode and status interventions all 30 connections returned EPERM.
+The new series **P00-R3-20261215** completed 40 of 40 planned trials, with ten interpretable results in each scenario and 40 expected functional outcomes. All 80 formal boundary checks found empty explicit rule tables. The same worker agent remained active throughout. The ten status withdrawals are shared with R2.2 case 2 and count once. Hash-only changes left local TCP access active in ten trials while the verifier rejected the mismatched policy. For rule, mode and status interventions all 30 connections returned EPERM.
 
-[Report](experiments/P/P00-R2-20261215/README.md) · [Frozen protocol](protocol/P00-R2-20261215/README.md) · [Raw trials](experiments/P/P00-R2-20261215/records) · [Table](experiments/P/P00-R2-20261215/verification/outcomes.md) · [Figure](experiments/P/P00-R2-20261215/analysis/policy-outcomes.pdf) · [Review and reproduction](review/P/P00-R2-20261215/README.md) · [Confirmed release](experiments/P/P00-R2-20261215/release.json)
+[Report](experiments/P/P00-R3-20261215/README.md) · [Frozen protocol](protocol/P00-R3-20261215/README.md) · [Raw trials](experiments/P/P00-R3-20261215/records) · [Table](experiments/P/P00-R3-20261215/verification/outcomes.md) · [Figure](experiments/P/P00-R3-20261215/analysis/policy-outcomes.pdf) · [Review and reproduction](review/P/P00-R3-20261215/README.md) · [Confirmed release](experiments/P/P00-R3-20261215/release.json)
 
-The [previous series](experiments/P/P00-R1-20261215/README.md) remains intact with 36 of 40 eligible trials and eight agent restarts. It is excluded from the corrected series. [Status and limitations](STATUS.md) distinguish completed measurements from pending external review.
+The [inventory](review/P/P00-R3-20261215/inventory/coverage.csv) lists every scheduled trial. Of 354 cross-machine intervals, 354 met the 50 ms budget. Original placement decisions were checked from encrypted storage. Public verification covers their digests and the signed worker reports. The [preceding corrected series](experiments/P/P00-R2-20261215/README.md) remains archived separately with 40 interpretable outcomes and seven intervals above budget.
+
+The [first series](experiments/P/P00-R1-20261215/README.md) remains intact with 36 of 40 eligible trials and eight agent restarts. It is excluded from the corrected series. [Status and limitations](STATUS.md) distinguish completed measurements from pending external review.
 
 ## Earlier V2 performance work
 
