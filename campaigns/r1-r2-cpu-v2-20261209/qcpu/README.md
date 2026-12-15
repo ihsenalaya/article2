@@ -2,7 +2,7 @@
 
 Plan P00-R1-20261215. This directory contains engineering checks only. The number of formal repetitions is zero.
 
-Read the [local checkpoint](review.md), [Azure observations](cloud/README.md), [collector recovery](recovery/README.md) and [one-hour writer and optional lock results](continuity/README.md) in order. Run the [combined offline replay](continuity/reproduce.sh) from the repository root. The [timing limitation and decision rule](continuity/clock-method.md) apply before any latency interpretation. External review is pending.
+Read the [local checkpoint](review.md), [Azure observations](cloud/README.md), [collector recovery](recovery/README.md) and [one-hour writer and optional lock results](continuity/README.md) in order. Run the [combined offline replay](continuity/reproduce.sh) from the repository root. The [timing limitation and decision rule](continuity/clock-method.md) apply before any latency interpretation. The author accepted functional QCPU. The [Azure timing qualification](timing/README.md) records the local and inter-host limits and has a [separate replay](timing/reproduce.sh). No formal run is authorized.
 
 ## Qualification contract
 
