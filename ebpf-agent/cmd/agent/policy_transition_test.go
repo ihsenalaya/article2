@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -43,7 +44,7 @@ func (r *recordingWriter) RevokeCgroup(id uint64) (loader.Invalidation, error) {
 
 // Use an independent fixture with the operator's canonical JSON field order.
 func TestSignedPolicyTransition(t *testing.T) {
-	for _, tc := range []string{"baseline", "rule", "mode", "decisionHash", "policyHash", "revoked", "revokedRewrite", "expired", "missingToken"} {
+	for _, tc := range []string{"baseline", "rule", "mode", "decisionHash", "policyHash", "revoked", "revokedRewrite", "revokedShrink", "expired", "missingToken"} {
 		t.Run(tc, func(t *testing.T) {
 			must := func(err error) {
 				t.Helper()
@@ -56,6 +57,9 @@ func TestSignedPolicyTransition(t *testing.T) {
 			const digest = "agent@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 			root := t.TempDir()
 			must(os.MkdirAll(filepath.Join(root, "pod"+uid, "leaf"), 0700))
+			if tc == "revokedShrink" {
+				must(os.Mkdir(filepath.Join(root, "pod"+uid, "exiting"), 0700))
+			}
 			pub, priv, err := crypto.GenerateEd25519KeyPair()
 			must(err)
 			monitor, signer, err := crypto.GenerateEd25519KeyPair()
@@ -155,7 +159,10 @@ func TestSignedPolicyTransition(t *testing.T) {
 				p.Spec.Derivation.DecisionHash = strings.Repeat("b", 64)
 			case "policyHash":
 				p.Spec.Derivation.PolicyHash = strings.Repeat("c", 64)
-			case "revoked", "revokedRewrite":
+			case "revoked", "revokedRewrite", "revokedShrink":
+				if tc == "revokedShrink" {
+					must(os.Remove(filepath.Join(root, "pod"+uid, "exiting")))
+				}
 				must(c.Get(ctx, types.NamespacedName{Name: "decision", Namespace: "lab"}, dec))
 				must(unstructured.SetNestedField(dec.Object, "revoked", "status", "decision"))
 				must(c.Update(ctx, dec))
@@ -168,7 +175,7 @@ func TestSignedPolicyTransition(t *testing.T) {
 				}
 			}
 			badToken := tc == "expired" || tc == "missingToken"
-			if tc != "baseline" && tc != "revoked" && !badToken {
+			if tc != "baseline" && tc != "revoked" && tc != "revokedShrink" && !badToken {
 				p.Generation++
 				must(c.Update(ctx, p))
 			}
@@ -184,7 +191,10 @@ func TestSignedPolicyTransition(t *testing.T) {
 				t.Fatal("missing readiness")
 			}
 			if rejected {
-				if writer.plan != nil || len(writer.invalidated) != 1 || writer.invalidated[0] != initial.cgroupIDs[0] {
+				if tc == "revokedShrink" && (len(initial.cgroupIDs) != 2 || len(info.cgroupIDs) != 1) {
+					t.Fatal("missing leaf change during signed revocation")
+				}
+				if writer.plan != nil || !slices.Equal(writer.invalidated, initial.cgroupIDs) {
 					t.Fatal("failed to invalidate original cgroup")
 				}
 				if ready.Status != meta.ConditionFalse || p.Status.EnforcementReadyAt != nil || pod.Annotations[enforcementReadyAnnotation] != "" || pod.Annotations[enforcementPolicyAnnotation] != "" {

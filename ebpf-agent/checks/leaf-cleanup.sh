@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Boot a disposable, offline Linux guest without disk or host mounts.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+cd "$here/.."
+: "${KERNEL:?provide the Azure kernel image}" "${BUSYBOX:?provide static busybox}"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+tree=$tmp/initramfs
+mkdir -p "$tree"/{dev,proc,sys,tmp,bin}
+cp "$BUSYBOX" "$tree/bin/busybox"
+CGO_ENABLED=0 go test -mod=readonly -trimpath -c -o "$tree/agent.test" ./cmd/agent
+cat > "$tree/init" <<'INIT'
+#!/bin/busybox sh
+export PATH=/bin
+/bin/busybox --install -s /bin
+mount -t proc proc /proc
+mount -t sysfs sys /sys
+mount -t devtmpfs dev /dev
+mount -t securityfs securityfs /sys/kernel/security
+mount -t tracefs tracefs /sys/kernel/tracing
+mount -t cgroup2 none /sys/fs/cgroup
+ip link set lo up
+uname -r
+cat /sys/kernel/security/lsm
+echo
+export RUNTIME_GUARD_KERNEL_TESTS=1 RG_DISPOSABLE_GUEST=1
+if [ "$(uname -r)" = "6.8.0-1064-azure" ] && /agent.test -test.run=^TestGuestLeafCleanup$ -test.v -test.timeout=210s; then
+ echo 'LEAF_CHECK_PASS'
+else
+ echo 'LEAF_CHECK_FAIL'
+fi
+poweroff -f
+INIT
+chmod 755 "$tree/init"
+(cd "$tree" && find . -print0 | cpio --null -o -H newc --quiet) > "$tmp/init.cpio"
+opts=()
+if [[ -n ${FIRMWARE:-} ]]; then opts+=(-L "$FIRMWARE" -bios "$BIOS"); fi
+timeout 240 "${QEMU:-qemu-system-x86_64}" "${opts[@]}" -machine pc,accel=tcg -cpu max -m 1024 -smp 2 \
+  -no-reboot -nodefaults -display none -serial stdio -monitor none -nic none \
+  -kernel "$KERNEL" -initrd "$tmp/init.cpio" \
+  -append 'console=ttyS0 quiet panic=-1 lsm=capability,bpf random.trust_cpu=on' </dev/null | stdbuf -oL tr -d '\r' | tee "$tmp/boot"
+grep -qx 'LEAF_CHECK_PASS' "$tmp/boot"
+grep -q -- '--- PASS: TestGuestLeafCleanup' "$tmp/boot"

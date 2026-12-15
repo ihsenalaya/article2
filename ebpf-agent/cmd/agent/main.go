@@ -26,6 +26,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -441,11 +442,13 @@ type podTracker struct {
 }
 
 type trackedPod struct {
-	authorizationUnknown  bool
-	podUID                string
-	targetRef             types.NamespacedName // the actual pod's name/namespace — not assumed to equal the policy's own key
-	cgroupIDs             []uint64             // one per container in the pod — see cgroupmap's package doc
-	lastAppliedGeneration int64                // last RuntimeSecurityPolicy.Generation successfully applied — see the "applied policy" log line
+	authorizationUnknown bool
+	podUID               string
+	targetRef            types.NamespacedName // the actual pod's name/namespace — not assumed to equal the policy's own key
+	cgroupIDs            []uint64             // one per container in the pod — see cgroupmap's package doc
+	// Separate from live IDs so failed cleanup never enters evidence or readiness.
+	pendingCleanup        []uint64
+	lastAppliedGeneration int64 // last RuntimeSecurityPolicy.Generation successfully applied — see the "applied policy" log line
 	decisionID            string
 	decisionHash          string
 	policyHash            string
@@ -594,6 +597,42 @@ func invalidate(logger *slog.Logger, writer policyWriter, key types.NamespacedNa
 	return ok
 }
 
+// cleanupIDs excludes IDs reclaimed by another Pod. A retired leaf normally
+// has no reverse mapping because Track has already refreshed the resolver.
+func (tracker *podTracker) cleanupIDs(info trackedPod, keep []uint64) []uint64 {
+	var ids []uint64
+	for _, candidates := range [][]uint64{info.pendingCleanup, info.cgroupIDs} {
+		for _, id := range candidates {
+			if slices.Contains(keep, id) {
+				continue
+			}
+			if uid, ok := tracker.resolver.PodUIDFor(id); ok && uid != info.podUID {
+				continue
+			}
+			ids = append(ids, id)
+		}
+	}
+	return ids
+}
+
+// Retire removed leaves before granting the new set. Keep only the failures
+// for retry, even if the next event is deletion rather than another refresh.
+// Caller holds tracker.mu to serialize the transition with watch revocation.
+func (tracker *podTracker) retireLeavesLocked(logger *slog.Logger, writer policyWriter, key types.NamespacedName, prev trackedPod, current []uint64, acc *accumulator) []uint64 {
+	if len(prev.pendingCleanup) == 0 && slices.Equal(prev.cgroupIDs, current) {
+		return nil
+	}
+	retired := tracker.cleanupIDs(prev, current)
+	var pending []uint64
+	for _, id := range retired {
+		if !invalidate(logger, writer, key, []uint64{id}, "leaf-removed") {
+			pending = append(pending, id)
+		}
+	}
+	acc.forgetAll(retired)
+	return pending
+}
+
 // revokeTrackedPolicy applies the revoke-by-default cgroup update and sets
 // revokedAt for a tracked policy key, acquiring tracker.mu itself. Used by
 // watchRevocationLoop, which does not otherwise hold the lock.
@@ -616,15 +655,18 @@ func revokeTrackedPolicyLocked(logger *slog.Logger, tracker *podTracker, bpfAgen
 	if !tracked || info.revokedAt != nil {
 		return
 	}
-	if !invalidate(logger, bpfAgent, key, info.cgroupIDs, via) {
+	ids := tracker.cleanupIDs(info, nil)
+	if !invalidate(logger, bpfAgent, key, ids, via) {
 		info.authorizationUnknown = true
 		tracker.tracked[key] = info
 		return
 	}
+	info.pendingCleanup = nil
+	info.authorizationUnknown = false
 	now := time.Now().UTC()
 	info.revokedAt = &now
 	tracker.tracked[key] = info
-	logger.Info("revoked access", "policy", key, "cgroupIDs", info.cgroupIDs, "via", via)
+	logger.Info("revoked access", "policy", key, "cgroupIDs", ids, "via", via)
 }
 
 func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bpfAgent policyWriter,
@@ -711,6 +753,22 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 			result = trustverify.Result{Trusted: true, DecisionID: p.Spec.Binding.DecisionID,
 				DecisionHash: p.Spec.Derivation.DecisionHash, PolicyHash: p.Spec.Derivation.PolicyHash}
 		}
+		tracker.mu.Lock()
+		prev, hadPrevious := tracker.tracked[key]
+		var pending []uint64
+		if hadPrevious {
+			pending = tracker.retireLeavesLocked(logger, bpfAgent, key, prev, cgroupIDs, acc)
+			if prev.podUID != string(pod.UID) {
+				tracker.resolver.Untrack(prev.podUID)
+			}
+		}
+		if len(pending) > 0 {
+			// No fresh grant or signed revocation until every retired ID is clean.
+			result.Trusted, result.Revoked, result.Reason = false, false, "retired cgroup cleanup incomplete"
+		} else if result.Trusted && (pod.DeletionTimestamp != nil || p.DeletionTimestamp != nil) {
+			result.Trusted, result.Reason = false, "target or policy terminating"
+		}
+		clean := len(pending) == 0
 		if !result.Trusted {
 			via := "rejected"
 			if result.Revoked {
@@ -719,6 +777,7 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 			logger.Warn("policy denied", "policy", key, "podUID", pod.UID, "generation", p.Generation, "reason", result.Reason)
 			if !invalidate(logger, bpfAgent, key, cgroupIDs, via) {
 				// Incomplete invalidation cannot substantiate signed revocation.
+				clean = false
 				result.Revoked = false
 			}
 		} else {
@@ -742,13 +801,11 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 				}
 			}
 			if failed {
-				invalidate(logger, bpfAgent, key, cgroupIDs, "apply-error")
+				clean = invalidate(logger, bpfAgent, key, cgroupIDs, "apply-error")
 				result.Trusted = false
 			}
 		}
 
-		tracker.mu.Lock()
-		prev, hadPrevious := tracker.tracked[key]
 		if !hadPrevious || prev.lastAppliedGeneration != p.Generation || prev.podUID != string(pod.UID) || result.Trusted != (prev.revokedAt == nil && !prev.authorizationUnknown) {
 			// Logged once per policy generation (not every poll cycle) so
 			// Phase 6's propagation-time measurement can diff this
@@ -770,6 +827,7 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 			podUID:                string(pod.UID),
 			targetRef:             types.NamespacedName{Name: p.Spec.TargetRef.Name, Namespace: p.Spec.TargetRef.Namespace},
 			cgroupIDs:             cgroupIDs,
+			pendingCleanup:        pending,
 			decisionID:            result.DecisionID,
 			decisionHash:          result.DecisionHash,
 			policyHash:            result.PolicyHash,
@@ -786,8 +844,9 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 			if !result.Trusted && result.DecisionID == "" {
 				next.decisionID, next.decisionHash, next.policyHash = prev.decisionID, prev.decisionHash, prev.policyHash
 			}
-			// Only a fresh verified grant can clear a prior revocation.
-			if !result.Trusted {
+			// Preserve the original time while denial remains established.
+			// Incomplete retirement requires an unknown verdict until retry.
+			if !result.Trusted && clean {
 				next.revokedAt = prev.revokedAt
 			}
 		}
@@ -845,8 +904,8 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 		if err := c.Get(ctx, info.targetRef, &pod); err == nil && string(pod.UID) == info.podUID {
 			continue // pod still exists (e.g. RuntimeSecurityPolicy deleted independently) — keep reporting
 		}
+		acc.forgetAll(tracker.cleanupIDs(info, nil))
 		tracker.resolver.Untrack(info.podUID)
-		acc.forgetAll(info.cgroupIDs)
 		delete(tracker.tracked, key)
 		logger.Info("forgot revoked pod (target pod gone)", "policy", key)
 	}
