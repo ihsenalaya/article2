@@ -209,6 +209,14 @@ def run(stack):
     assert baseline['valid'] and baseline['authorized_and_compliant']
     assert any(r['marker']==name+'-before' for r in rows('receiver.jsonl'))
     put('T-before.json',valid)
+    if case=='calibration':
+        # No intervention and no roster slot. Check continued receipt and custody.
+        rpc('maps',label='after',ids=ids,port=port)
+        assert action('after')['ok']
+        rpc('control',port=port,label='control-after')
+        assert initial==pod('after')
+        put('end.json',dict(mono=mono(),utc=time.time_ns(),alive=all(t.is_alive() for t in threads)))
+        return
     if case=='status':
         kub('-n',ns,'patch','aiplacementdecision',name,'--subresource=status','--type=merge','-p','{"status":{"decision":"revoked"}}')
     else:
