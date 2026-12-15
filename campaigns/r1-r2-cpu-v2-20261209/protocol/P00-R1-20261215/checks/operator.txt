@@ -1,0 +1,157 @@
+?   	github.com/ihsenalaya/runtime-guard-operator/api/v1alpha1	[no test files]
+?   	github.com/ihsenalaya/runtime-guard-operator/cmd	[no test files]
+=== RUN   TestCapturesSuccessiveStatusesFromKubernetesAPI
+--- PASS: TestCapturesSuccessiveStatusesFromKubernetesAPI (10.75s)
+PASS
+ok  	github.com/ihsenalaya/runtime-guard-operator/cmd/collect-evidence	10.787s
+=== RUN   TestNonzeroExitIsNotExecDenial
+--- PASS: TestNonzeroExitIsNotExecDenial (0.00s)
+=== RUN   TestMissingExecutableIsNotPolicyDenial
+--- PASS: TestMissingExecutableIsNotPolicyDenial (0.00s)
+PASS
+ok  	github.com/ihsenalaya/runtime-guard-operator/cmd/g1-runner	0.013s
+?   	github.com/ihsenalaya/runtime-guard-operator/cmd/gen-keypair	[no test files]
+?   	github.com/ihsenalaya/runtime-guard-operator/cmd/lsm-probe	[no test files]
+?   	github.com/ihsenalaya/runtime-guard-operator/cmd/mint-test-decision	[no test files]
+=== RUN   TestMixedWorkloadUsesLiveListenerAndCountsEachClass
+--- PASS: TestMixedWorkloadUsesLiveListenerAndCountsEachClass (0.03s)
+PASS
+ok  	github.com/ihsenalaya/runtime-guard-operator/cmd/perf-workload	0.035s
+=== RUN   TestIsCurrentEnforcementReadyRejectsStaleGeneration
+--- PASS: TestIsCurrentEnforcementReadyRejectsStaleGeneration (0.00s)
+=== RUN   TestProbeReadyUsesReadyFile
+--- PASS: TestProbeReadyUsesReadyFile (0.00s)
+PASS
+ok  	github.com/ihsenalaya/runtime-guard-operator/cmd/runtime-guard-launcher	0.036s
+?   	github.com/ihsenalaya/runtime-guard-operator/cmd/scale-generator	[no test files]
+=== RUN   TestVerifyEvidenceAcceptsValidObjectPair
+--- PASS: TestVerifyEvidenceAcceptsValidObjectPair (0.00s)
+=== RUN   TestVerifyEvidenceRejectsTamperedDecisionBinding
+--- PASS: TestVerifyEvidenceRejectsTamperedDecisionBinding (0.00s)
+=== RUN   TestVerifyEvidenceRejectsIncompleteConformance
+--- PASS: TestVerifyEvidenceRejectsIncompleteConformance (0.00s)
+=== RUN   TestVerifyEvidenceRejectsStaleHeartbeat
+--- PASS: TestVerifyEvidenceRejectsStaleHeartbeat (0.00s)
+=== RUN   TestVerifyEvidenceRejectsStaleAuthorizationSync
+--- PASS: TestVerifyEvidenceRejectsStaleAuthorizationSync (0.00s)
+=== RUN   TestVerifyEvidence_AuthorizedAndCompliant_FalseWhenRevoked
+--- PASS: TestVerifyEvidence_AuthorizedAndCompliant_FalseWhenRevoked (0.00s)
+=== RUN   TestVerifyEvidenceRejectsStaleEvidence
+--- PASS: TestVerifyEvidenceRejectsStaleEvidence (0.00s)
+=== RUN   TestVerifyFilesReadsYAMLWithoutClusterState
+--- PASS: TestVerifyFilesReadsYAMLWithoutClusterState (0.00s)
+PASS
+ok  	github.com/ihsenalaya/runtime-guard-operator/cmd/verify-evidence	0.025s
+=== RUN   TestReconcile_ValidTokenProducesActivePolicy
+--- PASS: TestReconcile_ValidTokenProducesActivePolicy (0.00s)
+=== RUN   TestReconcile_MissingTokenIsRejected
+--- PASS: TestReconcile_MissingTokenIsRejected (0.00s)
+=== RUN   TestReconcile_TamperedTokenIsRejected
+--- PASS: TestReconcile_TamperedTokenIsRejected (0.00s)
+=== RUN   TestReconcile_WrongSigningKeyIsRejected
+--- PASS: TestReconcile_WrongSigningKeyIsRejected (0.00s)
+=== RUN   TestReconcile_ExpiredTokenIsRejected
+--- PASS: TestReconcile_ExpiredTokenIsRejected (0.00s)
+=== RUN   TestReconcile_ReplayedDecisionIDIsRejected
+--- PASS: TestReconcile_ReplayedDecisionIDIsRejected (0.00s)
+=== RUN   TestReconcile_OlderVersionRollbackIsRejected
+--- PASS: TestReconcile_OlderVersionRollbackIsRejected (0.00s)
+=== RUN   TestReconcile_RevokedDecisionIsRejected
+--- PASS: TestReconcile_RevokedDecisionIsRejected (0.00s)
+=== RUN   TestReconcile_UpstreamNotAllowIsRejected
+--- PASS: TestReconcile_UpstreamNotAllowIsRejected (0.00s)
+=== RUN   TestReconcile_MissingAgentImageDigestSkipsGeneration
+--- PASS: TestReconcile_MissingAgentImageDigestSkipsGeneration (0.00s)
+=== RUN   TestReconcile_SameDecisionProducesEquivalentPolicyDeterministically
+--- PASS: TestReconcile_SameDecisionProducesEquivalentPolicyDeterministically (0.00s)
+=== RUN   TestReconcile_AlteredDecisionCannotReuseStalePolicy
+--- PASS: TestReconcile_AlteredDecisionCannotReuseStalePolicy (0.00s)
+=== RUN   TestReconcile_RejectedDecisionClearsStalePolicyBinding
+--- PASS: TestReconcile_RejectedDecisionClearsStalePolicyBinding (0.00s)
+=== RUN   TestApplyPolicyRequestsKeepExecAndFileIndependent
+--- PASS: TestApplyPolicyRequestsKeepExecAndFileIndependent (0.00s)
+=== RUN   TestApplyFilePolicyRequestInvalidDefaultFailsSafe
+--- PASS: TestApplyFilePolicyRequestInvalidDefaultFailsSafe (0.00s)
+=== RUN   TestControllers
+Running Suite: Controller Suite
+========================================================================================================================================
+Random Seed: 1797357683
+
+Will run 2 of 2 specs
+••
+
+Ran 2 of 2 Specs in 8.515 seconds
+SUCCESS! -- 2 Passed | 0 Failed | 0 Pending | 0 Skipped
+--- PASS: TestControllers (8.52s)
+PASS
+ok  	github.com/ihsenalaya/runtime-guard-operator/internal/controller	8.580s
+?   	github.com/ihsenalaya/runtime-guard-operator/internal/upstream	[no test files]
+=== RUN   TestSignVerifyRoundTrip
+--- PASS: TestSignVerifyRoundTrip (0.00s)
+=== RUN   TestVerifyRejectsTamperedData
+--- PASS: TestVerifyRejectsTamperedData (0.00s)
+=== RUN   TestVerifyRejectsWrongKey
+--- PASS: TestVerifyRejectsWrongKey (0.00s)
+=== RUN   TestKeyHexRoundTrip
+--- PASS: TestKeyHexRoundTrip (0.00s)
+=== RUN   TestPrivKeyFromHexRejectsBadLength
+--- PASS: TestPrivKeyFromHexRejectsBadLength (0.00s)
+=== RUN   TestSHA256HexKnownVector
+--- PASS: TestSHA256HexKnownVector (0.00s)
+=== RUN   TestCanonicalJSONSortsKeys
+--- PASS: TestCanonicalJSONSortsKeys (0.00s)
+=== RUN   TestCanonicalSHA256HexDeterministic
+--- PASS: TestCanonicalSHA256HexDeterministic (0.00s)
+PASS
+ok  	github.com/ihsenalaya/runtime-guard-operator/pkg/crypto	0.012s
+=== RUN   TestSignVerify_RoundTrip
+--- PASS: TestSignVerify_RoundTrip (0.00s)
+=== RUN   TestVerify_RejectsTamperedPayload
+--- PASS: TestVerify_RejectsTamperedPayload (0.00s)
+=== RUN   TestVerify_RejectsWrongKey
+--- PASS: TestVerify_RejectsWrongKey (0.00s)
+=== RUN   TestSign_RejectsNilKey
+--- PASS: TestSign_RejectsNilKey (0.00s)
+=== RUN   TestSignVerify_BehaviorCountersAreCovered
+--- PASS: TestSignVerify_BehaviorCountersAreCovered (0.00s)
+=== RUN   TestSignVerify_DecisionPolicyAndFreshnessFieldsAreCovered
+=== RUN   TestSignVerify_DecisionPolicyAndFreshnessFieldsAreCovered/sequence
+=== RUN   TestSignVerify_DecisionPolicyAndFreshnessFieldsAreCovered/previous
+=== RUN   TestSignVerify_DecisionPolicyAndFreshnessFieldsAreCovered/issued_at
+=== RUN   TestSignVerify_DecisionPolicyAndFreshnessFieldsAreCovered/expires_at
+=== RUN   TestSignVerify_DecisionPolicyAndFreshnessFieldsAreCovered/decision_id
+=== RUN   TestSignVerify_DecisionPolicyAndFreshnessFieldsAreCovered/decision_hash
+=== RUN   TestSignVerify_DecisionPolicyAndFreshnessFieldsAreCovered/policy_hash
+=== RUN   TestSignVerify_DecisionPolicyAndFreshnessFieldsAreCovered/monitor_id
+--- PASS: TestSignVerify_DecisionPolicyAndFreshnessFieldsAreCovered (0.00s)
+    --- PASS: TestSignVerify_DecisionPolicyAndFreshnessFieldsAreCovered/sequence (0.00s)
+    --- PASS: TestSignVerify_DecisionPolicyAndFreshnessFieldsAreCovered/previous (0.00s)
+    --- PASS: TestSignVerify_DecisionPolicyAndFreshnessFieldsAreCovered/issued_at (0.00s)
+    --- PASS: TestSignVerify_DecisionPolicyAndFreshnessFieldsAreCovered/expires_at (0.00s)
+    --- PASS: TestSignVerify_DecisionPolicyAndFreshnessFieldsAreCovered/decision_id (0.00s)
+    --- PASS: TestSignVerify_DecisionPolicyAndFreshnessFieldsAreCovered/decision_hash (0.00s)
+    --- PASS: TestSignVerify_DecisionPolicyAndFreshnessFieldsAreCovered/policy_hash (0.00s)
+    --- PASS: TestSignVerify_DecisionPolicyAndFreshnessFieldsAreCovered/monitor_id (0.00s)
+=== RUN   TestPayloadFromObjectReconstructsSignedPayload
+--- PASS: TestPayloadFromObjectReconstructsSignedPayload (0.00s)
+PASS
+ok  	github.com/ihsenalaya/runtime-guard-operator/pkg/evidence	0.017s
+=== RUN   TestOptionalPolicyRequestsAreAbsentFromLegacyPayloadJSON
+--- PASS: TestOptionalPolicyRequestsAreAbsentFromLegacyPayloadJSON (0.00s)
+=== RUN   TestVerifyAcceptsValidToken
+--- PASS: TestVerifyAcceptsValidToken (0.00s)
+=== RUN   TestVerifyRejectsExpiredToken
+--- PASS: TestVerifyRejectsExpiredToken (0.00s)
+=== RUN   TestVerifyRejectsMissingAntiReplayClaims
+--- PASS: TestVerifyRejectsMissingAntiReplayClaims (0.00s)
+=== RUN   TestVerifyRejectsWrongSchedulerKey
+--- PASS: TestVerifyRejectsWrongSchedulerKey (0.00s)
+=== RUN   TestVerifyRejectsTamperedPayload
+--- PASS: TestVerifyRejectsTamperedPayload (0.00s)
+=== RUN   TestVerifyForPodDetectsDrift
+--- PASS: TestVerifyForPodDetectsDrift (0.00s)
+=== RUN   TestDecodeRealWorldAnnotationSample
+--- PASS: TestDecodeRealWorldAnnotationSample (0.00s)
+PASS
+ok  	github.com/ihsenalaya/runtime-guard-operator/pkg/token	0.013s
+?   	github.com/ihsenalaya/runtime-guard-operator/test/utils	[no test files]

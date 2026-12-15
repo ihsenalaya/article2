@@ -1,0 +1,18 @@
+6.8.0-1064-azure
+lockdown,capability,bpf
+=== RUN   TestDenyOverrideLSM
+    deny_linux_test.go:77: expectDenied=false open=<nil> connect=<nil> exec=<nil>
+    deny_linux_test.go:88: cgroup=28 CLOCK_MONOTONIC before_ns=20419771670 after_ns=20420331400 cleanup_error=true
+    deny_linux_test.go:110: stale exec, file and IPv4 allows confirmed with deny_override=1
+    deny_linux_test.go:111: expectDenied=true open=open /init: operation not permitted connect=operation not permitted exec=operation not permitted
+    deny_linux_test.go:117: expectDenied=true open=open /init: operation not permitted connect=operation not permitted exec=operation not permitted
+    deny_linux_test.go:123: expectDenied=true open=open /init: operation not permitted connect=operation not permitted exec=operation not permitted
+    deny_linux_test.go:125: expectDenied=false open=<nil> connect=<nil> exec=<nil>
+--- PASS: TestDenyOverrideLSM (17.50s)
+=== RUN   TestGuestAuditLoad
+--- PASS: TestGuestAuditLoad (17.39s)
+=== RUN   TestApplyPlanReplacesKernelRules
+--- PASS: TestApplyPlanReplacesKernelRules (0.14s)
+PASS
+KERNEL_CHECK_PASS
+[   38.398280] reboot: Power down

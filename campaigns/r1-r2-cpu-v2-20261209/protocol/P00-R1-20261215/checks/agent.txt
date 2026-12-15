@@ -1,0 +1,174 @@
+=== RUN   TestMarkPolicyEnforcementReady
+--- PASS: TestMarkPolicyEnforcementReady (0.00s)
+=== RUN   TestMarkPolicyEnforcementReady_NewGenerationResetsFirstObservedOperation
+--- PASS: TestMarkPolicyEnforcementReady_NewGenerationResetsFirstObservedOperation (0.00s)
+=== RUN   TestEmitEvidenceBindsDecisionPolicyMonitorAndFreshness
+--- PASS: TestEmitEvidenceBindsDecisionPolicyMonitorAndFreshness (0.00s)
+=== RUN   TestEmitEvidence_EventLossForcesIncompleteConformance
+--- PASS: TestEmitEvidence_EventLossForcesIncompleteConformance (0.00s)
+=== RUN   TestAccumulator_FirstObservationNotifiesOnlyOncePerCgroupUntilReset
+--- PASS: TestAccumulator_FirstObservationNotifiesOnlyOncePerCgroupUntilReset (0.00s)
+=== RUN   TestAccumulator_ForgetAllClearsFirstSeenTracking
+--- PASS: TestAccumulator_ForgetAllClearsFirstSeenTracking (0.00s)
+=== RUN   TestSignedPolicyTransition
+=== RUN   TestSignedPolicyTransition/baseline
+=== RUN   TestSignedPolicyTransition/rule
+=== RUN   TestSignedPolicyTransition/mode
+=== RUN   TestSignedPolicyTransition/decisionHash
+=== RUN   TestSignedPolicyTransition/policyHash
+=== RUN   TestSignedPolicyTransition/revoked
+=== RUN   TestSignedPolicyTransition/revokedRewrite
+=== RUN   TestSignedPolicyTransition/expired
+=== RUN   TestSignedPolicyTransition/missingToken
+--- PASS: TestSignedPolicyTransition (0.07s)
+    --- PASS: TestSignedPolicyTransition/baseline (0.01s)
+    --- PASS: TestSignedPolicyTransition/rule (0.01s)
+    --- PASS: TestSignedPolicyTransition/mode (0.01s)
+    --- PASS: TestSignedPolicyTransition/decisionHash (0.01s)
+    --- PASS: TestSignedPolicyTransition/policyHash (0.01s)
+    --- PASS: TestSignedPolicyTransition/revoked (0.01s)
+    --- PASS: TestSignedPolicyTransition/revokedRewrite (0.01s)
+    --- PASS: TestSignedPolicyTransition/expired (0.01s)
+    --- PASS: TestSignedPolicyTransition/missingToken (0.01s)
+=== RUN   TestInvalidationAttemptsAllLeaves
+--- PASS: TestInvalidationAttemptsAllLeaves (0.00s)
+PASS
+ok  	github.com/ihsenalaya/runtime-guard-ebpf-agent/cmd/agent	0.117s
+?   	github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/bpfobjs	[no test files]
+=== RUN   TestFindPodCgroupPath_SystemdDriverGuaranteedQoS
+--- PASS: TestFindPodCgroupPath_SystemdDriverGuaranteedQoS (0.01s)
+=== RUN   TestFindPodCgroupPath_SystemdDriverBurstableQoS
+--- PASS: TestFindPodCgroupPath_SystemdDriverBurstableQoS (0.01s)
+=== RUN   TestFindPodCgroupPath_CgroupfsDriver
+--- PASS: TestFindPodCgroupPath_CgroupfsDriver (0.00s)
+=== RUN   TestFindPodCgroupPath_NotFound
+--- PASS: TestFindPodCgroupPath_NotFound (0.01s)
+=== RUN   TestFindPodCgroupPath_EmptyUID
+--- PASS: TestFindPodCgroupPath_EmptyUID (0.01s)
+=== RUN   TestFindPodCgroupPath_DoesNotConfuseSubstringUIDs
+--- PASS: TestFindPodCgroupPath_DoesNotConfuseSubstringUIDs (0.00s)
+=== RUN   TestFindLeafCgroupPaths_SingleContainer
+--- PASS: TestFindLeafCgroupPaths_SingleContainer (0.01s)
+=== RUN   TestFindLeafCgroupPaths_MultiContainer
+--- PASS: TestFindLeafCgroupPaths_MultiContainer (0.01s)
+=== RUN   TestFindLeafCgroupPaths_FallsBackToPodDirWhenNoNesting
+--- PASS: TestFindLeafCgroupPaths_FallsBackToPodDirWhenNoNesting (0.00s)
+=== RUN   TestCgroupID_ReturnsInodeNumber
+--- PASS: TestCgroupID_ReturnsInodeNumber (0.00s)
+=== RUN   TestCgroupID_NonExistentPath
+--- PASS: TestCgroupID_NonExistentPath (0.00s)
+=== RUN   TestPodLeafCgroupIDs_EndToEnd
+--- PASS: TestPodLeafCgroupIDs_EndToEnd (0.01s)
+=== RUN   TestResolver_TrackAndLookupBothDirections
+--- PASS: TestResolver_TrackAndLookupBothDirections (0.01s)
+=== RUN   TestResolver_TrackMultiContainerPod
+--- PASS: TestResolver_TrackMultiContainerPod (0.01s)
+=== RUN   TestResolver_TrackRemovesReverseMappingForVanishedLeaf
+--- PASS: TestResolver_TrackRemovesReverseMappingForVanishedLeaf (0.01s)
+=== RUN   TestResolver_TrackDoesNotDeleteReusedIDOwnedByAnotherPod
+--- PASS: TestResolver_TrackDoesNotDeleteReusedIDOwnedByAnotherPod (0.01s)
+=== RUN   TestResolver_Untrack
+--- PASS: TestResolver_Untrack (0.01s)
+=== RUN   TestResolver_UntrackDoesNotDeleteReusedIDOwnedByAnotherPod
+--- PASS: TestResolver_UntrackDoesNotDeleteReusedIDOwnedByAnotherPod (0.01s)
+=== RUN   TestResolver_UntrackUnknownPod
+--- PASS: TestResolver_UntrackUnknownPod (0.01s)
+=== RUN   TestResolver_TrackMultiplePods
+--- PASS: TestResolver_TrackMultiplePods (0.01s)
+PASS
+ok  	github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/cgroupmap	0.132s
+=== RUN   TestDenyOverrideLSM
+    deny_linux_test.go:20: requires disposable test guest
+--- SKIP: TestDenyOverrideLSM (0.00s)
+=== RUN   TestGuestAuditLoad
+    deny_linux_test.go:131: requires disposable test guest
+--- SKIP: TestGuestAuditLoad (0.00s)
+=== RUN   TestApplyPlanReplacesKernelRules
+    replacement_test.go:18: real eBPF map regression requires RUNTIME_GUARD_KERNEL_TESTS=1 and kernel capabilities
+--- SKIP: TestApplyPlanReplacesKernelRules (0.00s)
+PASS
+ok  	github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/loader	0.010s
+=== RUN   TestBPFLSMActive_Present
+--- PASS: TestBPFLSMActive_Present (0.00s)
+=== RUN   TestBPFLSMActive_Absent
+--- PASS: TestBPFLSMActive_Absent (0.00s)
+=== RUN   TestBPFLSMActive_FileMissing
+--- PASS: TestBPFLSMActive_FileMissing (0.00s)
+=== RUN   TestBPFLSMActive_DoesNotSubstringMatch
+--- PASS: TestBPFLSMActive_DoesNotSubstringMatch (0.00s)
+=== RUN   TestDetermineMode_EnforceWhenActive
+--- PASS: TestDetermineMode_EnforceWhenActive (0.00s)
+=== RUN   TestDetermineMode_AuditWhenInactive
+--- PASS: TestDetermineMode_AuditWhenInactive (0.00s)
+=== RUN   TestDetermineMode_AuditWhenFileMissing
+--- PASS: TestDetermineMode_AuditWhenFileMissing (0.00s)
+PASS
+ok  	github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/lsmdetect	0.020s
+=== RUN   TestMediationCoverageMatrixTraceability
+--- PASS: TestMediationCoverageMatrixTraceability (0.00s)
+PASS
+ok  	github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/mediation	0.006s
+=== RUN   TestHash_MatchesCReferenceImplementation
+--- PASS: TestHash_MatchesCReferenceImplementation (0.00s)
+=== RUN   TestHash_Deterministic
+--- PASS: TestHash_Deterministic (0.00s)
+=== RUN   TestHash_DifferentPathsDifferentHashes
+--- PASS: TestHash_DifferentPathsDifferentHashes (0.00s)
+=== RUN   TestHash_TruncatesLikeKernelSide
+--- PASS: TestHash_TruncatesLikeKernelSide (0.00s)
+PASS
+ok  	github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/pathhash	0.006s
+=== RUN   TestBuildPlan_DefaultActionsTranslated
+--- PASS: TestBuildPlan_DefaultActionsTranslated (0.00s)
+=== RUN   TestBuildPlan_RejectsNilPolicy
+--- PASS: TestBuildPlan_RejectsNilPolicy (0.00s)
+=== RUN   TestBuildPlan_ExecRulesUseCorrectHashesAndOrder
+--- PASS: TestBuildPlan_ExecRulesUseCorrectHashesAndOrder (0.00s)
+=== RUN   TestBuildPlan_FileRulesCombineFileAndDevicePolicies
+--- PASS: TestBuildPlan_FileRulesCombineFileAndDevicePolicies (0.00s)
+=== RUN   TestBuildPlan_DeviceRulesUseFileHookMap
+--- PASS: TestBuildPlan_DeviceRulesUseFileHookMap (0.00s)
+=== RUN   TestBuildPlan_NetCIDR_SingleHostNoPorts
+--- PASS: TestBuildPlan_NetCIDR_SingleHostNoPorts (0.00s)
+=== RUN   TestBuildPlan_NetCIDR_BareIPTreatedAsSlash32
+--- PASS: TestBuildPlan_NetCIDR_BareIPTreatedAsSlash32 (0.00s)
+=== RUN   TestBuildPlan_NetCIDR_WithExplicitPorts
+--- PASS: TestBuildPlan_NetCIDR_WithExplicitPorts (0.00s)
+=== RUN   TestBuildPlan_NetDeniedCIDRProducesDenyRule
+--- PASS: TestBuildPlan_NetDeniedCIDRProducesDenyRule (0.00s)
+=== RUN   TestBuildPlan_SkipsCIDRBroaderThanSlash32
+--- PASS: TestBuildPlan_SkipsCIDRBroaderThanSlash32 (0.00s)
+=== RUN   TestBuildPlan_RejectsMalformedCIDR
+--- PASS: TestBuildPlan_RejectsMalformedCIDR (0.00s)
+=== RUN   TestBuildPlan_RejectsIPv6
+--- PASS: TestBuildPlan_RejectsIPv6 (0.00s)
+PASS
+ok  	github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/policy	0.012s
+=== RUN   TestHashComparisonCatchesTampering
+--- PASS: TestHashComparisonCatchesTampering (0.00s)
+=== RUN   TestExpectedFromDecisionMirrorsSignedFilePolicyRequest
+--- PASS: TestExpectedFromDecisionMirrorsSignedFilePolicyRequest (0.00s)
+=== RUN   TestReplayLedger_AcceptsFirstAndIdenticalRepeat
+--- PASS: TestReplayLedger_AcceptsFirstAndIdenticalRepeat (0.00s)
+=== RUN   TestReplayLedger_AcceptsMonotonicAdvance
+--- PASS: TestReplayLedger_AcceptsMonotonicAdvance (0.00s)
+=== RUN   TestReplayLedger_RejectsRollback
+--- PASS: TestReplayLedger_RejectsRollback (0.00s)
+=== RUN   TestReplayLedger_RejectsReplayWithDifferentNonce
+--- PASS: TestReplayLedger_RejectsReplayWithDifferentNonce (0.00s)
+=== RUN   TestReplayLedger_TracksDecisionsIndependently
+--- PASS: TestReplayLedger_TracksDecisionsIndependently (0.00s)
+=== RUN   TestReplayLedgerPersistent_SurvivesReload
+--- PASS: TestReplayLedgerPersistent_SurvivesReload (0.00s)
+=== RUN   TestReplayLedgerPersistent_EmptyFileIsFreshState
+--- PASS: TestReplayLedgerPersistent_EmptyFileIsFreshState (0.00s)
+=== RUN   TestLoadTrustAnchorTOFU_PinsOnFirstUse
+--- PASS: TestLoadTrustAnchorTOFU_PinsOnFirstUse (0.00s)
+=== RUN   TestLoadTrustAnchorTOFU_AcceptsSameKeyOnSubsequentUse
+--- PASS: TestLoadTrustAnchorTOFU_AcceptsSameKeyOnSubsequentUse (0.00s)
+=== RUN   TestLoadTrustAnchorTOFU_RejectsChangedKey
+--- PASS: TestLoadTrustAnchorTOFU_RejectsChangedKey (0.00s)
+=== RUN   TestLoadTrustAnchorTOFU_ReArmsAfterPinFileDeleted
+--- PASS: TestLoadTrustAnchorTOFU_ReArmsAfterPinFileDeleted (0.00s)
+PASS
+ok  	github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/trustverify	0.049s
