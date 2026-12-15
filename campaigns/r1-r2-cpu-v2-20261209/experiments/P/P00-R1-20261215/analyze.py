@@ -105,12 +105,19 @@ def audit(d,tool,work):
     events=[('client-'+k,r['start'],r['end']) for k,r in client.items() if k!='ready']
     for label in ('control-before','control-after','control-flush','maps-before','maps-after'):
         row=g(label);events.append((label,row['start'],row['end']))
-    invalid={}
+    invalid={};prior=0
     for line in (d/'agent.log').read_text().splitlines():
         if 'msg="cgroup invalidation"' not in line:continue
         kv=dict(re.findall(r'(\w+)=([^ ]+)',line))
         cid=kv['cgroupID'];a=int(kv['before_ns']);b=int(kv['after_ns'])
-        assert kv['clock']=='CLOCK_MONOTONIC' and kv['clean']=='true' and cid not in invalid and 0<a<=b
+        assert kv['clock']=='CLOCK_MONOTONIC' and kv['clean']=='true' and 0<a<=b
+        # The unbound first-generation policy can be denied during setup.
+        # Keep those timestamps but require a subsequent verified baseline.
+        if b<m0['start']:
+            prior+=1
+            events.append(('setup-denial-'+cid,a,b))
+            continue
+        assert a>client['before']['end'] and cid not in invalid
         invalid[cid]=b
         events.append(('invalidate-'+cid,a,b))
     bounds,clock=timestamps(d,events)
@@ -164,7 +171,7 @@ def audit(d,tool,work):
             match=match and 'policy denied' in (d/'agent.log').read_text()
     summary=dict(slot=d.name,case=case,field=field,uid=uid,cgroups=len(ids),foreign_ids='|'.join(sorted(foreign)),
                  clean=not foreign,before_gen=before,after_gen=after,published_mode=p1['spec']['enforcementMode'],
-                 override=denied,grant_kept=restored,invalidations=len(invalid),after_all=ordered if invalid else None,
+                 setup_denials=prior,override=denied,grant_kept=restored,invalidations=len(invalid),after_all=ordered if invalid else None,
                  client_errno=client['after']['errno'],received=count,exec_errno=client.get('exec',{}).get('errno'),
                  state=s1['authorizationState'],connect_denied=behavior.get('connectDenied',0),signed=len(chain),
                  failed='|'.join(failures),valid=lastv['valid'],authorized_and_compliant=lastv['authorized_and_compliant'],
