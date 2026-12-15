@@ -22,7 +22,7 @@ class ReplayControls(unittest.TestCase):
     def test_receiver_event_defeats_denial_claim(self):
         marker=load(self.d/'slot.json')['name']+'-after'
         with (self.d/'receiver.jsonl').open('a') as f:
-            f.write(json.dumps(dict(marker=marker))+'\n')
+            f.write(json.dumps(dict(marker=marker,mono=lines(self.d/'client.jsonl')[-1]['pilot_start']))+'\n')
         self.assertFalse(self.evaluate()['matches'])
 
     def test_network_failure_is_not_kernel_denial(self):

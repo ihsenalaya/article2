@@ -27,6 +27,12 @@ def changes(a,b,path=''):
 def as_int(n):
     return int(n,0) if isinstance(n,str) else n
 
+def fnv1a(path):
+    value=14695981039346656037
+    for byte in path.encode():
+        value=((value^byte)*1099511628211)%(1<<64)
+    return value
+
 def map_check(snap,ids,port):
     data=snap['data']
     assert {'lsm_exec','lsm_file_open','lsm_connect'}==set(snap['hooks'])
@@ -42,6 +48,8 @@ def map_check(snap,ids,port):
                           and all(r['value']['allow']==1 for r in rows) for rows in grants.values())
     normal=normal and all(r['key']['dest_port']==port and r['key']['dest_addr_v4']==503393290
                           for r in grants['net_rules'])
+    for key,path in [('exec_rules','/bin/sleep'),('file_rules','/etc/hosts')]:
+        normal=normal and all(r['key']['path_hash']==fnv1a(path) for r in grants[key])
     denied=all(v==[1,0,0,0,0,0,1,0] for v in configs) and not any(grants.values())
     return normal,denied,unrelated
 
@@ -75,6 +83,12 @@ def audit(d,tool,work):
     before,after=p0['metadata']['generation'],p1['metadata']['generation']
     ids=set(p0['status']['appliedCgroupIDs'])
     assert ids and s0['cgroupID'] in ids and g('pod-after')==pod and pod['running']
+    images=load(here/'images.json')
+    assert pod['restarts']==0 and pod['image']==images['busybox'] and pod['node']=='runtimeguard-worker-a'
+    assert s1['cgroupID'] in ids
+    for report in (s0,s1):
+        integrity=report['agentIntegrity']
+        assert integrity['digestVerified'] and integrity['imageDigest']==images['agent']
     assert uid==p0['spec']['binding']['podUID']==s0['podUID']==s1['podUID']
     assert m0['boot']==m1['boot']==setup['worker_boot'] and m0['maps']==m1['maps'] and m0['hooks']==m1['hooks']
     assert p0['metadata']['uid']==p1['metadata']['uid'] and after==before+1
@@ -93,13 +107,29 @@ def audit(d,tool,work):
     else:
         assert d1['status']['decision']=='revoked' and p1['status']['decision']=='rejected' and p1['spec']['binding']=={}
     assert p0['spec']['enforcementMode']=='enforce' and p0['status']['evidenceMode']=='real'
+    spec=p0['spec']
+    assert spec['exec']==dict(defaultAction='deny',allowedPaths=['/bin/sleep'])
+    assert spec['fileAccess']==dict(defaultAction='deny',allowedPathPrefixes=['/etc/hosts'])
+    assert spec['networkEgress']==dict(defaultAction='deny',allowedCIDRs=['10.44.1.30/32'],allowedPorts=[setup['port']])
     normal,_,foreign=map_check(m0,ids,setup['port'])
     restored,denied,_=map_check(m1,ids,setup['port'])
     assert normal
     messages=lines(d/'client.jsonl');client={r['label']:r for r in messages}
     assert len({r['pid'] for r in messages})==1 and client['before']['ok']
+    labels=['ready','before','after']+(['exec'] if case=='rule' else [])
+    assert [r['label'] for r in messages]==labels
+    assert all(client[tag]['marker']==name+'-'+tag for tag in labels[1:])
+    assert all(client[a]['end']<=client[b]['start'] for a,b in zip(labels[1:],labels[2:]))
     observed=collections.Counter(r['marker'] for r in lines(d/'receiver.jsonl'))
     for tag in ('before','control-before','control-after','control-flush'):assert observed[name+'-'+tag]==1
+    rx={r['marker']:r['mono'] for r in lines(d/'receiver.jsonl')}
+    mutation=g('mutation')
+    assert mutation['field']==field
+    assert rx[name+'-control-before']<client['before']['pilot_start']<=rx[name+'-before']<=client['before']['pilot_end']
+    assert client['before']['pilot_end']<mutation['completed']<client['after']['pilot_start']
+    assert client[labels[-1]]['pilot_end']<rx[name+'-control-after']<rx[name+'-control-flush']<=g('end')['mono']
+    assert rx[name+'-control-flush']-client[labels[-1]]['pilot_end']>=10**10
+    assert m0['end']<client['before']['start']<client['before']['end']<m1['start']<m1['end']<client['after']['start']
     assert g('end')['alive'] and g('end')['window_ns']>=10**10
     assert g('complete')['ok'] and g('complete')['elapsed_s']<=120
     events=[('client-'+k,r['start'],r['end']) for k,r in client.items() if k!='ready']
@@ -192,6 +222,8 @@ def main(tool,out,limit):
     out.mkdir(exist_ok=True)
     env=load(here/'enrolled.json')
     ledger=[v for v in lines(here/'ledger.jsonl') if int(v['slot'][2:])<=limit]
+    assert len(ledger)==2*limit
+    if limit==40:assert len(lines(here/'ledger.jsonl'))==80
     slots=[];reports=[];events=[];clocks={};ids=set();residual=set();seen=set()
     with tempfile.TemporaryDirectory() as work:
         for i,row in enumerate(roster[:limit]):
