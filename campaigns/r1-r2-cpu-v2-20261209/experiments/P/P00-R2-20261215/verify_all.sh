@@ -22,5 +22,11 @@ python3 -B "$here/qualify_pilots.py"
 python3 -B "$here/crosscheck.py" "$tmp/verify-evidence" "$here/analysis" "$tmp/verification"
 python3 -B "$here/tables.py" "$here/analysis" "$tmp/verification"
 python3 -B "$here/diagnostics.py" "$here/analysis" "$tmp/verification"
+mkdir "$tmp/figures"
+cp "$here/analysis/trials.csv" "$tmp/figures/"
+bash "$here/render.sh" "$tmp/figures"
+for filename in proportions.csv policy-outcomes.png policy-outcomes.pdf policy-outcomes.svg; do
+    cmp "$here/analysis/$filename" "$tmp/figures/$filename"
+done
 diff -qr "$here/verification" "$tmp/verification"
 echo 'Verified both pilots, digest reconstruction, controls, tables and timing.'
