@@ -12,6 +12,7 @@ def parts(resource):
 
 def image_transfer(host,component):
     tag='ghcr.io/ihsenalaya/runtimeguard-qcpu-'+component+':p-1f905c6'
+    if component=="manager":tag+="-m2"
     ref=images[component]
     sha=ref.split('@')[1]
     assert sp.check_output(['docker','inspect','--format','{{.Id}}',tag],text=True).strip()==sha
