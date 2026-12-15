@@ -23,6 +23,7 @@ import (
 	"github.com/cilium/ebpf/link"
 	"github.com/cilium/ebpf/ringbuf"
 	"github.com/cilium/ebpf/rlimit"
+	"golang.org/x/sys/unix"
 
 	"github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/bpfobjs"
 	"github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/lsmdetect"
@@ -286,6 +287,9 @@ func (a *Agent) SetBenchmarkMode(cgroupID uint64, mode uint8) error {
 	if err := a.maps.CgroupConfigs.Lookup(&cgroupID, &cfg); err != nil {
 		return fmt.Errorf("lookup cgroup_configs[%d]: %w", cgroupID, err)
 	}
+	if cfg.DenyOverride != 0 {
+		return fmt.Errorf("cgroup %d is invalidated", cgroupID)
+	}
 	cfg.BenchmarkMode = mode
 	if err := a.maps.CgroupConfigs.Put(&cgroupID, &cfg); err != nil {
 		return fmt.Errorf("write cgroup_configs[%d] benchmark_mode: %w", cgroupID, err)
@@ -342,11 +346,22 @@ func (a *Agent) ApplyPlan(plan *policy.Plan) error {
 	// A no-op for every normal deployment: benchmark_mode is only ever
 	// non-zero on the one cgroup the opt-in benchmark orchestration targets.
 	var existing bpfobjs.AgentCgroupConfig
-	if err := a.maps.CgroupConfigs.Lookup(&plan.CgroupID, &existing); err == nil {
-		cfg.BenchmarkMode = existing.BenchmarkMode
+	err := a.maps.CgroupConfigs.Lookup(&plan.CgroupID, &existing)
+	if err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
+		return fmt.Errorf("read cgroup_configs[%d]: %w", plan.CgroupID, err)
 	}
-	if err := a.maps.CgroupConfigs.Put(&plan.CgroupID, &cfg); err != nil {
-		return fmt.Errorf("write cgroup_configs[%d]: %w", plan.CgroupID, err)
+	cfg.BenchmarkMode = existing.BenchmarkMode
+	publish := func() error {
+		if err := a.maps.CgroupConfigs.Put(&plan.CgroupID, &cfg); err != nil {
+			return fmt.Errorf("write cgroup_configs[%d]: %w", plan.CgroupID, err)
+		}
+		return nil
+	}
+	// Preserve the override during a regrant, including partial map failures.
+	if existing.DenyOverride == 0 {
+		if err := publish(); err != nil {
+			return err
+		}
 	}
 
 	// The policy translator emits ALLOW before DENY for the same key.
@@ -359,7 +374,13 @@ func (a *Agent) ApplyPlan(plan *policy.Plan) error {
 		key := bpfobjs.AgentNetRuleKey{CgroupId: plan.CgroupID, DestAddrV4: rule.DestAddrV4, DestPort: rule.DestPort}
 		netRules[key] = bpfobjs.AgentRuleAction{Allow: boolToU8(rule.Allow)}
 	}
-	return a.replaceRules(plan.CgroupID, execRules, fileRules, netRules)
+	if err := a.replaceRules(plan.CgroupID, execRules, fileRules, netRules); err != nil {
+		return err
+	}
+	if existing.DenyOverride != 0 {
+		return publish()
+	}
+	return nil
 }
 
 func pathActions(cgroupID uint64, rules []policy.PathRule) map[bpfobjs.AgentPathRuleKey]bpfobjs.AgentRuleAction {
@@ -371,16 +392,42 @@ func pathActions(cgroupID uint64, rules []policy.PathRule) map[bpfobjs.AgentPath
 	return actions
 }
 
-// RevokeCgroup keeps the config and replaces its rules with a default deny.
-func (a *Agent) RevokeCgroup(cgroupID uint64) error {
+// Invalidation bounds the config write on the same CLOCK_MONOTONIC axis
+// as bpf_ktime_get_ns. Zero bounds mean timing unavailable. A retry of
+// cleanup on an already denied cgroup must not create another timestamp.
+type Invalidation struct {
+	BeforeNS, AfterNS      int64
+	Applied, AlreadyDenied bool
+}
+
+func monotonicNS() int64 {
+	var ts unix.Timespec
+	if unix.ClockGettime(unix.CLOCK_MONOTONIC, &ts) != nil {
+		return 0
+	}
+	return ts.Nano()
+}
+
+// RevokeCgroup makes existing rules ineffective in a single map update.
+// Failure to remove any rule leaves the override active for a retry.
+func (a *Agent) RevokeCgroup(cgroupID uint64) (Invalidation, error) {
 	a.policyMu.Lock()
 	defer a.policyMu.Unlock()
-
-	deny := bpfobjs.AgentCgroupConfig{EnforcementMode: uint8(lsmDetectModeValue(a.mode))}
-	if err := a.maps.CgroupConfigs.Put(&cgroupID, &deny); err != nil {
-		return fmt.Errorf("revoke cgroup_configs[%d]: %w", cgroupID, err)
+	var inv Invalidation
+	deny := bpfobjs.AgentCgroupConfig{EnforcementMode: uint8(lsmDetectModeValue(a.mode)), DenyOverride: 1}
+	var old bpfobjs.AgentCgroupConfig
+	if err := a.maps.CgroupConfigs.Lookup(&cgroupID, &old); err == nil && old == deny {
+		inv.AlreadyDenied = true
+	} else {
+		inv.BeforeNS = monotonicNS()
+		err := a.maps.CgroupConfigs.Put(&cgroupID, &deny)
+		inv.AfterNS = monotonicNS()
+		if err != nil {
+			return inv, fmt.Errorf("revoke cgroup_configs[%d]: %w", cgroupID, err)
+		}
+		inv.Applied = true
 	}
-	return a.replaceRules(cgroupID, nil, nil, nil)
+	return inv, a.replaceRules(cgroupID, nil, nil, nil)
 }
 
 func (a *Agent) replaceRules(cgroupID uint64, execRules, fileRules map[bpfobjs.AgentPathRuleKey]bpfobjs.AgentRuleAction,

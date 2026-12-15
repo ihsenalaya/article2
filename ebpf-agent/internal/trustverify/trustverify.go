@@ -358,8 +358,11 @@ func receivedFromPolicy(p *aiopsv1alpha1.RuntimeSecurityPolicy) policyHashMateri
 // just a pass/fail bool -- G1-style "record hook, kernel result, reason"
 // discipline applied to this trust check too.
 type Result struct {
-	Trusted bool
-	Reason  string // empty if Trusted
+	// Populated only from a verified token and the derived material.
+	DecisionID, DecisionHash, PolicyHash string
+	Revoked                              bool
+	Trusted                              bool
+	Reason                               string // empty if Trusted
 }
 
 // Verify performs the full D -> P worker-side validation for one policy:
@@ -386,7 +389,7 @@ func Verify(ctx context.Context, c client.Client, pub ed25519.PublicKey, ledger 
 	}
 
 	statusDecision, _, _ := unstructured.NestedString(dec.Object, "status", "decision")
-	if statusDecision != "allow" {
+	if statusDecision != "allow" && statusDecision != "revoked" {
 		return Result{Reason: fmt.Sprintf("source AIPlacementDecision status.decision=%q, not \"allow\"", statusDecision)}
 	}
 
@@ -437,9 +440,19 @@ func Verify(ctx context.Context, c client.Client, pub ed25519.PublicKey, ledger 
 	if err != nil {
 		return Result{Reason: fmt.Sprintf("hash received policy: %v", err)}
 	}
-	if expectedHash != receivedHash {
-		return Result{Reason: fmt.Sprintf("hash(P_received) != hash(derive(D)): received=%s derived=%s -- policy content does not match what the signed decision authorizes", receivedHash[:16], expectedHash[:16])}
+	decisionHash, err := platformcrypto.CanonicalSHA256Hex(tok.Payload)
+	if err != nil {
+		return Result{Reason: fmt.Sprintf("hash signed decision: %v", err)}
 	}
-
-	return Result{Trusted: true}
+	result := Result{DecisionID: tok.Payload.DecisionID, DecisionHash: decisionHash, PolicyHash: expectedHash}
+	switch {
+	case statusDecision == "revoked":
+		result.Revoked = true
+		result.Reason = "source AIPlacementDecision revoked"
+	case expectedHash != receivedHash:
+		result.Reason = fmt.Sprintf("hash(P_received) != hash(derive(D)): received=%s derived=%s", receivedHash[:16], expectedHash[:16])
+	default:
+		result.Trusted = true
+	}
+	return result
 }

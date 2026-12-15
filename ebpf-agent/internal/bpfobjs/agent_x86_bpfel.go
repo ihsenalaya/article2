@@ -21,7 +21,8 @@ type AgentCgroupConfig struct {
 	NetDefaultAllow    uint8
 	DeviceDefaultAllow uint8
 	BenchmarkMode      uint8
-	Pad                [2]uint8
+	DenyOverride       uint8
+	Pad                uint8
 }
 
 type AgentEvent struct {

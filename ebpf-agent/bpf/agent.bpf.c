@@ -156,12 +156,14 @@ static __always_inline __u64 hash_path(const char *buf, __u32 len)
 {
 	__u64 hash = 0xcbf29ce484222325ULL; /* FNV offset basis */
 
-#pragma unroll
-	for (__u32 i = 0; i < MAX_PATH_LEN; i++) {
-		if (i >= len)
-			break;
+	/* clamp_len returns at most 255. Preserve that byte bound after
+	 * inlining on every branch and avoid partially unrolled tail reads. */
+	asm volatile("" : "+r"(len));
+	len &= MAX_PATH_LEN - 1;
+#pragma clang loop unroll(disable)
+	for (__u64 i = 0; i < len; i++) {
 		hash ^= (unsigned char)buf[i];
-		hash *= 0x100000001b3ULL; /* FNV prime */
+		hash *= 0x100000001b3ULL;
 	}
 	return hash;
 }
@@ -174,10 +176,8 @@ static __always_inline __u64 hash_path(const char *buf, __u32 len)
  * revocation: deleting a cgroup's entry to "revoke" its access would make
  * every subsequent exec/open/connect fail open (allowed), the opposite of
  * revocation. The loader must therefore revoke by UPDATING the entry to a
- * deny-by-default cgroup_config (and clearing any stale per-path/per-net
- * allow rules for that cgroup_id from exec_rules/file_rules/net_rules — an
- * old ALLOW rule would otherwise still win over the new deny-by-default),
- * never by deleting it outright.
+ * cgroup_config with deny_override set before cleaning up the rule maps.
+ * A new grant clears that byte only after its complete rule set is ready.
  */
 static __always_inline struct cgroup_config *get_cgroup_config(__u64 cgroup_id)
 {
@@ -277,7 +277,10 @@ static __always_inline void emit_event(__u64 cgroup_id, __u8 type, __u8 decision
 		 * works for every call site, so it replaces the branch here
 		 * rather than special-casing just lsm_file_open.
 		 */
-		__u32 n = path_len & (MAX_PATH_LEN - 1);
+		__u32 n = path_len;
+		/* Retain the explicit byte bound even after LLVM inlining. */
+		asm volatile("" : "+r"(n));
+		n &= MAX_PATH_LEN - 1;
 		bpf_probe_read_kernel(e->path, n, path);
 	}
 
@@ -300,7 +303,7 @@ int trace_execve(struct trace_event_raw_sys_enter *ctx)
 	long n = bpf_probe_read_user_str(path, sizeof(path), (const char *)ctx->args[0]);
 	__u32 len = clamp_len(n);
 
-	__u8 allow = resolve_path_decision(&exec_rules, cgroup_id, path, len, cfg->exec_default_allow);
+	__u8 allow = !cfg->deny_override && resolve_path_decision(&exec_rules, cgroup_id, path, len, cfg->exec_default_allow);
 	__u8 decision = allow ? DECISION_ALLOWED : DECISION_AUDIT_WOULD_DENY;
 	emit_event(cgroup_id, EVENT_TYPE_EXEC, decision, HOOK_MODE_AUDIT, path, len, 0, 0);
 	return 0;
@@ -334,7 +337,7 @@ static __always_inline void handle_file_open(struct trace_event_raw_sys_enter *c
 	__u8 is_device = (len > 5 && path[0] == '/' && path[1] == 'd' && path[2] == 'e' &&
 			   path[3] == 'v' && path[4] == '/');
 	__u8 default_allow = is_device ? cfg->device_default_allow : cfg->file_default_allow;
-	__u8 allow = resolve_path_decision(&file_rules, cgroup_id, path, len, default_allow);
+	__u8 allow = !cfg->deny_override && resolve_path_decision(&file_rules, cgroup_id, path, len, default_allow);
 	__u8 decision = allow ? DECISION_ALLOWED : DECISION_AUDIT_WOULD_DENY;
 	__u8 type = is_device ? EVENT_TYPE_DEVICE_OPEN : EVENT_TYPE_FILE_OPEN;
 	emit_event(cgroup_id, type, decision, HOOK_MODE_AUDIT, path, len, 0, 0);
@@ -374,7 +377,7 @@ int trace_connect(struct trace_event_raw_sys_enter *ctx)
 	__u32 daddr = addr.sin_addr.s_addr;
 	__u16 dport = bpf_ntohs(addr.sin_port);
 
-	__u8 allow = resolve_net_decision(cgroup_id, daddr, dport, cfg->net_default_allow);
+	__u8 allow = !cfg->deny_override && resolve_net_decision(cgroup_id, daddr, dport, cfg->net_default_allow);
 	__u8 decision = allow ? DECISION_ALLOWED : DECISION_AUDIT_WOULD_DENY;
 	emit_event(cgroup_id, EVENT_TYPE_CONNECT, decision, HOOK_MODE_AUDIT, 0, 0, daddr, dport);
 	return 0;
@@ -405,9 +408,9 @@ int BPF_PROG(lsm_exec, struct linux_binprm *bprm, int ret)
 	 * literal return sites here (not a shared variable folded into the one
 	 * below), for the same clang -O2 branchless-codegen verifier reason
 	 * documented on the two return sites further down this function. */
-	if (cfg->benchmark_mode == BENCH_MODE_NOOP)
+	if (!cfg->deny_override && cfg->benchmark_mode == BENCH_MODE_NOOP)
 		return 0;
-	if (cfg->benchmark_mode == BENCH_MODE_MAP_ONLY) {
+	if (!cfg->deny_override && cfg->benchmark_mode == BENCH_MODE_MAP_ONLY) {
 		char bench_path[MAX_PATH_LEN] = {};
 		const char *bench_filename = BPF_CORE_READ(bprm, filename);
 		long bench_n = bpf_probe_read_kernel_str(bench_path, sizeof(bench_path), bench_filename);
@@ -424,7 +427,7 @@ int BPF_PROG(lsm_exec, struct linux_binprm *bprm, int ret)
 	long n = bpf_probe_read_kernel_str(path, sizeof(path), filename);
 	__u32 len = clamp_len(n);
 
-	__u8 allow = resolve_path_decision(&exec_rules, cgroup_id, path, len, cfg->exec_default_allow);
+	__u8 allow = !cfg->deny_override && resolve_path_decision(&exec_rules, cgroup_id, path, len, cfg->exec_default_allow);
 	/* Two fully separate return sites, each a literal constant right at
 	 * its own call site -- NOT a shared variable/ternary, and NOT fixed
 	 * by barrier_var() on a shared variable either (tried both; see git
@@ -444,7 +447,7 @@ int BPF_PROG(lsm_exec, struct linux_binprm *bprm, int ret)
 	 * tracepoint-only audit path never exercised this code, so this bug
 	 * was latent and undetected until now.
 	 */
-	if (cfg->enforcement_mode == HOOK_MODE_ENFORCE && !allow) {
+	if (cfg->deny_override || (cfg->enforcement_mode == HOOK_MODE_ENFORCE && !allow)) {
 		emit_event(cgroup_id, EVENT_TYPE_EXEC, DECISION_DENIED,
 			   HOOK_MODE_ENFORCE, path, len, 0, 0);
 		return -1;
@@ -468,9 +471,9 @@ int BPF_PROG(lsm_file_open, struct file *file, int ret)
 		return 0;
 
 	/* BENCHMARK-ONLY, see lsm_exec's identical comment above. */
-	if (cfg->benchmark_mode == BENCH_MODE_NOOP)
+	if (!cfg->deny_override && cfg->benchmark_mode == BENCH_MODE_NOOP)
 		return 0;
-	if (cfg->benchmark_mode == BENCH_MODE_MAP_ONLY) {
+	if (!cfg->deny_override && cfg->benchmark_mode == BENCH_MODE_MAP_ONLY) {
 		char bench_path[MAX_PATH_LEN] = {};
 		long bench_n = bpf_d_path(&file->f_path, bench_path, sizeof(bench_path));
 		__u32 bench_len = clamp_len_raw(bench_n);
@@ -502,11 +505,11 @@ int BPF_PROG(lsm_file_open, struct file *file, int ret)
 	__u8 is_device = (len > 5 && path[0] == '/' && path[1] == 'd' && path[2] == 'e' &&
 			   path[3] == 'v' && path[4] == '/');
 	__u8 default_allow = is_device ? cfg->device_default_allow : cfg->file_default_allow;
-	__u8 allow = resolve_path_decision(&file_rules, cgroup_id, path, len, default_allow);
+	__u8 allow = !cfg->deny_override && resolve_path_decision(&file_rules, cgroup_id, path, len, default_allow);
 	__u8 type = is_device ? EVENT_TYPE_DEVICE_OPEN : EVENT_TYPE_FILE_OPEN;
 	/* See lsm_exec's comment: two separate return sites, not a shared
 	 * variable, to avoid the branchless-codegen verifier rejection. */
-	if (cfg->enforcement_mode == HOOK_MODE_ENFORCE && !allow) {
+	if (cfg->deny_override || (cfg->enforcement_mode == HOOK_MODE_ENFORCE && !allow)) {
 		emit_event(cgroup_id, type, DECISION_DENIED,
 			   HOOK_MODE_ENFORCE, path, len, 0, 0);
 		return -1;
@@ -533,26 +536,32 @@ int BPF_PROG(lsm_connect, struct socket *sock, struct sockaddr *address, int add
 		return 0; /* IPv6 out of scope for this phase — documented limitation */
 
 	struct sockaddr_in addr = {};
-	if (bpf_core_read(&addr, sizeof(addr), address) != 0)
+	if (bpf_core_read(&addr, sizeof(addr), address) != 0) {
+		if (cfg->deny_override) {
+			emit_event(cgroup_id, EVENT_TYPE_CONNECT, DECISION_DENIED,
+					   HOOK_MODE_ENFORCE, 0, 0, 0, 0);
+			return -1;
+		}
 		return 0;
+	}
 
 	__u32 daddr = addr.sin_addr.s_addr;
 	__u16 dport = bpf_ntohs(addr.sin_port);
 
 	/* BENCHMARK-ONLY, see lsm_exec's identical comment above. */
-	if (cfg->benchmark_mode == BENCH_MODE_NOOP)
+	if (!cfg->deny_override && cfg->benchmark_mode == BENCH_MODE_NOOP)
 		return 0;
-	if (cfg->benchmark_mode == BENCH_MODE_MAP_ONLY) {
+	if (!cfg->deny_override && cfg->benchmark_mode == BENCH_MODE_MAP_ONLY) {
 		__u8 bench_allow = resolve_net_decision(cgroup_id, daddr, dport, cfg->net_default_allow);
 		if (!bench_allow)
 			return -1;
 		return 0;
 	}
 
-	__u8 allow = resolve_net_decision(cgroup_id, daddr, dport, cfg->net_default_allow);
+	__u8 allow = !cfg->deny_override && resolve_net_decision(cgroup_id, daddr, dport, cfg->net_default_allow);
 	/* See lsm_exec's comment: two separate return sites, not a shared
 	 * variable, to avoid the branchless-codegen verifier rejection. */
-	if (cfg->enforcement_mode == HOOK_MODE_ENFORCE && !allow) {
+	if (cfg->deny_override || (cfg->enforcement_mode == HOOK_MODE_ENFORCE && !allow)) {
 		emit_event(cgroup_id, EVENT_TYPE_CONNECT, DECISION_DENIED,
 			   HOOK_MODE_ENFORCE, 0, 0, daddr, dport);
 		return -1;

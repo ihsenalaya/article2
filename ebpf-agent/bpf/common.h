@@ -70,7 +70,7 @@
 #define COUNTER_EMITTED    1
 #define COUNTER_DROPPED    2
 /* LSM_HOOK_ENTERED (Task 10 follow-up): bumped as the FIRST instruction of
- * every lsm/* program, before any cfg lookup or decision logic -- the sole
+ * every LSM program, before any cfg lookup or decision logic -- the sole
  * purpose is to distinguish "the kernel never invoked this hook for the
  * attempted operation" from "the hook ran and computed a decision that the
  * kernel then failed to enforce." G1's DENY reps never observed EPERM
@@ -117,7 +117,8 @@ struct cgroup_config {
 	__u8 net_default_allow;
 	__u8 device_default_allow;
 	__u8 benchmark_mode; /* BENCH_MODE_* -- see doc comment above */
-	__u8 _pad[2];
+	__u8 deny_override; /* invalidated grant, ignore all explicit allows */
+	__u8 _pad;
 };
 
 /* Composite key for exec_rules / file_rules: exact-match hash of a path

@@ -441,6 +441,7 @@ type podTracker struct {
 }
 
 type trackedPod struct {
+	authorizationUnknown  bool
 	podUID                string
 	targetRef             types.NamespacedName // the actual pod's name/namespace — not assumed to equal the policy's own key
 	cgroupIDs             []uint64             // one per container in the pod — see cgroupmap's package doc
@@ -570,6 +571,29 @@ func watchRevocationLoop(ctx context.Context, logger *slog.Logger, watchClient c
 	}
 }
 
+type policyWriter interface {
+	ApplyPlan(*policy.Plan) error
+	RevokeCgroup(uint64) (loader.Invalidation, error)
+}
+
+// Invalidate every leaf even when one map operation fails. Each timestamp
+// brackets just one config write. Cleanup failures are reported separately.
+func invalidate(logger *slog.Logger, writer policyWriter, key types.NamespacedName, ids []uint64, via string) bool {
+	ok := true
+	for _, id := range ids {
+		inv, err := writer.RevokeCgroup(id)
+		if inv.Applied {
+			logger.Info("cgroup invalidation", "policy", key, "cgroupID", id, "via", via,
+				"clock", "CLOCK_MONOTONIC", "before_ns", inv.BeforeNS, "after_ns", inv.AfterNS, "clean", err == nil)
+		}
+		if err != nil {
+			logger.Error("revoke cgroup", "policy", key, "cgroupID", id, "via", via, "config_denied", inv.Applied || inv.AlreadyDenied, "error", err)
+			ok = false
+		}
+	}
+	return ok
+}
+
 // revokeTrackedPolicy applies the revoke-by-default cgroup update and sets
 // revokedAt for a tracked policy key, acquiring tracker.mu itself. Used by
 // watchRevocationLoop, which does not otherwise hold the lock.
@@ -587,19 +611,14 @@ func revokeTrackedPolicy(logger *slog.Logger, tracker *podTracker, bpfAgent *loa
 // what "revoked" actually does -- only in how quickly they notice. A no-op
 // if the key isn't tracked or was already revoked by whichever path got
 // there first.
-func revokeTrackedPolicyLocked(logger *slog.Logger, tracker *podTracker, bpfAgent *loader.Agent, key types.NamespacedName, via string) {
+func revokeTrackedPolicyLocked(logger *slog.Logger, tracker *podTracker, bpfAgent policyWriter, key types.NamespacedName, via string) {
 	info, tracked := tracker.tracked[key]
 	if !tracked || info.revokedAt != nil {
 		return
 	}
-	revokeFailed := false
-	for _, cgroupID := range info.cgroupIDs {
-		if err := bpfAgent.RevokeCgroup(cgroupID); err != nil {
-			logger.Error("revoke cgroup", "policy", key, "cgroupID", cgroupID, "via", via, "error", err)
-			revokeFailed = true
-		}
-	}
-	if revokeFailed {
+	if !invalidate(logger, bpfAgent, key, info.cgroupIDs, via) {
+		info.authorizationUnknown = true
+		tracker.tracked[key] = info
 		return
 	}
 	now := time.Now().UTC()
@@ -608,7 +627,7 @@ func revokeTrackedPolicyLocked(logger *slog.Logger, tracker *podTracker, bpfAgen
 	logger.Info("revoked access", "policy", key, "cgroupIDs", info.cgroupIDs, "via", via)
 }
 
-func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bpfAgent *loader.Agent,
+func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bpfAgent policyWriter,
 	tracker *podTracker, acc *accumulator, nodeName string, mode lsmdetect.Mode, trust trustConfig) {
 	var policies aiopsv1alpha1.RuntimeSecurityPolicyList
 	if err := c.List(ctx, &policies); err != nil {
@@ -684,68 +703,60 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 			continue
 		}
 
-		// Task 11: independently validate this policy against its source
-		// AIPlacementDecision before trusting ANY of its content. effectiveP
-		// is what actually gets applied below: the received policy p if
-		// trusted, or a safe deny-all substitute (same identity/binding,
-		// every rule category forced to DefaultAction=deny with empty
-		// allow-lists) if not -- "the worker rejects it" means deny, not
-		// "skip and leave the cgroup unmonitored."
-		effectiveP := p
+		var result trustverify.Result
 		if trust.enabled {
-			result := trustverify.Verify(ctx, c, trustAnchorPub, trust.ledger, p, string(pod.UID), nodeName, trust.agentImageDigest)
-			if !result.Trusted {
-				logger.Error("Task 11: worker-side D->P validation FAILED, applying safe deny-all plan instead of received policy",
-					"policy", key, "reason", result.Reason)
-				denied := p.DeepCopy()
-				denied.Spec.Exec = aiopsv1alpha1.ExecPolicy{DefaultAction: "deny"}
-				denied.Spec.FileAccess = aiopsv1alpha1.FileAccessPolicy{DefaultAction: "deny"}
-				denied.Spec.NetworkEgress = aiopsv1alpha1.NetworkEgressPolicy{DefaultAction: "deny"}
-				denied.Spec.DeviceAccess = aiopsv1alpha1.DeviceAccessPolicy{DefaultAction: "deny"}
-				effectiveP = denied
-			}
+			result = trustverify.Verify(ctx, c, trustAnchorPub, trust.ledger, p, string(pod.UID), nodeName, trust.agentImageDigest)
+		} else {
+			// Explicit legacy comparison mode only.
+			result = trustverify.Result{Trusted: true, DecisionID: p.Spec.Binding.DecisionID,
+				DecisionHash: p.Spec.Derivation.DecisionHash, PolicyHash: p.Spec.Derivation.PolicyHash}
 		}
-
-		enforcementMode := uint8(0)
-		if effectiveP.Spec.EnforcementMode == "enforce" {
-			enforcementMode = 1
-		}
-		// Apply the same policy to every container's leaf cgroup ID in the
-		// pod — see cgroupmap's package doc for why a pod can have more than
-		// one cgroup ID that bpf_get_current_cgroup_id() might report.
-		applyFailed := false
-		for _, cgroupID := range cgroupIDs {
-			plan, skipped, err := policy.BuildPlan(cgroupID, effectiveP, enforcementMode)
-			if err != nil {
-				logger.Error("build policy plan", "policy", key, "cgroupID", cgroupID, "error", err)
-				applyFailed = true
-				break
+		if !result.Trusted {
+			via := "rejected"
+			if result.Revoked {
+				via = "status"
 			}
-			for _, s := range skipped {
-				logger.Warn("policy rule not enforced/audited (documented limitation)", "policy", key, "field", s.Policy, "cidr", s.CIDR, "reason", s.Reason)
+			logger.Warn("policy denied", "policy", key, "podUID", pod.UID, "generation", p.Generation, "reason", result.Reason)
+			if !invalidate(logger, bpfAgent, key, cgroupIDs, via) {
+				// Incomplete invalidation cannot substantiate signed revocation.
+				result.Revoked = false
 			}
-			if err := bpfAgent.ApplyPlan(plan); err != nil {
-				logger.Error("apply policy plan", "policy", key, "cgroupID", cgroupID, "error", err)
-				applyFailed = true
-				break
+		} else {
+			enforcementMode := uint8(0)
+			if p.Spec.EnforcementMode == "enforce" {
+				enforcementMode = 1
 			}
-		}
-		if applyFailed {
-			continue
-		}
-		if err := markPolicyEnforcementReady(ctx, c, p, &pod, nodeName, cgroupIDs, mode); err != nil {
-			logger.Error("mark policy enforcement ready", "policy", key, "pod", types.NamespacedName{Name: pod.Name, Namespace: pod.Namespace}, "error", err)
-			continue
+			failed := false
+			for _, id := range cgroupIDs {
+				plan, skipped, err := policy.BuildPlan(id, p, enforcementMode)
+				if err == nil {
+					for _, rule := range skipped {
+						logger.Warn("policy rule not enforced/audited (documented limitation)", "policy", key, "field", rule.Policy, "cidr", rule.CIDR, "reason", rule.Reason)
+					}
+					err = bpfAgent.ApplyPlan(plan)
+				}
+				if err != nil {
+					logger.Error("apply policy plan", "policy", key, "cgroupID", id, "error", err)
+					failed = true
+					break
+				}
+			}
+			if failed {
+				invalidate(logger, bpfAgent, key, cgroupIDs, "apply-error")
+				result.Trusted = false
+			}
 		}
 
 		tracker.mu.Lock()
 		prev, hadPrevious := tracker.tracked[key]
-		if !hadPrevious || prev.lastAppliedGeneration != p.Generation {
+		if !hadPrevious || prev.lastAppliedGeneration != p.Generation || prev.podUID != string(pod.UID) || result.Trusted != (prev.revokedAt == nil && !prev.authorizationUnknown) {
 			// Logged once per policy generation (not every poll cycle) so
 			// Phase 6's propagation-time measurement can diff this
 			// timestamp against the policy's own creation/update time —
 			// see experiments/metrics/measure_propagation.sh.
-			logger.Info("applied policy", "policy", key, "generation", p.Generation, "cgroupIDs", cgroupIDs)
+			if result.Trusted {
+				logger.Info("applied policy", "policy", key, "generation", p.Generation, "cgroupIDs", cgroupIDs)
+			}
 			// A genuinely new generation just became enforcement-ready for
 			// these cgroups: forget any first-observed-event timestamp from
 			// a prior generation so the next real eBPF event correctly
@@ -759,32 +770,46 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 			podUID:                string(pod.UID),
 			targetRef:             types.NamespacedName{Name: p.Spec.TargetRef.Name, Namespace: p.Spec.TargetRef.Namespace},
 			cgroupIDs:             cgroupIDs,
-			decisionID:            p.Spec.Binding.DecisionID,
-			decisionHash:          p.Spec.Derivation.DecisionHash,
-			policyHash:            p.Spec.Derivation.PolicyHash,
+			decisionID:            result.DecisionID,
+			decisionHash:          result.DecisionHash,
+			policyHash:            result.PolicyHash,
 			policyGeneration:      p.Generation,
-			lastAuthSync:          time.Now().UTC(),
+			authorizationUnknown:  !result.Trusted && !result.Revoked,
 		}
-		if hadPrevious && prev.podUID == next.podUID {
+		samePod := hadPrevious && prev.podUID == next.podUID
+		if samePod {
 			next.evidenceSequence = prev.evidenceSequence
 			next.lastEvidenceDigest = prev.lastEvidenceDigest
-			// revokedAt is deliberately NOT carried forward: reaching this
-			// line means a policy was just successfully re-applied and
-			// EnforcementReady re-confirmed for this pod, i.e. a fresh grant
-			// -- the pod's *current* authorization is not revoked, even if
-			// an earlier authorization for this same still-running pod was.
-			// Carrying the old timestamp forward here was the root cause of
-			// every revocation-timing measurement finding "revoked access"
-			// only on the first ever revoke-then-reauthorize cycle and
-			// never again: the cleanup loop below skips re-revoking (and
-			// re-logging) any entry with a non-nil revokedAt, so every
-			// subsequent revoke of the same pod was silently treated as
-			// "already revoked" without ever actually flipping the cgroup
-			// or logging the event. Found and fixed 2026-08-10 (H100-E07).
+			next.lastAuthSync = prev.lastAuthSync
+			// No fresh authenticated binding on a failed lookup or bad signature.
+			// Retain the last verified identity for this same Pod only.
+			if !result.Trusted && result.DecisionID == "" {
+				next.decisionID, next.decisionHash, next.policyHash = prev.decisionID, prev.decisionHash, prev.policyHash
+			}
+			// Only a fresh verified grant can clear a prior revocation.
+			if !result.Trusted {
+				next.revokedAt = prev.revokedAt
+			}
+		}
+		now := time.Now().UTC()
+		if result.Trusted {
+			next.lastAuthSync = now
+		}
+		if result.Revoked && next.revokedAt == nil {
+			next.revokedAt = &now
 		}
 		tracker.tracked[key] = next
 		tracker.mu.Unlock()
 		seen[key] = true
+		// A status conflict cannot undo an already applied kernel decision.
+		if result.Trusted {
+			err = markPolicyEnforcementReady(ctx, c, p, &pod, nodeName, cgroupIDs, mode)
+		} else {
+			err = clearPolicyReadiness(ctx, c, p, &pod)
+		}
+		if err != nil {
+			logger.Error("update enforcement readiness", "policy", key, "error", err)
+		}
 	}
 
 	// Revoke any previously tracked policy that has disappeared (deleted, or
@@ -826,6 +851,31 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 		logger.Info("forgot revoked pod (target pod gone)", "policy", key)
 	}
 	tracker.mu.Unlock()
+}
+
+func clearPolicyReadiness(ctx context.Context, c client.Client, p *aiopsv1alpha1.RuntimeSecurityPolicy, pod *corev1.Pod) error {
+	// Drop only this policy's own annotations. Conflicts retry on the next poll.
+	var podErr, policyErr error
+	if pod.Annotations[enforcementPolicyAnnotation] == p.Namespace+"/"+p.Name {
+		delete(pod.Annotations, enforcementPolicyAnnotation)
+		delete(pod.Annotations, enforcementReadyAnnotation)
+		podErr = c.Update(ctx, pod)
+	}
+	status := &p.Status
+	changed := meta.SetStatusCondition(&status.Conditions, metav1.Condition{
+		Type: enforcementReadyConditionType, Status: metav1.ConditionFalse,
+		Reason: "PolicyNotApplied", Message: "No verified grant is active for this generation", ObservedGeneration: p.Generation,
+	})
+	if changed || status.EnforcementReadyAt != nil || status.AppliedPolicyGeneration != 0 || len(status.AppliedCgroupIDs) > 0 {
+		status.EnforcementReadyAt = nil
+		status.EnforcementReadyMonotonicNs = nil
+		status.FirstObservedOperationMonotonicNs = nil
+		status.AppliedPolicyGeneration = 0
+		status.AppliedNodeName = ""
+		status.AppliedCgroupIDs = nil
+		policyErr = c.Status().Update(ctx, p)
+	}
+	return errors.Join(podErr, policyErr)
 }
 
 func markPolicyEnforcementReady(ctx context.Context, c client.Client, p *aiopsv1alpha1.RuntimeSecurityPolicy,
@@ -939,6 +989,9 @@ func recordFirstObservedOperation(ctx context.Context, logger *slog.Logger, c cl
 		if err := c.Get(ctx, policyKey, &policy); err != nil {
 			return client.IgnoreNotFound(err)
 		}
+		if cond := meta.FindStatusCondition(policy.Status.Conditions, enforcementReadyConditionType); cond != nil && cond.Status == metav1.ConditionFalse {
+			return nil
+		}
 		if policy.Status.FirstObservedOperationMonotonicNs != nil {
 			// Already recorded for the current generation -- t_c is defined
 			// as the FIRST observed operation, so a later event must never
@@ -1025,6 +1078,10 @@ func emitEvidence(ctx context.Context, logger *slog.Logger, c client.Client, pol
 	evidenceNamespace string, evidenceMode aiopsv1alpha1.EvidenceMode, monitorEpoch, hookDigest string,
 	heartbeat time.Time, cumulativeDropCount, eventsDroppedSinceLastEvidence int64) (string, int64, bool) {
 
+	if info.authorizationUnknown && info.decisionID == "" {
+		logger.Warn("no authenticated decision for evidence", "policy", policyKey)
+		return "", 0, false
+	}
 	counters := acc.snapshotAll(info.cgroupIDs)
 	now := time.Now().UTC()
 	monitorID := "agent-" + nodeName
@@ -1051,6 +1108,9 @@ func emitEvidence(ctx context.Context, logger *slog.Logger, c client.Client, pol
 	// (actively attempting denied operations post-revocation). Neither
 	// implies the other; a verifier must check both.
 	authState := "authorized"
+	if info.authorizationUnknown {
+		authState = "unknown"
+	}
 	var revokedAtUnix int64
 	if info.revokedAt != nil {
 		authState = "revoked"
