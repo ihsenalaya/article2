@@ -1,0 +1,8 @@
+# QCPU • recovery checks, P00-R1-20261215
+
+Engineering checks only, following the original Azure export test at 4f0504db53928b92443d2417be77268fbc1b76bb. No Azure operations, agent configuration changes or formal repetitions. Use the same collect-evidence binary and the repository RuntimePlacementEvidence CRD in a disposable local kind cluster. Use unsigned objects with a synthetic label as independent progress markers. No inference about authorization or performance.
+
+1. Open a name-filtered watch. Create marker 1. After its row reaches the journal, abruptly kill the local collector and retain the incomplete file. Never count that attempt as successful. Check that the same output cannot be overwritten.
+2. Keep the collector down while updating that UID twice. Record both API responses. Start the collector on a new journal and check the latest snapshot. Independently request a bounded historical watch from the last fully recorded resource version. Compare UID, name, namespace, marker, order and resource version with the API acknowledgements. Treat expired history, missing transitions or duplicates as failures. Never splice retrospective observations into live data.
+3. Start a fresh attempt with a distinct name and UID. Require every acknowledged transition exactly once and a clean close. Remove only the newly created local cluster. Preserve all failures.
+4. Test sealed checkpoint scheduling against a local Git repository with external transports disabled. Check timing boundaries, restart, delivery, interruptions and stale destinations. Use accelerated timing for scheduling, record actual scope, and leave the long-duration GitHub test open.

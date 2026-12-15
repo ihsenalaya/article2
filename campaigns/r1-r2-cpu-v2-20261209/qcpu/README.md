@@ -2,6 +2,8 @@
 
 Plan P00-R1-20261215. This directory contains engineering checks only. The number of formal repetitions is zero.
 
+Read the [local checkpoint](review.md), [Azure observations](cloud/README.md) and [collector failure and publication checks](recovery/README.md) in order. Run the [combined offline replay](cloud/reproduce.sh) from the repository root. Qualification remains partial and external review is pending.
+
 ## Qualification contract
 
 Use source 1da5ef67c206fa003764fdded601aa2b0839d746 for the initial local build. Compile in an isolated Linux amd64 tree from git archive, with the module files read-only. Exclude credentials and untracked files from the build. Pin project artifacts by digest. Verify both Go modules and compare the replay of the three archived releases with the frozen summary. Run a dedicated two-node kind lab in audit mode. Keep each policy and evidence stream until closure. Use fresh run-specific names in the shared evidence namespace. Count every signed revision in scope, including failures and unappraised revisions. Require an exact reference, generation, digest and live Pod identity. Score completeness separately from authorization.

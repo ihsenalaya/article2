@@ -21,7 +21,13 @@ git diff --quiet "$base" "$sha" -- . ":(exclude)$scope/"
 git diff --check "$base" "$sha"
 snapshot=$(mktemp -d "$state/snapshot.XXXXXXXX")
 git archive "$sha" "$scope" | tar -xf - -C "$snapshot"
-(cd "$snapshot/$scope" && sha256sum --quiet -c SHA256SUMS)
+(
+    cd "$snapshot/$scope"
+    export LC_ALL=C
+    test -f SHA256SUMS
+    test -z "$(find . -type l -print -quit)"
+    find . -type f ! -path ./SHA256SUMS -print0 | sort -z | xargs -0 sha256sum | cmp - SHA256SUMS
+)
 test -s "$snapshot/$scope/local/replay.json"
 printf '%s %s\n' "$base" "$sha" > "$state/$sha.pending"
 export GIT_TERMINAL_PROMPT=0
@@ -36,9 +42,13 @@ for delay in 0 5 15; do
     fi
     actual=$(timeout 60 git ls-remote "$remote" "$branch" | cut -f1) || continue
     if [ "$actual" = "$sha" ]; then
-        printf '%s %s %s\n' "$(date -u +%FT%TZ)" "$sha" "$(wc -l < "$snapshot/$scope/SHA256SUMS")" | tee -a "$state/confirmed"
+        # A retry after confirmation must not reset the publication clock.
+        if [[ ! -s "$state/confirmed" || $(tail -n 1 "$state/confirmed" | cut -d' ' -f2) != "$sha" ]]; then
+            printf '%s %s %s\n' "$(date -u +%FT%TZ)" "$sha" "$(wc -l < "$snapshot/$scope/SHA256SUMS")" | tee -a "$state/confirmed"
+        fi
         mv "$state/$sha.pending" "$state/$sha.verified"
         exit 0
     fi
 done
-exit 1
+# Exhausted bounded remote retries. Validation failures exit earlier.
+exit 75
