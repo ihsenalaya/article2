@@ -61,3 +61,5 @@ fig.text(.032,.13,'A    A hash discrepancy can invalidate a signed report while 
 fig.text(.032,.066,'B    Expected outcomes with 95% Wilson intervals. Block 1 is flagged for unrelated stale rules. Shared-host intervals are descriptive.',size=9.1,color=muted)
 for ext in ('svg','pdf','png'):
     fig.savefig(path/('policy-outcomes.'+ext),dpi=220)
+svg=path/'policy-outcomes.svg'
+svg.write_text(''.join(line.rstrip()+'\n' for line in svg.read_text().splitlines()))
