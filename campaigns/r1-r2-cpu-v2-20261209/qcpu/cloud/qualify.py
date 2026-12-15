@@ -43,7 +43,7 @@ def write(p, data):
 
 def ssh(host, cmd, body=None, check=True, timeout=100):
     argv = ["ssh","-F",str(LAB/"ssh_config"),"-o","ControlMaster=auto","-o","ControlPersist=80",
-            "-o","ControlPath="+str(LAB/"cpu-%C"),host,cmd]
+            "-o","ControlPath="+str(LAB/("cpu-"+host)),host,cmd]
     p = sp.run(argv, input=body or b"", capture_output=True, timeout=timeout)
     if check and p.returncode:
         # Keep diagnostics in the private session tree only.

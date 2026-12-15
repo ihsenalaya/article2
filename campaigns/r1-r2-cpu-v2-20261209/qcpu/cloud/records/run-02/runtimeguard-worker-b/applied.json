@@ -1,0 +1,110 @@
+{
+  "apiVersion": "aiops.imperium.io/v1alpha1",
+  "kind": "RuntimeSecurityPolicy",
+  "metadata": {
+    "creationTimestamp": "2026-12-15T14:40:17Z",
+    "generation": 2,
+    "name": "qcpu-eb23991e9bb340",
+    "namespace": "run-qcpu-eb23991e9bb340",
+    "ownerReferences": [
+      {
+        "apiVersion": "aiops.imperium.io/v1alpha1",
+        "blockOwnerDeletion": true,
+        "controller": true,
+        "kind": "AIPlacementDecision",
+        "name": "qcpu-eb23991e9bb340",
+        "uid": "3c63ce77-b22f-4e2a-9f6f-1c0963a5d06d"
+      }
+    ],
+    "resourceVersion": "3406",
+    "uid": "a19e0625-5441-445c-a63d-57e77307e801"
+  },
+  "spec": {
+    "agentIntegrity": {
+      "expectedImageDigest": "ghcr.io/ihsenalaya/runtimeguard-qcpu-agent@sha256:7c0981daffc9958160394b523edbe36492822b2bbaaa590c4483566d311584d6"
+    },
+    "binding": {
+      "decisionEpoch": 1,
+      "decisionID": "run-qcpu-eb23991e9bb340/qcpu-eb23991e9bb340",
+      "decisionNonce": "1797345617066066354",
+      "decisionVersion": 1,
+      "imageDigest": "test-image-digest",
+      "modelDigest": "test-model-digest",
+      "nodeIdentity": "runtimeguard-worker-b",
+      "podSpecHash": "test-pod-spec-hash",
+      "podUID": "7629772b-10f6-4e97-b87c-c137f4b969a9",
+      "runtimeClass": "kata-qemu-snp"
+    },
+    "bpfLock": {},
+    "derivation": {
+      "decisionHash": "f31d38c5fb9527097a310998b220780ecf343f6e0de75d0baf23eb31cd5916c9",
+      "derivationVersion": "runtime-guard-policy-derivation/v1",
+      "evidenceHash": "test-evidence-hash",
+      "policyHash": "fe29a48cd7a1f1907ebc6a0ab5030ac203994f043bf4aa066c47003352e62883",
+      "tokenHash": "8f22813c694ed8e09ec261bc82a26b2227c06526c1d12a61e7f0c5e08be3eebe",
+      "upstreamPolicyHash": "test-policy-hash"
+    },
+    "deviceAccess": {
+      "defaultAction": "deny"
+    },
+    "enforcementMode": "enforce",
+    "exec": {
+      "defaultAction": "allow"
+    },
+    "fileAccess": {
+      "defaultAction": "allow",
+      "deniedPathPrefixes": [
+        "/validation/pilot.txt"
+      ]
+    },
+    "networkEgress": {
+      "defaultAction": "allow"
+    },
+    "placementDecisionRef": {
+      "name": "qcpu-eb23991e9bb340",
+      "namespace": "run-qcpu-eb23991e9bb340"
+    },
+    "targetRef": {
+      "name": "qcpu-eb23991e9bb340",
+      "namespace": "run-qcpu-eb23991e9bb340"
+    }
+  },
+  "status": {
+    "appliedCgroupIDs": [
+      "8524",
+      "8603"
+    ],
+    "appliedNodeName": "runtimeguard-worker-b",
+    "appliedPolicyGeneration": 2,
+    "conditions": [
+      {
+        "lastTransitionTime": "2026-12-15T14:40:17Z",
+        "message": "placement token verified against trust anchor",
+        "reason": "Verified",
+        "status": "True",
+        "type": "Verified"
+      },
+      {
+        "lastTransitionTime": "2026-12-15T14:40:17Z",
+        "message": "policy schema accepted; agent integrity/enforcement status pending node agent (Phase 4)",
+        "reason": "PolicyAccepted",
+        "status": "True",
+        "type": "Ready"
+      },
+      {
+        "lastTransitionTime": "2026-12-15T14:40:17Z",
+        "message": "policy generation 2 applied to 2 cgroup(s) on node runtimeguard-worker-b",
+        "observedGeneration": 2,
+        "reason": "PolicyApplied",
+        "status": "True",
+        "type": "EnforcementReady"
+      }
+    ],
+    "decision": "active",
+    "enforcementReadyAt": "2026-12-15T14:40:17Z",
+    "enforcementReadyMonotonicNs": 330842913428,
+    "evidenceMode": "real",
+    "observedGeneration": 2,
+    "verificationStatus": "Verified"
+  }
+}

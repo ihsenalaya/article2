@@ -1,0 +1,86 @@
+{
+  "runtimeguard-pilot": {
+    "kernel": "6.8.0-1077-azure",
+    "system": "Ubuntu 22.04.5 LTS",
+    "cgroups": "cgroup2fs",
+    "size": "Standard_D4s_v7"
+  },
+  "runtimeguard-control-plane": {
+    "kernel": "6.8.0-1074-azure",
+    "system": "Ubuntu 22.04.5 LTS",
+    "cgroups": "cgroup2fs",
+    "size": "Standard_D4s_v7"
+  },
+  "runtimeguard-worker-a": {
+    "kernel": "6.8.0-1064-azure",
+    "system": "Ubuntu 22.04.5 LTS",
+    "cgroups": "cgroup2fs",
+    "size": "Standard_D8s_v7",
+    "lsm": [
+      {
+        "program": "lsm_exec",
+        "id": 82,
+        "tag": "1e8950fd86db097b",
+        "link": 4
+      },
+      {
+        "program": "lsm_file_open",
+        "id": 83,
+        "tag": "664cfa2a55d93af6",
+        "link": 5
+      },
+      {
+        "program": "lsm_connect",
+        "id": 84,
+        "tag": "9cea04d602dd52a8",
+        "link": 6
+      },
+      {
+        "program": "lsm_bpf_lock",
+        "id": 85,
+        "tag": "8daef5e8a308901c",
+        "link": null
+      }
+    ]
+  },
+  "runtimeguard-worker-b": {
+    "kernel": "6.8.0-1064-azure",
+    "system": "Ubuntu 22.04.5 LTS",
+    "cgroups": "cgroup2fs",
+    "size": "Standard_D8s_v7",
+    "lsm": [
+      {
+        "program": "lsm_exec",
+        "id": 82,
+        "tag": "1e8950fd86db097b",
+        "link": 4
+      },
+      {
+        "program": "lsm_file_open",
+        "id": 83,
+        "tag": "664cfa2a55d93af6",
+        "link": 5
+      },
+      {
+        "program": "lsm_connect",
+        "id": 84,
+        "tag": "9cea04d602dd52a8",
+        "link": 6
+      },
+      {
+        "program": "lsm_bpf_lock",
+        "id": 85,
+        "tag": "8daef5e8a308901c",
+        "link": null
+      }
+    ]
+  },
+  "images": {
+    "calico-node-2n58m": "docker.io/calico/node@sha256:856ac0c261160e7bb967ab43b31598fa89633b33eb2ee292e17384272d929e22",
+    "calico-node-6jnkj": "docker.io/calico/node@sha256:856ac0c261160e7bb967ab43b31598fa89633b33eb2ee292e17384272d929e22",
+    "calico-node-tljgk": "docker.io/calico/node@sha256:856ac0c261160e7bb967ab43b31598fa89633b33eb2ee292e17384272d929e22",
+    "runtime-guard-agent-a-pdhg8": "ghcr.io/ihsenalaya/runtimeguard-qcpu-agent@sha256:7c0981daffc9958160394b523edbe36492822b2bbaaa590c4483566d311584d6",
+    "runtime-guard-agent-b-vdl8l": "ghcr.io/ihsenalaya/runtimeguard-qcpu-agent@sha256:7c0981daffc9958160394b523edbe36492822b2bbaaa590c4483566d311584d6",
+    "runtime-guard-operator-controller-manager-9b7f45fc6-cgfdz": "ghcr.io/ihsenalaya/runtimeguard-qcpu-manager@sha256:b67dab515387968f62ba61e03c92bbbbfb2900c6780d578e15ac84e7623b835f"
+  }
+}
