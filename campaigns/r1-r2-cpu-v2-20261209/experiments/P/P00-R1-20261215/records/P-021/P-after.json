@@ -1,0 +1,196 @@
+{
+  "apiVersion": "aiops.imperium.io/v1alpha1",
+  "kind": "RuntimeSecurityPolicy",
+  "metadata": {
+    "creationTimestamp": "2026-12-15T20:05:22Z",
+    "generation": 3,
+    "managedFields": [
+      {
+        "apiVersion": "aiops.imperium.io/v1alpha1",
+        "fieldsType": "FieldsV1",
+        "fieldsV1": {
+          "f:metadata": {
+            "f:ownerReferences": {
+              ".": {},
+              "k:{\"uid\":\"80457452-4f72-4cf3-a090-c64aac9ddcdd\"}": {}
+            }
+          },
+          "f:spec": {
+            ".": {},
+            "f:agentIntegrity": {
+              ".": {},
+              "f:expectedImageDigest": {}
+            },
+            "f:binding": {},
+            "f:bpfLock": {},
+            "f:derivation": {},
+            "f:deviceAccess": {
+              ".": {},
+              "f:defaultAction": {}
+            },
+            "f:enforcementMode": {},
+            "f:exec": {
+              ".": {},
+              "f:defaultAction": {}
+            },
+            "f:fileAccess": {
+              ".": {},
+              "f:defaultAction": {}
+            },
+            "f:networkEgress": {
+              ".": {},
+              "f:defaultAction": {}
+            },
+            "f:placementDecisionRef": {
+              ".": {},
+              "f:name": {},
+              "f:namespace": {}
+            },
+            "f:targetRef": {
+              ".": {},
+              "f:name": {},
+              "f:namespace": {}
+            }
+          }
+        },
+        "manager": "manager",
+        "operation": "Update",
+        "time": "2026-12-15T20:05:25Z"
+      },
+      {
+        "apiVersion": "aiops.imperium.io/v1alpha1",
+        "fieldsType": "FieldsV1",
+        "fieldsV1": {
+          "f:status": {
+            ".": {},
+            "f:conditions": {
+              ".": {},
+              "k:{\"type\":\"Ready\"}": {
+                ".": {},
+                "f:lastTransitionTime": {},
+                "f:message": {},
+                "f:reason": {},
+                "f:status": {},
+                "f:type": {}
+              },
+              "k:{\"type\":\"Verified\"}": {
+                ".": {},
+                "f:lastTransitionTime": {},
+                "f:message": {},
+                "f:reason": {},
+                "f:status": {},
+                "f:type": {}
+              }
+            },
+            "f:decision": {},
+            "f:observedGeneration": {},
+            "f:rejectionReason": {},
+            "f:verificationStatus": {}
+          }
+        },
+        "manager": "manager",
+        "operation": "Update",
+        "subresource": "status",
+        "time": "2026-12-15T20:05:25Z"
+      },
+      {
+        "apiVersion": "aiops.imperium.io/v1alpha1",
+        "fieldsType": "FieldsV1",
+        "fieldsV1": {
+          "f:status": {
+            "f:conditions": {
+              "k:{\"type\":\"EnforcementReady\"}": {
+                ".": {},
+                "f:lastTransitionTime": {},
+                "f:message": {},
+                "f:observedGeneration": {},
+                "f:reason": {},
+                "f:status": {},
+                "f:type": {}
+              }
+            },
+            "f:evidenceMode": {}
+          }
+        },
+        "manager": "agent",
+        "operation": "Update",
+        "subresource": "status",
+        "time": "2026-12-15T20:05:26Z"
+      }
+    ],
+    "name": "rgp-p-021-4d023e1b",
+    "namespace": "run-rgp-p-021-4d023e1b",
+    "ownerReferences": [
+      {
+        "apiVersion": "aiops.imperium.io/v1alpha1",
+        "blockOwnerDeletion": true,
+        "controller": true,
+        "kind": "AIPlacementDecision",
+        "name": "rgp-p-021-4d023e1b",
+        "uid": "80457452-4f72-4cf3-a090-c64aac9ddcdd"
+      }
+    ],
+    "resourceVersion": "7996",
+    "uid": "81c73efb-20f9-4f43-8d14-d2dd6151eabc"
+  },
+  "spec": {
+    "agentIntegrity": {
+      "expectedImageDigest": "ghcr.io/ihsenalaya/runtimeguard-qcpu-agent@sha256:d7308de431b13c2ad8401d2f506e0078bc9b5dc7e282e04eef5654c3f98fe3d7"
+    },
+    "binding": {},
+    "bpfLock": {},
+    "derivation": {},
+    "deviceAccess": {
+      "defaultAction": "deny"
+    },
+    "enforcementMode": "audit",
+    "exec": {
+      "defaultAction": "deny"
+    },
+    "fileAccess": {
+      "defaultAction": "deny"
+    },
+    "networkEgress": {
+      "defaultAction": "deny"
+    },
+    "placementDecisionRef": {
+      "name": "rgp-p-021-4d023e1b",
+      "namespace": "run-rgp-p-021-4d023e1b"
+    },
+    "targetRef": {
+      "name": "rgp-p-021-4d023e1b",
+      "namespace": "run-rgp-p-021-4d023e1b"
+    }
+  },
+  "status": {
+    "conditions": [
+      {
+        "lastTransitionTime": "2026-12-15T20:05:22Z",
+        "message": "policy schema accepted; agent integrity/enforcement status pending node agent (Phase 4)",
+        "reason": "PolicyAccepted",
+        "status": "True",
+        "type": "Ready"
+      },
+      {
+        "lastTransitionTime": "2026-12-15T20:05:25Z",
+        "message": "upstream AIPlacementDecision is revoked",
+        "reason": "DecisionRevoked",
+        "status": "False",
+        "type": "Verified"
+      },
+      {
+        "lastTransitionTime": "2026-12-15T20:05:26Z",
+        "message": "No verified grant is active for this generation",
+        "observedGeneration": 3,
+        "reason": "PolicyNotApplied",
+        "status": "False",
+        "type": "EnforcementReady"
+      }
+    ],
+    "decision": "rejected",
+    "evidenceMode": "real",
+    "observedGeneration": 3,
+    "rejectionReason": "upstream AIPlacementDecision is revoked",
+    "verificationStatus": "Failed"
+  }
+}
