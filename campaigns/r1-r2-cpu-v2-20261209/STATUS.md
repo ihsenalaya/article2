@@ -11,6 +11,7 @@
 | [S00-R1-20261216](experiments/S/S00-R1-20261216/README.md) | Qualification held | Seven commissioning slots. Five emitting Pods. Zero formal starts. |
 | [S00-R1-20261216-Q2](experiments/S/S00-R1-20261216-Q2/README.md) | Partial, SC09 hold | 63 starts, 62 clean. S-063 retained with 9 forbidden receipts and 10 residual rules. 57 unattempted. Follow-up was offline at Q2 closure. |
 | [S00-R2-20261216](experiments/S/S00-R2-20261216/README.md) | Blocked in qualification | SC09 retry unmet. Four control Pods and 38 fixtures, 851 forbidden fixture receipts. No pilots or formal starts. CPU release confirmed. |
+| [S00-R3-20261216-A3-02](review/S/S00-R3-20261216-A3-02/README.md) | Partial, operational hold between blocks | 44 of 120 verified, 44 clean, 44,000 calls linked. 76 unstarted. Four excluded pilots. VM release confirmed. |
 | R2.6 | Historical C3 re-read | No new C3 measurement. |
 | Other studies | Outside this session | See [existing V2 performance status](formal/STATUS.md). |
 

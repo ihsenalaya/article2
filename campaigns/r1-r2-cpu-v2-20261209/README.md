@@ -1,6 +1,12 @@
 # RuntimeGuard R1/R2 CPU revision
 
-## S · 16 December 2026 · S00-R2 qualification blocked
+## S · 16 December 2026 · 44 of 120 starts verified, series suspended
+
+[Interim review](review/S/S00-R3-20261216-A3-02/README.md) · [Evidence](experiments/S/S00-R3-20261216-A3-02/README.md) · [Protocol](protocol/S00-R3-20261216-A3-02/) · [Ledger](experiments/S/S00-R3-20261216-A3-02/ledger.jsonl)
+
+All 44 starts passed replay and cleanup. All 44,000 calls were matched. The derivative had 1,099 forbidden receipts before activation. The revision had none in 22 starts. The operator suspended acquisition before the next block due to controller clock headroom. There were no incomplete reservations. The remaining 76 positions were never started. The original boot constraint prevents pooling with a restarted worker. No other S series contributes to these counts.
+
+### S00-R2 qualification blocked
 
 [New attempt](experiments/S/S00-R2-20261216/README.md) · [Evidence](experiments/S/S00-R2-20261216/audit/results/summary.json) · [Review](review/S/S00-R2-20261216/README.md). Zero of 120 formal starts. The parent disappearance case was observed. The parent annotation conflict with successful retry remains unverified. Four control Pods and 38 dedicated fixtures are retained separately. The reservation ended with all four CPU VMs confirmed deallocated.
 
