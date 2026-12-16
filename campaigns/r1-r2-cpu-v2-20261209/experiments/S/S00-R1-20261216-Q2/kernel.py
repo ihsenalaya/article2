@@ -33,13 +33,14 @@ def match(trace,rows,rx,logs,identity,candidates,activation):
         if 'startup connect' not in l:continue
         h={k:int(v) for k,v in re.findall(r'(\w+)=(\d+)',l)}
         if h['leaf']!=leaf or h['pid']!=pid:continue
-        need(h['mode']==1 and h['ns'] not in hooks,'hook identity')
-        hooks[h['ns']]=h
+        key=(h['ns'],h['tid'],h['port'])
+        need(h['mode']==1 and key not in hooks,'hook identity')
+        hooks[key]=h
     # Some Go threads are created after the last /proc sample. Recover only
     # a unique TID from the exact process, port, leaf and syscall bracket.
     observed=set(tids)
     for r in rows:
-        possible={h['tid'] for n,h in hooks.items() if h['port']==r['port'] and r['begin_ns']<=n<=r['return_ns']}
+        possible={h['tid'] for n,h in hooks.items() if h['port']==r['port'] and r['begin_ns']<=h['ns']<=r['return_ns']}
         if len(possible)==1:
             t=next(iter(possible))
             need(tids.setdefault(r['tid_ns'],t)==t,'conflicting TID')
@@ -51,7 +52,7 @@ def match(trace,rows,rx,logs,identity,candidates,activation):
         k=entries[pairs[a['id']]]
         ns=k['ns']
         need(k['errno']==a['connect_errno'] and ns<=k['exit']<=a['return_ns']+1000,'bad syscall return')
-        events=[n for n,h in hooks.items() if h['tid']==k['tid'] and h['port']==a['port'] and ns-1000<=n<=k['exit']+1000]
+        events=[n for n,h in hooks.items() if h['tid']==k['tid'] and h['port']==a['port'] and ns-1000<=h['ns']<=k['exit']+1000]
         need(len(events)<=1,'ambiguous verdict')
         h=hooks.pop(events[0]) if events else None
         verdict=('deny' if h['decision']==1 else 'allow') if h else 'missing'

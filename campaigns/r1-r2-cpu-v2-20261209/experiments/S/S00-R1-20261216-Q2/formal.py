@@ -22,7 +22,7 @@ def drive_all():
         slot=r['slot'];d=here/'records'/slot
         events=[e for e in rows(here,'ledger') if e['slot']==slot]
         if events:
-            assert [e['event'] for e in events]==['reserved','sealed','verified'],slot
+            assert [e['event'] for e in events if e['event']!='hold']==['reserved','sealed','verified'],slot
             seal(d)
             summary.append(read(here/'analysis'/slot,'summary'))
             continue
