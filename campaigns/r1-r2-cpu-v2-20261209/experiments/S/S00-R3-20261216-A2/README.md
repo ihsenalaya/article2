@@ -5,3 +5,7 @@ Same approved experimental design, original budget and absolute deadline as [the
 The enclosing supervisor now owns a distinct lock. The formal controller retains its original exclusive writer lock. The integration test reproduces the previous rejection and reaches a simulated first dispatch under the new supervisor lock. The specimen logs reflect the original publicly reviewable source. No private material or machine credentials are included.
 
 The technical restart requires fresh controls, both SC09 trajectories, four fresh pilots and a separate recoverable freeze. The binary payloads, launch protocol, observer criteria and analysis are unchanged. Only the paths in the two generated Python scripts listed in recovery.json differ. The exact predecessor randomization seed is retained. The NRI facility was present in the host runtime but this path uses OCI only. NRI is not required or selected.
+
+## Technical stop during setup
+
+The first worker snapshot did not find the complete expected set of three attached programs. The original deployment had not yet been replaced. No control, diagnostic, pilot, formal reservation or audit activation occurred. The later restoration check found all three hooks and clean tables. The original agent then reported one restart. The exact transient state at the earlier failed read is unknown. The runtime configuration was restored and every CPU instance confirmed deallocated. The staged audit policy was never installed. No result from this attempt is used for inference.
