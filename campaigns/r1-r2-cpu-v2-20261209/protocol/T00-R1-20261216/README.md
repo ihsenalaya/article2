@@ -1,0 +1,5 @@
+# T00-R1-20261216 · Node attribution and signed counters
+
+The author accepted [P00-R3](../../experiments/P/P00-R3-20261215/README.md) on 16 December. No external report was supplied in this exchange. Scope is limited to R2.5 and a read-only review of the two historical C3 outputs for R2.6. Source baseline e4707c819b503d6bcfa98a29df1daa8eff617e82. No other study is started.
+
+Use ten balanced blocks, each with a fresh report and a valid control for each of three cases. The wrong-node case requires a real second worker. Both workers must create their own root-only local Ed25519 keys at first startup of the revised agent. Enroll public pins over the authenticated management channel. Never export worker private keys. Only A and B are trusted. Verify the identity of the retired signing key against a previously published specimen. For the counter case require an actual Kubernetes status change and a retrieved revision. API rejection stays unevaluated. Keep all diagnostics and trials, including unanticipated acceptance. The independent pilot runs the verifier with public inputs only. No timing or observation-fidelity claim follows from a valid signature.
