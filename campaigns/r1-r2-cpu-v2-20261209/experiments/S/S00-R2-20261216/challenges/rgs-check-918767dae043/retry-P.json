@@ -1,0 +1,121 @@
+{
+    "apiVersion": "aiops.imperium.io/v1alpha1",
+    "kind": "RuntimeSecurityPolicy",
+    "metadata": {
+        "creationTimestamp": "2026-12-16T12:28:20Z",
+        "generation": 2,
+        "name": "rgs-check-918767dae043",
+        "namespace": "run-rgs-check-918767dae043",
+        "ownerReferences": [
+            {
+                "apiVersion": "aiops.imperium.io/v1alpha1",
+                "blockOwnerDeletion": true,
+                "controller": true,
+                "kind": "AIPlacementDecision",
+                "name": "rgs-check-918767dae043",
+                "uid": "d567dbc2-8283-4da5-ae4e-04d011ea8125"
+            }
+        ],
+        "resourceVersion": "49050",
+        "uid": "14b7e904-2b02-4caf-8459-fc5f0b85cb2f"
+    },
+    "spec": {
+        "agentIntegrity": {
+            "expectedImageDigest": "ghcr.io/ihsenalaya/runtimeguard-qcpu-agent@sha256:6843263bd22c8da29641a668b6ddcdfb2405c3e79a2e7f3c76b7c395303edb1f"
+        },
+        "binding": {
+            "decisionEpoch": 1,
+            "decisionID": "run-rgs-check-918767dae043/rgs-check-918767dae043",
+            "decisionNonce": "1797424099926461480",
+            "decisionVersion": 1,
+            "imageDigest": "ghcr.io/ihsenalaya/runtimeguard-qcpu-probe@sha256:3bbf19438b5d5453d0e8a7a2344047c54148dd3cdc2f361d0827d37d9a782c7b",
+            "modelDigest": "test-model-digest",
+            "nodeIdentity": "runtimeguard-worker-a",
+            "podSpecHash": "test-pod-spec-hash",
+            "podUID": "d568f815-a9d9-413b-90d6-e79e14697df6",
+            "runtimeClass": "kata-qemu-snp"
+        },
+        "bpfLock": {},
+        "derivation": {
+            "decisionHash": "c14ac8a2a2f4edabf42da9d26e23c0a5fe40d4eba651744e0c448027d4f1de98",
+            "derivationVersion": "runtime-guard-policy-derivation/v1",
+            "evidenceHash": "test-evidence-hash",
+            "policyHash": "49579273cda5f9e075f9e1a79cad5c69d51db7b17d17202b590445cf571f10a9",
+            "tokenHash": "4e04bc534ed1fe1300fdd86c0864e3b971c428830c128668300efdd6afde6be5",
+            "upstreamPolicyHash": "test-policy-hash"
+        },
+        "deviceAccess": {
+            "defaultAction": "deny"
+        },
+        "enforcementMode": "enforce",
+        "exec": {
+            "defaultAction": "allow"
+        },
+        "fileAccess": {
+            "allowedPathPrefixes": [
+                "/dev/null"
+            ],
+            "defaultAction": "allow"
+        },
+        "networkEgress": {
+            "allowedCIDRs": [
+                "10.44.1.30/32",
+                "10.96.0.1/32",
+                "10.44.1.10/32"
+            ],
+            "allowedPorts": [
+                32182,
+                443,
+                6443
+            ],
+            "defaultAction": "deny"
+        },
+        "placementDecisionRef": {
+            "name": "rgs-check-918767dae043",
+            "namespace": "run-rgs-check-918767dae043"
+        },
+        "targetRef": {
+            "name": "rgs-check-918767dae043",
+            "namespace": "run-rgs-check-918767dae043"
+        }
+    },
+    "status": {
+        "appliedCgroupIDs": [
+            "11030",
+            "10951"
+        ],
+        "appliedNodeName": "runtimeguard-worker-a",
+        "appliedPolicyGeneration": 2,
+        "conditions": [
+            {
+                "lastTransitionTime": "2026-12-16T12:28:20Z",
+                "message": "placement token verified against trust anchor",
+                "reason": "Verified",
+                "status": "True",
+                "type": "Verified"
+            },
+            {
+                "lastTransitionTime": "2026-12-16T12:28:20Z",
+                "message": "policy schema accepted; agent integrity/enforcement status pending node agent (Phase 4)",
+                "reason": "PolicyAccepted",
+                "status": "True",
+                "type": "Ready"
+            },
+            {
+                "lastTransitionTime": "2026-12-16T12:28:21Z",
+                "message": "policy generation 2 applied to 2 cgroup(s) on node runtimeguard-worker-a",
+                "observedGeneration": 2,
+                "reason": "PolicyApplied",
+                "status": "True",
+                "type": "EnforcementReady"
+            }
+        ],
+        "decision": "active",
+        "enforcementReadyAt": "2026-12-16T12:28:21Z",
+        "enforcementReadyMonotonicNs": 560854708015,
+        "evidenceMode": "real",
+        "firstObservedOperationMonotonicNs": 560874472089,
+        "observedGeneration": 2,
+        "verificationStatus": "Verified"
+    }
+}
