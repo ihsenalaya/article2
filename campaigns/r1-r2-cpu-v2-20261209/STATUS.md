@@ -9,6 +9,7 @@
 | R2.2 case 2 | Shared with P status trials | Ten observations, zero additional trials. |
 | [T00-R1-20261216](experiments/T/T00-R1-20261216/README.md) | Accepted by the author | 30 pairs, 30 accepted controls and 30 expected rejections. Three pilots excluded. |
 | [S00-R1-20261216](experiments/S/S00-R1-20261216/README.md) | Qualification held | Seven commissioning slots. Five emitting Pods. Zero formal starts. |
+| [S00-R1-20261216-Q2](experiments/S/S00-R1-20261216-Q2/README.md) | Partial, SC09 hold | 63 starts, 62 clean. S-063 retained with 9 forbidden receipts and 10 residual rules. 57 unattempted. Follow-up tested offline only. |
 | R2.6 | Historical C3 re-read | No new C3 measurement. |
 | Other studies | Outside this session | See [existing V2 performance status](formal/STATUS.md). |
 

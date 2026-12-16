@@ -1,6 +1,10 @@
 # RuntimeGuard R1/R2 CPU revision
 
-## S · 16 December 2026 · Qualification held
+## S · 16 December 2026 · Partial, suspended on SC09
+
+[Q2 report](experiments/S/S00-R1-20261216-Q2/README.md) · [Data](experiments/S/S00-R1-20261216-Q2/records/) · [Figure](experiments/S/S00-R1-20261216-Q2/analysis/summary.png) · [Review](review/S/S00-R1-20261216-Q2/README.md). Of 120 planned starts, 63 executed, 62 passed all checks and 57 remain unattempted. The cleanup-only derivative had 31/32 starts with a forbidden pre-activation receipt, including S-063 on hold. The revision had 0/31 and a longer wait to exec. The [follow-up candidate](experiments/S/S00-R1-20261216-Q2/incident.md) has only offline evidence. VMs released.
+
+### Initial S qualification
 
 [First acquisition](experiments/S/S00-R1-20261216/README.md) · [Plan](protocol/S00-R1-20261216/README.md) · [Pilot results](experiments/S/S00-R1-20261216/analysis/pilots.csv). Premature S2 capture and archived cleanup failure. No formal starts.
 
