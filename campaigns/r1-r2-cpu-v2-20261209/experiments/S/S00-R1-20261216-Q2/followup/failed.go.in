@@ -1,0 +1,63 @@
+package main
+
+import (
+	"context"
+	"log/slog"
+
+	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+)
+
+// The poll goroutine owns this journal. It never feeds evidence, readiness,
+// policy decisions, revocation of live grants or first-application detection.
+type failedPlans map[string]trackedPod
+
+func (t *podTracker) rememberFailed(p *corev1.Pod, ids []uint64) {
+	if len(ids) == 0 {
+		return
+	}
+	if t.failed == nil {
+		t.failed = make(failedPlans)
+	}
+	uid := string(p.UID)
+	pending := t.failed[uid]
+	pending.podUID = uid
+	pending.targetRef = client.ObjectKeyFromObject(p)
+	pending.cleanupOnly = cleanupHistory(pending, trackedPod{podUID: uid, cgroupIDs: ids})
+	t.failed[uid] = pending
+}
+
+// Called under the original lock, after readiness succeeds.
+func (t *podTracker) mergeFailed(next trackedPod) {
+	for id := range t.failed[next.podUID].cleanupOnly {
+		next.cleanupOnly[id] = true
+	}
+	delete(t.failed, next.podUID)
+}
+
+// Handles deletion without another successful reconciliation. Only after
+// the ordinary loop has retired any still-tracked instance of that UID.
+func (t *podTracker) retireFailed(ctx context.Context, c client.Reader, logger *slog.Logger, revoke func(uint64) error) {
+outer:
+	for uid, pending := range t.failed {
+		for _, info := range t.tracked {
+			if info.podUID == uid {
+				continue outer
+			}
+		}
+		var p corev1.Pod
+		err := c.Get(ctx, pending.targetRef, &p)
+		if err != nil && !apierrors.IsNotFound(err) {
+			continue
+		}
+		if err == nil && string(p.UID) == uid {
+			continue
+		}
+		if err := cleanupGone(t.cleanupRoot, pending, revoke); err != nil {
+			logger.Warn("deferred failed-plan cleanup", "podUID", uid, "error", err)
+			continue
+		}
+		delete(t.failed, uid)
+	}
+}

@@ -1,0 +1,17 @@
+--- a/cmd/agent/main.go
++++ b/cmd/agent/main.go
+@@ -435,0 +436 @@
++	failed      failedPlans
+@@ -721 +722 @@
+-		for _, cgroupID := range cgroupIDs {
++		for i, cgroupID := range cgroupIDs {
+@@ -723,0 +725 @@
++				tracker.rememberFailed(&pod, cgroupIDs[:i])
+@@ -734,0 +737 @@
++				tracker.rememberFailed(&pod, cgroupIDs[:i+1])
+@@ -743,0 +747 @@
++			tracker.rememberFailed(&pod, cgroupIDs)
+@@ -792,0 +797 @@
++		tracker.mergeFailed(next)
+@@ -844,0 +850 @@
++	tracker.retireFailed(ctx, c, logger, bpfAgent.RevokeCgroup)

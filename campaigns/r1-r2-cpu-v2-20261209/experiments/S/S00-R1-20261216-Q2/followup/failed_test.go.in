@@ -1,0 +1,101 @@
+package main
+
+import (
+	"context"
+	"log/slog"
+	"os"
+	"testing"
+
+	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/runtime/schema"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+)
+
+type podLookup struct {
+	client.Reader
+	p   corev1.Pod
+	err error
+}
+
+func (r podLookup) Get(_ context.Context, _ client.ObjectKey, obj client.Object, _ ...client.GetOption) error {
+	*obj.(*corev1.Pod) = r.p
+	return r.err
+}
+
+func TestS063Conflict(t *testing.T) {
+	tr := newPodTracker(t.TempDir())
+	var pod corev1.Pod
+	pod.Name = "trial"
+	pod.Namespace = "isolated"
+	pod.UID = "old"
+	ids := []uint64{48218}
+	tr.rememberFailed(&pod, ids)
+	ids[0] = 0
+	tr.rememberFailed(&pod, []uint64{48218})
+	if len(tr.tracked) != 0 {
+		t.Fatal("failed write created a live grant")
+	}
+	unrelated := trackedPod{podUID: "new", cleanupOnly: map[uint64]bool{}}
+	tr.mergeFailed(unrelated)
+	if len(unrelated.cleanupOnly) != 0 {
+		t.Fatal("UID mismatch")
+	}
+	var prev trackedPod
+	for _, ids := range [][]uint64{{48297, 48376}, {48297}, {48297, 48455}, {48297}} {
+		next := trackedPod{podUID: "old", cgroupIDs: ids}
+		next.cleanupOnly = cleanupHistory(prev, next)
+		tr.mergeFailed(next)
+		if len(next.cgroupIDs) != len(ids) || next.cgroupIDs[0] != 48297 {
+			t.Fatal("changed live IDs")
+		}
+		prev = next
+	}
+	if len(tr.failed) != 0 || len(prev.cleanupOnly) != 4 {
+		t.Fatal(prev.cleanupOnly)
+	}
+	removed := map[uint64]int{}
+	if err := cleanupGone(tr.cleanupRoot, prev, func(id uint64) error { removed[id]++; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	if len(removed) != 3 || removed[48218] != 1 || removed[48297] != 0 {
+		t.Fatal(removed)
+	}
+}
+
+func TestS063NoSuccessfulRetry(t *testing.T) {
+	tr := newPodTracker(t.TempDir())
+	var r podLookup
+	r.p.UID = "old"
+	tr.rememberFailed(&r.p, []uint64{48218})
+	count := 0
+	attempt := func(err error) {
+		tr.retireFailed(context.Background(), r, slog.Default(), func(id uint64) error {
+			if id != 48218 {
+				t.Fatal(id)
+			}
+			count++
+			return err
+		})
+	}
+	attempt(nil)
+	r.err = os.ErrPermission
+	attempt(nil)
+	r.err = apierrors.NewNotFound(schema.GroupResource{Resource: "pods"}, "trial")
+	key := client.ObjectKeyFromObject(&r.p)
+	tr.tracked[key] = trackedPod{podUID: "old"}
+	attempt(nil)
+	if count != 0 {
+		t.Fatal("premature deletion")
+	}
+	delete(tr.tracked, key)
+	attempt(os.ErrPermission)
+	if len(tr.failed) != 1 {
+		t.Fatal("lost pending IDs")
+	}
+	attempt(nil)
+	attempt(nil)
+	if count != 2 || len(tr.failed) != 0 {
+		t.Fatal(count)
+	}
+}
