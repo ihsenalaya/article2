@@ -1,0 +1,54 @@
+{
+  "cause": "The Pod ran to completion, all 1000 attempts were archived and joined, but no externally valid signed report existed in its live window. The agent revoked access to an earlier leaf, re-authorized the application leaf, and from then on five consecutive signed reports (sequences 3 to 7) failed the external check with a payload digest mismatch while every other check passed. Reports 1, 2 and 8 verified. Without a valid, bracketed, signed report the activation of the leaf cannot be attested, so the activation proof files were never written and the export gate held the series.",
+  "error": "hold before deletion: D-final.json",
+  "evidence": {
+    "appraised_reports": 8,
+    "authorization_states": [
+      "authorized",
+      "revoked",
+      "authorized",
+      "revoked"
+    ],
+    "cgroup_ids_seen": [
+      36445,
+      36366,
+      36524
+    ],
+    "failed_checks": [
+      "signature"
+    ],
+    "invalid_reports": 8,
+    "other_starts_with_a_valid_bracketed_report": 49,
+    "sequences_invalid": [
+      3,
+      4,
+      5,
+      6,
+      7
+    ]
+  },
+  "held_slot": {
+    "condition": "S2",
+    "slot": "SR4-051",
+    "version": "baseline"
+  },
+  "ledger_rows": 152,
+  "partial_block": {
+    "block": 13,
+    "held": "SR4-051",
+    "not_started": [
+      "SR4-052"
+    ],
+    "verified": [
+      "SR4-049",
+      "SR4-050"
+    ]
+  },
+  "pooling": "The 50 verified starts stay archived and are analysed separately. None is pooled into the denominator of the successor.",
+  "restoration": "The supervisor deallocated the four VM. The private restoration then stopped on a policy of SR4-051 that remained in the cluster; it was removed by hand in a separate short session, together with its namespace and placement evidence. Nothing of any other start was touched.",
+  "series": "S00-R4-20261216-E",
+  "stage": "formal measurement, block 13",
+  "successor": "S00-R4-20261216-F",
+  "verified_starts": 50,
+  "whole_blocks": 12
+}
