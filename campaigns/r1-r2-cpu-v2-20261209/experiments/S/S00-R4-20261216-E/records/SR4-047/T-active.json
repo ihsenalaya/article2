@@ -1,0 +1,128 @@
+{
+  "apiVersion": "aiops.imperium.io/v1alpha1",
+  "kind": "RuntimePlacementEvidence",
+  "metadata": {
+    "creationTimestamp": "2026-12-16T23:19:58Z",
+    "generation": 1,
+    "managedFields": [
+      {
+        "apiVersion": "aiops.imperium.io/v1alpha1",
+        "fieldsType": "FieldsV1",
+        "fieldsV1": {
+          "f:spec": {
+            ".": {},
+            "f:nodeName": {},
+            "f:policyRef": {
+              ".": {},
+              "f:name": {},
+              "f:namespace": {}
+            },
+            "f:targetRef": {
+              ".": {},
+              "f:name": {},
+              "f:namespace": {}
+            }
+          }
+        },
+        "manager": "agent",
+        "operation": "Update",
+        "time": "2026-12-16T23:19:58Z"
+      },
+      {
+        "apiVersion": "aiops.imperium.io/v1alpha1",
+        "fieldsType": "FieldsV1",
+        "fieldsV1": {
+          "f:status": {
+            ".": {},
+            "f:agentIntegrity": {
+              ".": {},
+              "f:digestVerified": {},
+              "f:imageDigest": {}
+            },
+            "f:authorizationState": {},
+            "f:behavior": {
+              ".": {},
+              "f:connectAllowed": {},
+              "f:connectDenied": {}
+            },
+            "f:cgroupID": {},
+            "f:conformance": {},
+            "f:decisionHash": {},
+            "f:decisionID": {},
+            "f:evidenceMode": {},
+            "f:evidenceSequence": {},
+            "f:hookSetDigest": {},
+            "f:lastAuthorizationSync": {},
+            "f:lastHeartbeat": {},
+            "f:monitorEpoch": {},
+            "f:monitorID": {},
+            "f:podUID": {},
+            "f:policyGeneration": {},
+            "f:policyHash": {},
+            "f:signature": {
+              ".": {},
+              "f:algorithm": {},
+              "f:expiresAt": {},
+              "f:issuedAt": {},
+              "f:keyIdentifier": {},
+              "f:payloadDigest": {},
+              "f:signature": {}
+            }
+          }
+        },
+        "manager": "agent",
+        "operation": "Update",
+        "subresource": "status",
+        "time": "2026-12-16T23:19:58Z"
+      }
+    ],
+    "name": "rgs-sr4-047-e1f8e5f3",
+    "namespace": "aiops-system",
+    "resourceVersion": "111260",
+    "uid": "7c6015ba-d445-40ac-8fdd-caa0b38ce158"
+  },
+  "spec": {
+    "nodeName": "runtimeguard-worker-a",
+    "policyRef": {
+      "name": "rgs-sr4-047-e1f8e5f3",
+      "namespace": "run-rgs-sr4-047-e1f8e5f3"
+    },
+    "targetRef": {
+      "name": "rgs-sr4-047-e1f8e5f3",
+      "namespace": "run-rgs-sr4-047-e1f8e5f3"
+    }
+  },
+  "status": {
+    "agentIntegrity": {
+      "digestVerified": true,
+      "imageDigest": "ghcr.io/ihsenalaya/runtimeguard-qcpu-agent@sha256:6843263bd22c8da29641a668b6ddcdfb2405c3e79a2e7f3c76b7c395303edb1f"
+    },
+    "authorizationState": "authorized",
+    "behavior": {
+      "connectAllowed": 99,
+      "connectDenied": 99
+    },
+    "cgroupID": "34588",
+    "conformance": "violation",
+    "decisionHash": "161f2f8ea8f23117863c7d7a9f95fceafd7ba2bd277eb3a18e44210ef7975e7e",
+    "decisionID": "run-rgs-sr4-047-e1f8e5f3/rgs-sr4-047-e1f8e5f3",
+    "evidenceMode": "real",
+    "evidenceSequence": 1,
+    "hookSetDigest": "cf93c4a3ea12d8d6b5bfd5b3dce949094d994a1c357df0d261630ca8256e0c57",
+    "lastAuthorizationSync": "2026-12-16T23:19:57Z",
+    "lastHeartbeat": "2026-12-16T23:19:58Z",
+    "monitorEpoch": "d893c0b235a98253450a7ea8b92eed2d",
+    "monitorID": "agent-runtimeguard-worker-a",
+    "podUID": "0b64cdd7-308e-4af0-8eb5-bb0ee43d7319",
+    "policyGeneration": 2,
+    "policyHash": "7f0dddd17f6615f99dbe6972a98ca5b60e88f9299f1d903d71d2753e71d9b9e3",
+    "signature": {
+      "algorithm": "ed25519",
+      "expiresAt": "2026-12-16T23:29:58Z",
+      "issuedAt": "2026-12-16T23:19:58Z",
+      "keyIdentifier": "agent-runtimeguard-worker-a",
+      "payloadDigest": "165079a542c720334c32dcf51ee382b1c497f47dbf1d7965927fef6e4cce25a3",
+      "signature": "9534b146f2d47cadf3d2afdeb85ca24edcff027dfe1bfc9c4843c363c4013608bf9f8ed77da4f47dfcf3b00074e35b35e94ac4cf492387ca520a0a1cead6ec06"
+    }
+  }
+}
