@@ -1,6 +1,10 @@
 # RuntimeGuard R1/R2 CPU revision
 
-## S · 16 December 2026 · Partial, suspended on SC09
+## S · 16 December 2026 · S00-R2 qualification blocked
+
+[New attempt](experiments/S/S00-R2-20261216/README.md) · [Evidence](experiments/S/S00-R2-20261216/audit/results/summary.json) · [Review](review/S/S00-R2-20261216/README.md). Zero of 120 formal starts. The parent disappearance case was observed. The parent annotation conflict with successful retry remains unverified. Four control Pods and 38 dedicated fixtures are retained separately. The reservation ended with all four CPU VMs confirmed deallocated.
+
+### Previous partial S series
 
 [Q2 report](experiments/S/S00-R1-20261216-Q2/README.md) · [Data](experiments/S/S00-R1-20261216-Q2/records/) · [Figure](experiments/S/S00-R1-20261216-Q2/analysis/summary.png) · [Review](review/S/S00-R1-20261216-Q2/README.md). Of 120 planned starts, 63 executed, 62 passed all checks and 57 remain unattempted. The cleanup-only derivative had 31/32 starts with a forbidden pre-activation receipt, including S-063 on hold. The revision had 0/31 and a longer wait to exec. The [follow-up candidate](experiments/S/S00-R1-20261216-Q2/incident.md) has only offline evidence. VMs released.
 
