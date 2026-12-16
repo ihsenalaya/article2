@@ -1,6 +1,10 @@
 # RuntimeGuard R1/R2 CPU revision
 
-## S · 16 December 2026 · 44 of 120 starts verified, series suspended
+## S · New 120-start series
+
+[Protocol and block boundaries](protocol/S00-R4-20261216/README.md) · [Trial order](protocol/S00-R4-20261216/slots.csv) · [Acquisition](experiments/S/S00-R4-20261216/README.md)
+
+### Previous series · 44 of 120 starts verified, series suspended
 
 [Interim review](review/S/S00-R3-20261216-A3-02/README.md) · [Evidence](experiments/S/S00-R3-20261216-A3-02/README.md) · [Protocol](protocol/S00-R3-20261216-A3-02/) · [Ledger](experiments/S/S00-R3-20261216-A3-02/ledger.jsonl)
 
