@@ -15,3 +15,7 @@ Report and heartbeat ages must be 0–45 seconds and authorization age 0–15 se
 Three positive/negative pilot pairs must pass before formal measurements. Before and after each slot verify agent continuity and empty explicit tables. Check D from encrypted originals in restricted storage and reconstruct D and P digests publicly. Keep every attempt. A technical interruption suspends work and preserves the partial attempt. Resume only an intact sealed prefix. Any unavoidable new attempt needs a linked identifier, and any changed acquisition requires a separate version. Never replace a measured unfavorable result. The trial ceiling is 120 seconds.
 
 Production agent source 4757a41731fb4dee5547c69a8db8c9287ca26aa5. Unchanged verifier and manager. The two workers use distinct node-local keys, with public pins captured over authenticated SSH at enrollment. Only the agent key source changes. The pilot has only public verifier inputs. The retired key remains outside the trusted key set and is authenticated against three August specimens. C3 reads existing files without performing a new experiment.
+
+## Before qualification
+
+The initial enrollment called the read-only map check before uploading worker.py. The command exited with code 2 before any pilot or formal attempt. Move tool upload ahead of map inspection. Existing templates and local node keys are retained. The plan, measured binaries and decision rules are unchanged.

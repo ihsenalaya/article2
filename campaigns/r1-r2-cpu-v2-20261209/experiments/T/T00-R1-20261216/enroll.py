@@ -106,7 +106,6 @@ if __name__=='__main__':
     update(op)
     with cf.ThreadPoolExecutor(2) as pool:list(pool.map(update,[ds,second]))
     time.sleep(4)
-    state=inspect()
     active={}
     for host in WORKERS:
         raw=ssh(host,f"sudo -n stat -c '%u %a %s' {keydir}/seed && sudo -n cat {keydir}/public.hex").stdout.decode().splitlines()
@@ -115,6 +114,8 @@ if __name__=='__main__':
     assert len(set(active.values())|{(frozen/'retired.hex').read_text().strip(),get_keys('scheduler')['PUBLIC_KEY_HEX']})==4
     if not (here/'pins.json').exists():write(here/'pins.json',active)
     assert pins()==active
+    upload()
+    state=inspect()
     state.update(agent=identity(),signer=identity(WORKERS[1]),fingerprints={n:hashlib.sha256(bytes.fromhex(k)).hexdigest() for n,k in active.items()})
     assert empty(state['maps']) and idle()
     for who in ('agent','signer'):
@@ -123,6 +124,5 @@ if __name__=='__main__':
     target=keydir+'/witness'
     h=ssh(WORKERS[1],f"sudo -n sh -c 'umask 077; cat > {target} && chmod 700 {target} && sha256sum {target}'",body=raw)
     assert h.stdout.decode().split()[0]==hashlib.sha256(raw).hexdigest()
-    upload()
     write(here/'enrolled.json',state)
     print('enrolled two authenticated node identities')
