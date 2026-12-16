@@ -14,7 +14,8 @@
 | [S00-R3-20261216-A3-02](review/S/S00-R3-20261216-A3-02/README.md) | Partial, operational hold between blocks | 44 of 120 verified, 44 clean, 44,000 calls linked. 76 unstarted. Four excluded pilots. VM release confirmed. |
 | [S00-R4-20261216](experiments/S/S00-R4-20261216/README.md) | Qualification interrupted, closed | SC02, SC03 and SC04 passed. SC08 archive provisioning failure. Zero pilots and formal starts. Restored and deallocated. |
 | [S00-R4-20261216-B](experiments/S/S00-R4-20261216-B/README.md) | Qualification closed | Both SC09 trajectories verified. Pilot 01 admission refused before creation. Zero formal starts. Restored and deallocated. |
-| [S00-R4-20261216-C](experiments/S/S00-R4-20261216-C/README.md) | Fresh registration | Same balanced roster. 0/120 at registration. Namespace checks before creation. |
+| [S00-R4-20261216-C](experiments/S/S00-R4-20261216-C/README.md) | Cancelled by the operator during qualification | Setup, SC02 and SC03 completed. Operator stop at 21:14:36 UTC. Zero pilots and formal starts. Restored and deallocated. |
+| [S00-R4-20261216-D](experiments/S/S00-R4-20261216-D/README.md) | Fresh registration | Same balanced roster and design as R4-C. 0/120 at registration. |
 | R2.6 | Historical C3 re-read | No new C3 measurement. |
 | Other studies | Outside this session | See [existing V2 performance status](formal/STATUS.md). |
 
