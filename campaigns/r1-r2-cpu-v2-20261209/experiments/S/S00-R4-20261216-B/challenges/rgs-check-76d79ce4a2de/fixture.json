@@ -1,0 +1,98 @@
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "name": "rgs-check-76d79ce4a2de",
+    "namespace": "run-rgs-check-76d79ce4a2de"
+  },
+  "spec": {
+    "activeDeadlineSeconds": 155,
+    "automountServiceAccountToken": false,
+    "containers": [
+      {
+        "command": [
+          "/probe"
+        ],
+        "env": [
+          {
+            "name": "GODEBUG",
+            "value": "asyncpreemptoff=1"
+          },
+          {
+            "name": "RG_S_TRIAL",
+            "value": "b9a4b6af7e4522e6c5c6932726ca2789"
+          },
+          {
+            "name": "RG_S_PILOT",
+            "value": "10.44.1.30"
+          }
+        ],
+        "image": "ghcr.io/ihsenalaya/runtimeguard-qcpu-probe@sha256:3bbf19438b5d5453d0e8a7a2344047c54148dd3cdc2f361d0827d37d9a782c7b",
+        "imagePullPolicy": "Never",
+        "name": "probe"
+      }
+    ],
+    "initContainers": [
+      {
+        "args": [
+          "--policy-name=rgs-check-76d79ce4a2de",
+          "--policy-namespace=run-rgs-check-76d79ce4a2de",
+          "--poll-interval=100ms",
+          "--timeout=90s",
+          "--hold=0s",
+          "--ready-file=/shared/ready"
+        ],
+        "command": [
+          "/runtime-guard-launcher"
+        ],
+        "image": "ghcr.io/ihsenalaya/runtimeguard-qcpu-runtime-guard-launcher@sha256:2ebfaf83fe412e1fcc89ad66a3c0a4c09cf98b64475647125e10106851203c5f",
+        "imagePullPolicy": "Never",
+        "name": "launcher",
+        "volumeMounts": [
+          {
+            "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+            "name": "credentials",
+            "readOnly": true
+          },
+          {
+            "mountPath": "/shared",
+            "name": "work"
+          }
+        ]
+      }
+    ],
+    "nodeName": "runtimeguard-worker-a",
+    "restartPolicy": "Never",
+    "terminationGracePeriodSeconds": 1,
+    "volumes": [
+      {
+        "name": "credentials",
+        "projected": {
+          "sources": [
+            {
+              "serviceAccountToken": {
+                "expirationSeconds": 3600,
+                "path": "token"
+              }
+            },
+            {
+              "configMap": {
+                "items": [
+                  {
+                    "key": "ca.crt",
+                    "path": "ca.crt"
+                  }
+                ],
+                "name": "kube-root-ca.crt"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "emptyDir": {},
+        "name": "work"
+      }
+    ]
+  }
+}
