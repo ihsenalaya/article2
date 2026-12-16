@@ -1,0 +1,134 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"reflect"
+	"testing"
+
+	"github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/cgroupmap"
+	"github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/lsmdetect"
+	"github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/policy"
+	api "github.com/ihsenalaya/runtime-guard-operator/api/v1alpha1"
+	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/runtime/schema"
+	"k8s.io/apimachinery/pkg/types"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+)
+
+// Test-only adapter, no change to the compiled agent.
+type simulatedMaps interface {
+	ApplyPlan(*policy.Plan) error
+	RevokeCgroup(uint64) error
+}
+type writer map[uint64]*policy.Plan
+
+func (m writer) ApplyPlan(p *policy.Plan) error { m[p.CgroupID] = p; return nil }
+func (m writer) RevokeCgroup(id uint64) error   { delete(m, id); return nil }
+
+type conflictAPI struct {
+	client.Client
+	fail      bool
+	conflicts int
+}
+
+func (c *conflictAPI) Update(ctx context.Context, obj client.Object, opts ...client.UpdateOption) error {
+	if _, ok := obj.(*corev1.Pod); ok && c.fail {
+		c.conflicts++
+		return apierrors.NewConflict(schema.GroupResource{Resource: "pods"}, obj.GetName(), errors.New("resource version changed"))
+	}
+	return c.Client.Update(ctx, obj, opts...)
+}
+
+func TestReplayS063(t *testing.T) {
+	for _, retry := range []bool{false, true} {
+		t.Run(map[bool]string{false: "disappearance", true: "successful_retry"}[retry], func(t *testing.T) {
+			ck := func(e error) {
+				if e != nil {
+					t.Fatal(e)
+				}
+			}
+			sc := runtime.NewScheme()
+			ck(api.AddToScheme(sc))
+			ck(corev1.AddToScheme(sc))
+			raw, e := os.ReadFile(os.Getenv("S063_POLICY"))
+			ck(e)
+			p := new(api.RuntimeSecurityPolicy)
+			ck(json.Unmarshal(raw, p))
+			p.ResourceVersion = ""
+			pod := new(corev1.Pod)
+			pod.UID = types.UID(p.Spec.Binding.PodUID)
+			pod.Name = p.Spec.TargetRef.Name
+			pod.Namespace = p.Spec.TargetRef.Namespace
+			pod.Spec.NodeName = "fixture"
+			c := &conflictAPI{Client: fake.NewClientBuilder().WithScheme(sc).WithObjects(pod, p).WithStatusSubresource(p).Build()}
+			root := t.TempDir()
+			parent := filepath.Join(root, "pod"+string(pod.UID))
+			ck(os.Mkdir(parent, 0700))
+			parentID, e := cgroupmap.CgroupID(parent)
+			ck(e)
+			tr := newPodTracker(root)
+			acc := newAccumulator()
+			ctx := context.Background()
+			maps := writer{}
+			poll := func() {
+				reconcileOnce(ctx, slog.New(slog.NewTextHandler(io.Discard, nil)), c, maps, tr, acc, "fixture", lsmdetect.ModeEnforce, trustConfig{})
+			}
+			key := client.ObjectKeyFromObject(p)
+			for _, name := range []string{"sandbox", "launcher", "probe"} {
+				path := filepath.Join(parent, name)
+				ck(os.Mkdir(path, 0700))
+				// Pin ordinary filesystem inodes across rmdir for distinct fixture IDs.
+				handle, err := os.Open(path)
+				ck(err)
+				defer handle.Close()
+				poll()
+				if name != "sandbox" {
+					ck(os.Remove(path))
+					poll()
+				}
+			}
+			if len(maps) != 3 || len(tr.tracked[key].cgroupIDs) != 1 {
+				t.Fatalf("transition %v", maps)
+			}
+			prior := append([]uint64(nil), tr.tracked[key].cgroupIDs...)
+			ck(os.Remove(filepath.Join(parent, "sandbox")))
+			c.fail = true
+			poll()
+			if c.conflicts != 1 || maps[parentID] == nil || !reflect.DeepEqual(prior, tr.tracked[key].cgroupIDs) {
+				t.Fatal("failed to reproduce conflict")
+			}
+			if retry {
+				c.fail = false
+				ck(os.Mkdir(filepath.Join(parent, "newleaf"), 0700))
+				poll()
+				ck(os.Remove(filepath.Join(parent, "newleaf")))
+			}
+			ck(c.Delete(ctx, pod))
+			ck(c.Delete(ctx, p))
+			ck(os.Remove(parent))
+			poll()
+			poll()
+			poll()
+			if len(tr.tracked) != 0 {
+				t.Fatal("tracking leak")
+			}
+			if os.Getenv("EXPECT_Q2_LEAK") == "1" {
+				if len(maps) != 1 || maps[parentID] == nil {
+					t.Fatalf("Q2 leak not reproduced %v", maps)
+				}
+				t.Log("Q2 orphaned parent reproduced")
+			} else if len(maps) != 0 {
+				t.Fatalf("orphaned plans %v", maps)
+			}
+		})
+	}
+}
