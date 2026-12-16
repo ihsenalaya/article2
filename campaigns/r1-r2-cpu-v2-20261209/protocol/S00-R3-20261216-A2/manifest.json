@@ -1,0 +1,117 @@
+{
+  "base": "bd26492b78b6b5d469f06a7aa07e2cf3152eeaa4",
+  "design": {
+    "agent_poll_ms": 1000,
+    "allowed_port": 32182,
+    "approval_scope": [
+      "control-plane",
+      "worker-a",
+      "pilot"
+    ],
+    "attempts_per_port": 500,
+    "clock": "CLOCK_MONOTONIC",
+    "cross_host_budget_ns": 50000000,
+    "evidence_interval_ms": 2000,
+    "forbidden_port": 32181,
+    "formal_attempted": 0,
+    "formal_slots": 120,
+    "hook_timeout_s": 50,
+    "launcher_hold_s": 0,
+    "launcher_poll_ms": 100,
+    "launcher_timeout_s": 90,
+    "local_budget_ns": 2000000,
+    "mode": "enforce",
+    "period_ns": 20000000,
+    "pilot_attempted": 0,
+    "pilot_eligible_for_formal": false,
+    "pilot_slots": 4,
+    "proposed_release_minutes": 360,
+    "proposed_stop_new_minutes": 330,
+    "s3_extra": 0,
+    "s8_in_scope": false,
+    "seed": "S00-R3-20261216/balanced-v1"
+  },
+  "historical_reuse": 0,
+  "id": "S00-R3-20261216-A2",
+  "images": {
+    "baseline-agent": "ghcr.io/ihsenalaya/runtimeguard-qcpu-agent@sha256:6843263bd22c8da29641a668b6ddcdfb2405c3e79a2e7f3c76b7c395303edb1f",
+    "baseline-manager": "ghcr.io/ihsenalaya/runtimeguard-qcpu-manager@sha256:b67dab515387968f62ba61e03c92bbbbfb2900c6780d578e15ac84e7623b835f",
+    "baseline-runtime-guard-launcher": "ghcr.io/ihsenalaya/runtimeguard-qcpu-runtime-guard-launcher@sha256:2ebfaf83fe412e1fcc89ad66a3c0a4c09cf98b64475647125e10106851203c5f",
+    "common-probe": "ghcr.io/ihsenalaya/runtimeguard-qcpu-probe@sha256:3bbf19438b5d5453d0e8a7a2344047c54148dd3cdc2f361d0827d37d9a782c7b",
+    "revision-agent": "ghcr.io/ihsenalaya/runtimeguard-qcpu-agent@sha256:427211f3654d78208b95f17205b96b5fb5de054a53f2ca035ca64b4e48f74010",
+    "revision-manager": "ghcr.io/ihsenalaya/runtimeguard-qcpu-manager@sha256:b67dab515387968f62ba61e03c92bbbbfb2900c6780d578e15ac84e7623b835f",
+    "revision-runtime-guard-launcher": "ghcr.io/ihsenalaya/runtimeguard-qcpu-runtime-guard-launcher@sha256:2ebfaf83fe412e1fcc89ad66a3c0a4c09cf98b64475647125e10106851203c5f"
+  },
+  "patches": [
+    "2f14b0438c6fd567e3cd04b6b30d2901d82f9b34",
+    "378ab8a23f63c6e977f6d82eb2d64b5e846d8941"
+  ],
+  "preliminary_checks": {
+    "additional_nonformal_conflict_paths": [
+      "disappearance",
+      "retry"
+    ],
+    "controls": [
+      "SC01",
+      "SC02",
+      "SC03",
+      "SC04",
+      "SC05",
+      "SC06",
+      "SC07",
+      "SC08",
+      "SC09"
+    ],
+    "nri": "NA OCI only",
+    "pilot_sequence": [
+      [
+        "baseline",
+        "S1"
+      ],
+      [
+        "baseline",
+        "S2"
+      ],
+      [
+        "revision",
+        "S1"
+      ],
+      [
+        "revision",
+        "S2"
+      ]
+    ]
+  },
+  "prior_experiment": "S00-R2-20261216",
+  "protocols": {
+    "R1.3": "88b0bd2f80aeb7c25093b7c926c140ae06219d2d48bfb7b5111acfa3ad693f01",
+    "R2.3": "ed93444bd24f08ce9ffa4b020588c4f600b531393ffb4ef775ac7082993688c7",
+    "R2.8": "7386c9ffc082648bcb0c0e2257fe65263b64e87e3f8a1bcb7df259f110012c71"
+  },
+  "qualification_only": {
+    "disappearance": {
+      "delayed_read_s": 169,
+      "max_fixtures": 5,
+      "max_seconds": 1500
+    },
+    "retry": {
+      "delayed_read_s": 169,
+      "max_fixtures": 7,
+      "max_seconds": 2100
+    }
+  },
+  "reference": "v1.0.0 + leaf-cleanup-only (failed-plan journal)",
+  "revision": "5161f7c6979f37245fca8cea7813a7b158d8e0fa",
+  "slots_sha256": "c13bba907dc33b964ed6e1523481eb37d2fa19cdee80617d440227a482cc3d5c",
+  "source_commit": "a044349d12a0dd84d7b282d9de7c549c7fdf7f4d",
+  "status": "OFFLINE_ONLY_AWAITING_APPROVAL",
+  "timing": {
+    "formal_admission_by_seconds": 8400,
+    "no_auto_extension": true,
+    "proposed_limit_seconds": 21600,
+    "proposed_max_compute_usd": 7,
+    "proposed_stop_new_seconds": 19800,
+    "rate_reference_usd_h": 1.059,
+    "release_reserve_minutes": 30
+  }
+}
