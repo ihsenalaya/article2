@@ -16,6 +16,7 @@
 | [S00-R4-20261216-B](experiments/S/S00-R4-20261216-B/README.md) | Qualification closed | Both SC09 trajectories verified. Pilot 01 admission refused before creation. Zero formal starts. Restored and deallocated. |
 | [S00-R4-20261216-C](experiments/S/S00-R4-20261216-C/README.md) | Cancelled by the operator during qualification | Setup, SC02 and SC03 completed. Operator stop at 21:14:36 UTC. Zero pilots and formal starts. Restored and deallocated. |
 | [S00-R4-20261216-D](experiments/S/S00-R4-20261216-D/README.md) | Stopped at pre-enrollment | Transient LSM program linking after boot treated as fatal. Zero controls, pilots and formal starts. Restored and deallocated. |
+| [S00-R4-20261216-E](experiments/S/S00-R4-20261216-E/README.md) | Fresh registration | Same balanced roster and design. 0/120 at registration. Transient worker state after boot is retried. |
 | R2.6 | Historical C3 re-read | No new C3 measurement. |
 | Other studies | Outside this session | See [existing V2 performance status](formal/STATUS.md). |
 
