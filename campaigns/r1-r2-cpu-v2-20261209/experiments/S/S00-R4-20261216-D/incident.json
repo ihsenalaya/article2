@@ -1,0 +1,19 @@
+{
+  "cause": "Immediately after the worker boot the LSM programs link progressively. The map read then fails with an AssertionError. The pre-enrollment retry matched the text of the failing source line, but the reader is fed through standard input and its traceback carries no source text, so the transient state was treated as fatal.",
+  "controls_completed": 0,
+  "diagnostic_note": "Read-only replay of the same worker command after a fresh boot, outside the reservation. Not used as data.",
+  "diagnostic_replay_utc": [
+    "22:06:52 rc=1 lsm_programs=0 AssertionError in snapshot (line 15)",
+    "22:07:06 rc=1 lsm_programs=0 AssertionError in snapshot (line 15)",
+    "22:07:18 rc=1 lsm_programs=1 AssertionError in snapshot (line 15)",
+    "22:07:32 rc=0 lsm_programs=4 snapshot complete (339 bytes)"
+  ],
+  "error": "worker map read error",
+  "formal_reservations": 0,
+  "formal_starts": 0,
+  "qualified_pilots": 0,
+  "reservation_id": "2f5f2cfb7911174797ee713b11fe6db8",
+  "restored_and_deallocated": true,
+  "series": "S00-R4-20261216-D",
+  "stage": "pre-enrollment of the original agent, before any control, pilot or formal start"
+}

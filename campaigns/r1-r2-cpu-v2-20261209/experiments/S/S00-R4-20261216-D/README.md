@@ -1,4 +1,6 @@
-# RuntimeGuard S · R4-D
+# RuntimeGuard S · R4-D · stopped at pre-enrollment
+
+This reservation was dispatched and enrolled, then stopped during pre-enrollment of the original agent before any control, pilot or formal start. The first read of the worker maps ran while the LSM programs were still linking after the boot. The retry meant for that state never matched, because the reader runs from standard input and its traceback has no source text. See [incident](incident.json). The four VM were restored and deallocated. No attempt is pooled into the successor R4-E, which retries this transient state.
 
 [Protocol](../../../protocol/S00-R4-20261216-D/README.md) · [Roster](../../../protocol/S00-R4-20261216-D/slots.csv) · [Previous admission incident](../S00-R4-20261216-B/incident.json) · [Cancelled predecessor](../S00-R4-20261216-C/README.md)
 
