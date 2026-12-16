@@ -1,0 +1,72 @@
+{
+  "pilot": {
+    "kernel": "6.8.0-1077-azure",
+    "ntp": "yes",
+    "fs": "cgroup2fs",
+    "boot": "c6416e4f-c4e3-4265-bd9e-b4e16202bf84"
+  },
+  "control": {
+    "kernel": "6.8.0-1074-azure",
+    "ntp": "yes",
+    "fs": "cgroup2fs",
+    "boot": "76aa7357-c2d2-488b-bebc-707babb20919",
+    "runtime": "containerd://2.2.1",
+    "kubelet": "v1.30.14"
+  },
+  "worker": {
+    "kernel": "6.8.0-1064-azure",
+    "ntp": "yes",
+    "fs": "cgroup2fs",
+    "boot": "66fa979e-6437-4b52-8dcf-20956ce598f0",
+    "runtime": "containerd://2.2.1",
+    "kubelet": "v1.30.14"
+  },
+  "signer": {
+    "uid": "60e29df0-1ce1-4a8a-b4be-d60e6cf3daa5",
+    "container": "containerd://7e281b33b1917def1fc31fb4879ed229b7e586c354116a6ec02fadb5ab5ff960",
+    "image": "ghcr.io/ihsenalaya/runtimeguard-qcpu-agent@sha256:0fc2115eee47b8e5847f6e6cf59a620240a76ddfd5bca5dc043219bb3a1afa23",
+    "ready": true,
+    "restarts": 0,
+    "started": "2026-12-16T05:54:17Z"
+  },
+  "containers": {
+    "agent": "ghcr.io/ihsenalaya/runtimeguard-qcpu-agent@sha256:0fc2115eee47b8e5847f6e6cf59a620240a76ddfd5bca5dc043219bb3a1afa23",
+    "manager": "ghcr.io/ihsenalaya/runtimeguard-qcpu-manager@sha256:b67dab515387968f62ba61e03c92bbbbfb2900c6780d578e15ac84e7623b835f"
+  },
+  "maps": {
+    "start": 146306208963,
+    "end": 146345416622,
+    "maps": {
+      "cgroup_configs": 39,
+      "exec_rules": 42,
+      "file_rules": 43,
+      "net_rules": 44
+    },
+    "data": {
+      "exec_rules": [],
+      "file_rules": [],
+      "net_rules": [],
+      "configs": {},
+      "all_configs": []
+    },
+    "hooks": {
+      "lsm_exec": 96,
+      "lsm_file_open": 97,
+      "lsm_connect": 98
+    },
+    "boot": "66fa979e-6437-4b52-8dcf-20956ce598f0"
+  },
+  "utc": 1797400525411327301,
+  "agent": {
+    "uid": "b43531ef-3b78-44fd-8c8c-57f2ca1ddf0b",
+    "container": "containerd://7782690e9667015eaadce693178e4a7110f4bef2c2782f96cb88017135af7f6b",
+    "image": "ghcr.io/ihsenalaya/runtimeguard-qcpu-agent@sha256:0fc2115eee47b8e5847f6e6cf59a620240a76ddfd5bca5dc043219bb3a1afa23",
+    "ready": true,
+    "restarts": 0,
+    "started": "2026-12-16T05:54:18Z"
+  },
+  "fingerprints": {
+    "runtimeguard-worker-a": "8528834424070cbccf146f55fd417cbab7d04c5ffb5f90549dfc0efded088a1e",
+    "runtimeguard-worker-b": "655ccf53064f665f103e7aef51b75348b56b2395237f366797c4406e6ab919a6"
+  }
+}
