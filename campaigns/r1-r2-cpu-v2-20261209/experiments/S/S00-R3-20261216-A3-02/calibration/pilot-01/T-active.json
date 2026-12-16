@@ -1,0 +1,128 @@
+{
+  "apiVersion": "aiops.imperium.io/v1alpha1",
+  "kind": "RuntimePlacementEvidence",
+  "metadata": {
+    "creationTimestamp": "2026-12-16T18:44:11Z",
+    "generation": 1,
+    "managedFields": [
+      {
+        "apiVersion": "aiops.imperium.io/v1alpha1",
+        "fieldsType": "FieldsV1",
+        "fieldsV1": {
+          "f:spec": {
+            ".": {},
+            "f:nodeName": {},
+            "f:policyRef": {
+              ".": {},
+              "f:name": {},
+              "f:namespace": {}
+            },
+            "f:targetRef": {
+              ".": {},
+              "f:name": {},
+              "f:namespace": {}
+            }
+          }
+        },
+        "manager": "agent",
+        "operation": "Update",
+        "time": "2026-12-16T18:44:11Z"
+      },
+      {
+        "apiVersion": "aiops.imperium.io/v1alpha1",
+        "fieldsType": "FieldsV1",
+        "fieldsV1": {
+          "f:status": {
+            ".": {},
+            "f:agentIntegrity": {
+              ".": {},
+              "f:digestVerified": {},
+              "f:imageDigest": {}
+            },
+            "f:authorizationState": {},
+            "f:behavior": {
+              ".": {},
+              "f:connectAllowed": {},
+              "f:connectDenied": {}
+            },
+            "f:cgroupID": {},
+            "f:conformance": {},
+            "f:decisionHash": {},
+            "f:decisionID": {},
+            "f:evidenceMode": {},
+            "f:evidenceSequence": {},
+            "f:hookSetDigest": {},
+            "f:lastAuthorizationSync": {},
+            "f:lastHeartbeat": {},
+            "f:monitorEpoch": {},
+            "f:monitorID": {},
+            "f:podUID": {},
+            "f:policyGeneration": {},
+            "f:policyHash": {},
+            "f:signature": {
+              ".": {},
+              "f:algorithm": {},
+              "f:expiresAt": {},
+              "f:issuedAt": {},
+              "f:keyIdentifier": {},
+              "f:payloadDigest": {},
+              "f:signature": {}
+            }
+          }
+        },
+        "manager": "agent",
+        "operation": "Update",
+        "subresource": "status",
+        "time": "2026-12-16T18:44:11Z"
+      }
+    ],
+    "name": "rgs-pilot-01-2cd04490",
+    "namespace": "aiops-system",
+    "resourceVersion": "80261",
+    "uid": "13312c40-f39f-4176-97c0-10a938ee4c97"
+  },
+  "spec": {
+    "nodeName": "runtimeguard-worker-a",
+    "policyRef": {
+      "name": "rgs-pilot-01-2cd04490",
+      "namespace": "run-rgs-pilot-01-2cd04490"
+    },
+    "targetRef": {
+      "name": "rgs-pilot-01-2cd04490",
+      "namespace": "run-rgs-pilot-01-2cd04490"
+    }
+  },
+  "status": {
+    "agentIntegrity": {
+      "digestVerified": true,
+      "imageDigest": "ghcr.io/ihsenalaya/runtimeguard-qcpu-agent@sha256:6843263bd22c8da29641a668b6ddcdfb2405c3e79a2e7f3c76b7c395303edb1f"
+    },
+    "authorizationState": "authorized",
+    "behavior": {
+      "connectAllowed": 98,
+      "connectDenied": 98
+    },
+    "cgroupID": "12689",
+    "conformance": "violation",
+    "decisionHash": "5e8539face71a94c28c392152b44156a48a28aed0b16b5c6c35d1581033b5761",
+    "decisionID": "run-rgs-pilot-01-2cd04490/rgs-pilot-01-2cd04490",
+    "evidenceMode": "real",
+    "evidenceSequence": 1,
+    "hookSetDigest": "cf93c4a3ea12d8d6b5bfd5b3dce949094d994a1c357df0d261630ca8256e0c57",
+    "lastAuthorizationSync": "2026-12-16T18:44:10Z",
+    "lastHeartbeat": "2026-12-16T18:44:11Z",
+    "monitorEpoch": "3baf75aafbe615b21b58576a34f3c0c5",
+    "monitorID": "agent-runtimeguard-worker-a",
+    "podUID": "b8c56a3c-3b36-4424-8b7c-a73c5b47cd10",
+    "policyGeneration": 2,
+    "policyHash": "159587aa798d30d8b06f4d8812dc6f653020acdbacd88405beb06f7292986274",
+    "signature": {
+      "algorithm": "ed25519",
+      "expiresAt": "2026-12-16T18:54:11Z",
+      "issuedAt": "2026-12-16T18:44:11Z",
+      "keyIdentifier": "agent-runtimeguard-worker-a",
+      "payloadDigest": "4254d50d9392537ad01bd0a7425d5ced46d778cd7fb2addcde3fdb96357d4504",
+      "signature": "fb35e7ebb510549a896dc2257521029afa3015662361e30b32ae1321b9aba23fb72dafefbf0834db983c44adb2f4dbce2c800841d6c913456cb86ca848c2600e"
+    }
+  }
+}
