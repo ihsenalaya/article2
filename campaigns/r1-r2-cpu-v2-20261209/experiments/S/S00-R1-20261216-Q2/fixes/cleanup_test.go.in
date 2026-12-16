@@ -1,0 +1,64 @@
+package main
+
+import (
+	"github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/cgroupmap"
+	"os"
+	"path/filepath"
+	"reflect"
+	"testing"
+)
+
+func TestS2DeferredOnly(t *testing.T) {
+	root := t.TempDir()
+	paths := []string{"sandbox", "launcher", "probe", "parent"}
+	ids := []uint64{}
+	for _, name := range paths {
+		p := filepath.Join(root, name)
+		if err := os.Mkdir(p, 0700); err != nil {
+			t.Fatal(err)
+		}
+		id, err := cgroupmap.CgroupID(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, id)
+	}
+	var prev trackedPod
+	for _, active := range [][]uint64{{ids[0], ids[1]}, {ids[0]}, {ids[0], ids[2]}, {ids[0]}, {ids[3]}} {
+		next := trackedPod{podUID: "same", cgroupIDs: active}
+		pristine := next
+		next.cleanupOnly = cleanupHistory(prev, next)
+		prev = next
+		next.cleanupOnly = nil
+		if !reflect.DeepEqual(next, pristine) {
+			t.Fatal("changed live state")
+		}
+	}
+	called := map[uint64]int{}
+	cleanup := func(id uint64) error { called[id]++; return nil }
+	if cleanupGone(root, prev, cleanup) == nil || len(called) != 0 {
+		t.Fatal("touched live IDs")
+	}
+	for _, name := range paths {
+		if err := os.Remove(filepath.Join(root, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if cleanupGone(root, prev, func(uint64) error { return os.ErrPermission }) == nil {
+		t.Fatal("lost error")
+	}
+	if err := cleanupGone(root, prev, cleanup); err != nil {
+		t.Fatal(err)
+	}
+	if len(called) != 3 || called[ids[3]] != 0 {
+		t.Fatal(called)
+	}
+	for _, id := range ids[:3] {
+		if called[id] != 1 {
+			t.Fatal(called)
+		}
+	}
+	if len(cleanupHistory(prev, trackedPod{podUID: "different"})) != 0 {
+		t.Fatal("UID leak")
+	}
+}

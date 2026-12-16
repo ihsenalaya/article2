@@ -48,7 +48,7 @@ def fetch(name,d):
              'evidence.jsonl','D-before.json','D-after.json','P-before.json','P-after.json','T-before.json',
              'T-after.json','verdicts.jsonl','mutation.json','patch.json','response.json','retrieved.json','pod-after.json','agent.log','end.json'}
     allowed.update(['fixture.json','initial.json','pod.json','probe.jsonl','launcher.jsonl','T-active.json','P-active.json'])
-    allowed.update(['candidates.jsonl','identity.json','D-final.json','collection.json'])
+    allowed.update(['maps-active.json','candidates.jsonl','identity.json','D-final.json','collection.json'])
     remote_path=base+'/'+name
     data=remote('cd '+remote_path+' && tar czf - .')
     with tarfile.open(fileobj=io.BytesIO(data),mode='r:gz') as archive:

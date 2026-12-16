@@ -1,0 +1,28 @@
+--- a/cmd/agent/main.go
++++ b/cmd/agent/main.go
+@@ -36,0 +37 @@
++	apierrors "k8s.io/apimachinery/pkg/api/errors"
+@@ -435 +436,2 @@
+-	resolver *cgroupmap.Resolver
++	cleanupRoot string
++	resolver    *cgroupmap.Resolver
+@@ -441,0 +444 @@
++	cleanupOnly           map[uint64]bool
+@@ -477 +480 @@
+-	return &podTracker{resolver: cgroupmap.NewResolver(cgroupRoot), tracked: make(map[types.NamespacedName]trackedPod)}
++	return &podTracker{cleanupRoot: cgroupRoot, resolver: cgroupmap.NewResolver(cgroupRoot), tracked: make(map[types.NamespacedName]trackedPod)}
+@@ -788,0 +792 @@
++		next.cleanupOnly = cleanupHistory(prev, next)
+@@ -824 +828,5 @@
+-		if err := c.Get(ctx, info.targetRef, &pod); err == nil && string(pod.UID) == info.podUID {
++		lookup := c.Get(ctx, info.targetRef, &pod)
++		if lookup != nil && !apierrors.IsNotFound(lookup) {
++			continue
++		}
++		if lookup == nil && string(pod.UID) == info.podUID {
+@@ -826,0 +835,5 @@
++		if err := cleanupGone(tracker.cleanupRoot, info, bpfAgent.RevokeCgroup); err != nil {
++			logger.Warn("deferred retired leaf cleanup", "podUID", info.podUID, "error", err)
++			continue
++		}
++		logger.Info("retired leaf cleanup complete", "podUID", info.podUID)

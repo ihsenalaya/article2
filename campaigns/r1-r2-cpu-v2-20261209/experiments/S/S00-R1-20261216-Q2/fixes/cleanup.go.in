@@ -1,0 +1,60 @@
+package main
+
+import (
+	"fmt"
+	"github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/cgroupmap"
+	"os"
+	"path/filepath"
+)
+
+// Historical membership is separate from active IDs used in evidence and plans.
+func cleanupHistory(prev, next trackedPod) map[uint64]bool {
+	history := prev.cleanupOnly
+	if history == nil || prev.podUID != next.podUID {
+		history = make(map[uint64]bool)
+	}
+	for _, id := range next.cgroupIDs {
+		history[id] = true
+	}
+	return history
+}
+
+// Called only after original-policy revocation and confirmation of Pod disappearance.
+// Fail without touching a live or reassigned leaf. Keep failed items for retry.
+func cleanupGone(root string, info trackedPod, revoke func(uint64) error) error {
+	stale := make(map[uint64]bool)
+	for id := range info.cleanupOnly {
+		stale[id] = true
+	}
+	for _, id := range info.cgroupIDs {
+		delete(stale, id)
+	}
+	if len(stale) == 0 {
+		return nil
+	}
+	if err := filepath.WalkDir(root, func(p string, d os.DirEntry, e error) error {
+		if e != nil {
+			return e
+		}
+		if !d.IsDir() {
+			return nil
+		}
+		id, err := cgroupmap.CgroupID(p)
+		if err != nil {
+			return err
+		}
+		if stale[id] {
+			return fmt.Errorf("former cgroup %d still present", id)
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	for id := range stale {
+		if err := revoke(id); err != nil {
+			return err
+		}
+		delete(info.cleanupOnly, id)
+	}
+	return nil
+}

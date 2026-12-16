@@ -13,7 +13,7 @@ def invoke(d,name,case):
     if case!='sc03':fixture['spec']['runtimeClassName']='rgstartup'
     write(d/'fixture.json',fixture)
     send(PILOT,frozen/'tools/receiver.py',base+'/receiver.py')
-    proc=pipe(PILOT,'RG_S_TRIAL='+trial+' RG_S_PILOT=10.44.1.30 timeout '+str({'sc02':65,'sc04':12,'sc03':30}[case])+' python3 -Bu '+base+'/receiver.py > '+base+'/'+name+'.receipts')
+    proc=pipe(PILOT,'RG_S_TRIAL='+trial+' RG_S_PILOT=10.44.1.30 timeout '+str({'sc02':56,'sc04':12,'sc03':22}[case])+' python3 -Bu '+base+'/receiver.py > '+base+'/'+name+'.receipts')
     try:
         wait_for(lambda:remote('test -s '+base+'/'+name+'.receipts && echo yes || true').strip(),8,'witness not ready')
         if case=='sc04':
