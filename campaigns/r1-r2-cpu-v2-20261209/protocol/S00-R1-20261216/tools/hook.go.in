@@ -1,0 +1,112 @@
+// Laboratory OCI createRuntime hook. The runtime injects it into managed
+// application bundles only. This program never grants network access.
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"golang.org/x/sys/unix"
+	"net"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"syscall"
+	"time"
+)
+
+const socket = "/run/rg-s/agent.sock"
+
+type state struct {
+	ID     string
+	Pid    int
+	Status string
+}
+type request struct {
+	UID, Container string
+	PID            int
+	Leaf           uint64
+}
+type response struct {
+	UID, Container                   string
+	Leaf                             uint64
+	Generation, Protected, Activated int64
+}
+
+var container = regexp.MustCompile("^[0-9a-f]{64}$")
+var parent = regexp.MustCompile("(?:^|-)pod([a-f0-9]{8}_[a-f0-9]{4}_[a-f0-9]{4}_[a-f0-9]{4}_[a-f0-9]{12})[.]slice$")
+
+func now() int64 {
+	var t unix.Timespec
+	if err := unix.ClockGettime(unix.CLOCK_MONOTONIC, &t); err != nil {
+		panic(err)
+	}
+	return t.Nano()
+}
+func readIdentity(o state) (request, error) {
+	if !container.MatchString(o.ID) || o.Pid < 2 || o.Status != "creating" {
+		return request{}, fmt.Errorf("invalid OCI identity")
+	}
+	b, e := os.ReadFile(fmt.Sprintf("/proc/%d/cgroup", o.Pid))
+	if e != nil {
+		return request{}, e
+	}
+	rel := strings.TrimSpace(string(b))
+	if !strings.HasPrefix(rel, "0::/") || strings.Contains(rel, "\n") {
+		return request{}, fmt.Errorf("expected unified cgroup")
+	}
+	rel = strings.TrimPrefix(rel, "0::")
+	m := parent.FindStringSubmatch(filepath.Base(filepath.Dir(rel)))
+	if m == nil || filepath.Base(rel) != "cri-containerd-"+o.ID+".scope" || filepath.Clean(rel) != rel {
+		return request{}, fmt.Errorf("unrecognized leaf")
+	}
+	st, e := os.Stat(filepath.Join("/sys/fs/cgroup", rel))
+	if e != nil {
+		return request{}, e
+	}
+	return request{strings.ReplaceAll(m[1], "_", "-"), o.ID, o.Pid, st.Sys().(*syscall.Stat_t).Ino}, nil
+}
+func matches(r request, x response, end int64) bool {
+	return r.UID != "" && x.UID == r.UID && x.Container == r.Container && r.Leaf != 0 && x.Leaf == r.Leaf && x.Generation > 0 && x.Protected > 0 && x.Protected <= x.Activated && x.Activated <= end
+}
+func run() error {
+	start := now()
+	var o state
+	if e := json.NewDecoder(os.Stdin).Decode(&o); e != nil {
+		return e
+	}
+	r, e := readIdentity(o)
+	if e != nil {
+		return e
+	}
+	st, e := os.Lstat(socket)
+	if e != nil || st.Mode()&os.ModeSocket == 0 || st.Mode().Perm() != 0600 || st.Sys().(*syscall.Stat_t).Uid != 0 {
+		return fmt.Errorf("untrusted or absent agent socket")
+	}
+	conn, e := net.DialTimeout("unix", socket, time.Second)
+	if e != nil {
+		return e
+	}
+	defer conn.Close()
+	if e = conn.SetDeadline(time.Now().Add(46 * time.Second)); e != nil {
+		return e
+	}
+	if e = json.NewEncoder(conn).Encode(r); e != nil {
+		return e
+	}
+	var answer response
+	if e = json.NewDecoder(conn).Decode(&answer); e != nil {
+		return e
+	}
+	again, e := readIdentity(o)
+	if e != nil || again != r || !matches(r, answer, now()) || answer.Protected < start {
+		return fmt.Errorf("identity or activation mismatch")
+	}
+	return json.NewEncoder(os.Stderr).Encode(map[string]any{"event": "hook_return", "request": r, "proof": answer, "start_ns": start, "end_ns": now()})
+}
+func main() {
+	if e := run(); e != nil {
+		fmt.Fprintln(os.Stderr, e)
+		os.Exit(1)
+	}
+}

@@ -1,0 +1,41 @@
+package main
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestWrongBinding(t *testing.T) {
+	r := request{"uid", strings.Repeat("a", 64), 123, 101}
+	good := response{r.UID, r.Container, r.Leaf, 3, 7, 9}
+	if !matches(r, good, 10) {
+		t.Fatal("valid response rejected")
+	}
+	for i := 0; i < 6; i++ {
+		x := good
+		switch i {
+		case 0:
+			x.UID = "old"
+		case 1:
+			x.Leaf = 99
+		case 2:
+			x.Generation = 0
+		case 3:
+			x.Container = "other"
+		case 4:
+			x.Activated = 6
+		case 5:
+			x.Protected = 0
+		}
+		if matches(r, x, 10) {
+			t.Fatal("invalid reply", i)
+		}
+	}
+}
+func TestRejectInvalidState(t *testing.T) {
+	for _, s := range []state{{}, {"bad", 1, "creating"}, {strings.Repeat("a", 64), 123, "running"}} {
+		if _, e := readIdentity(s); e == nil {
+			t.Fatal(s)
+		}
+	}
+}

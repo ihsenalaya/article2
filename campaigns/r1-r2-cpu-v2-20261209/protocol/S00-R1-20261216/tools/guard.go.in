@@ -1,0 +1,160 @@
+// Staged lab integration for S. The node plugin owns the root-only socket.
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/cgroupmap"
+	"github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/loader"
+	"github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/trustverify"
+	api "github.com/ihsenalaya/runtime-guard-operator/api/v1alpha1"
+	"golang.org/x/sys/unix"
+	core "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/types"
+	"log/slog"
+	"net"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"slices"
+	"syscall"
+	"time"
+)
+
+type startupRequest struct {
+	UID, Container string
+	PID            int
+	Leaf           uint64
+}
+type startupReply struct {
+	UID, Container                   string
+	Leaf                             uint64
+	Generation, Protected, Activated int64
+}
+
+var validContainer = regexp.MustCompile("^[0-9a-f]{64}$")
+var validUID = regexp.MustCompile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+func expectedLeaf(r startupRequest, root string) bool {
+	if !validContainer.MatchString(r.Container) || !validUID.MatchString(r.UID) || r.Leaf == 0 || r.PID < 2 {
+		return false
+	}
+	parent, e := cgroupmap.FindPodCgroupPath(root, r.UID)
+	if e != nil {
+		return false
+	}
+	id, e := cgroupmap.CgroupID(filepath.Join(parent, "cri-containerd-"+r.Container+".scope"))
+	return e == nil && id == r.Leaf
+}
+func eligible(t trackedPod, r startupRequest, p *api.RuntimeSecurityPolicy, after int64) bool {
+	return t.podUID == r.UID && t.revokedAt == nil && !t.authorizationUnknown && len(t.pendingCleanup) == 0 &&
+		t.startupApplied > after && after > 0 && slices.Contains(t.cgroupIDs, r.Leaf) &&
+		p.DeletionTimestamp == nil && p.Generation > 0 && p.Generation == t.lastAppliedGeneration &&
+		p.Spec.Binding.PodUID == r.UID && p.Spec.EnforcementMode == "enforce" &&
+		p.Spec.Derivation.DecisionHash == t.decisionHash && p.Spec.Derivation.PolicyHash == t.policyHash &&
+		t.decisionHash != "" && t.policyHash != "" && p.Spec.TargetRef.Name == t.targetRef.Name && p.Spec.TargetRef.Namespace == t.targetRef.Namespace
+}
+func listenStartup(ctx context.Context, log *slog.Logger, c client.Client, agent *loader.Agent, tr *podTracker, root, node string, trust trustConfig) error {
+	const dir = "/run/rg-s"
+	st, e := os.Lstat(dir)
+	if e != nil || !st.IsDir() || st.Mode().Perm() != 0700 || st.Sys().(*syscall.Stat_t).Uid != 0 {
+		return fmt.Errorf("unsafe hook directory")
+	}
+	ln, e := net.ListenUnix("unix", &net.UnixAddr{Name: dir + "/agent.sock", Net: "unix"})
+	if e != nil {
+		return e
+	}
+	if e = os.Chmod(dir+"/agent.sock", 0600); e != nil {
+		ln.Close()
+		return e
+	}
+	go func() { <-ctx.Done(); ln.Close() }()
+	go func() {
+		for {
+			conn, err := ln.AcceptUnix()
+			if err != nil {
+				return
+			}
+			go func() {
+				defer conn.Close()
+				raw, err := conn.SyscallConn()
+				if err != nil {
+					return
+				}
+				var peer *unix.Ucred
+				if raw.Control(func(fd uintptr) { peer, _ = unix.GetsockoptUcred(int(fd), unix.SOL_SOCKET, unix.SO_PEERCRED) }) != nil || peer == nil || peer.Uid != 0 {
+					return
+				}
+				job, cancel := context.WithTimeout(ctx, 45*time.Second)
+				defer cancel()
+				deadline, _ := job.Deadline()
+				if conn.SetDeadline(deadline) != nil {
+					return
+				}
+				var r startupRequest
+				if json.NewDecoder(conn).Decode(&r) != nil || !expectedLeaf(r, root) {
+					return
+				}
+				tr.mu.Lock()
+				inv, err := agent.RevokeCgroup(r.Leaf)
+				confirmed := monotonicRawNs()
+				tr.mu.Unlock()
+				log.Info("startup provisional", "uid", r.UID, "leaf", r.Leaf, "pid", r.PID, "before_ns", inv.BeforeNS, "after_ns", inv.AfterNS, "confirmed_ns", confirmed, "already", inv.AlreadyDenied, "clean", err == nil)
+				if err != nil || confirmed == 0 || (!inv.Applied && !inv.AlreadyDenied) {
+					return
+				}
+				tick := time.NewTicker(20 * time.Millisecond)
+				defer tick.Stop()
+				for {
+					select {
+					case <-job.Done():
+						return
+					case <-tick.C:
+						var key types.NamespacedName
+						var prev trackedPod
+						found := 0
+						tr.mu.Lock()
+						for k, item := range tr.tracked {
+							if item.podUID == r.UID && slices.Contains(item.cgroupIDs, r.Leaf) {
+								key, prev = k, item
+								found++
+							}
+						}
+						tr.mu.Unlock()
+						if found != 1 || prev.startupApplied <= confirmed || prev.authorizationUnknown || prev.revokedAt != nil {
+							continue
+						}
+						var p api.RuntimeSecurityPolicy
+						var pod core.Pod
+						if c.Get(job, key, &p) != nil || !eligible(prev, r, &p, confirmed) || c.Get(job, prev.targetRef, &pod) != nil {
+							continue
+						}
+						if string(pod.UID) != r.UID || pod.Spec.NodeName != node || pod.DeletionTimestamp != nil {
+							return
+						}
+						pub, e := trustverify.LoadTrustAnchorTOFU(job, c, trust.namespace, trust.cmName, trust.cmKey, trust.pinPath)
+						if e != nil {
+							return
+						}
+						proof := trustverify.Verify(job, c, pub, trust.ledger, &p, r.UID, node, trust.agentImageDigest)
+						if !proof.Trusted || proof.DecisionHash != prev.decisionHash || proof.PolicyHash != prev.policyHash || !expectedLeaf(r, root) {
+							return
+						}
+						tr.mu.Lock()
+						current, ok := tr.tracked[key]
+						if ok && eligible(current, r, &p, confirmed) && current.startupApplied == prev.startupApplied && job.Err() == nil {
+							err = json.NewEncoder(conn).Encode(startupReply{r.UID, r.Container, r.Leaf, p.Generation, confirmed, current.startupApplied})
+							log.Info("startup reply", "uid", r.UID, "leaf", r.Leaf, "generation", p.Generation, "activation_ns", current.startupApplied, "reply_ns", monotonicRawNs(), "sent", err == nil)
+							tr.mu.Unlock()
+							return
+						}
+						tr.mu.Unlock()
+					}
+				}
+			}()
+		}
+	}()
+	return nil
+}

@@ -1,0 +1,55 @@
+package main
+
+import (
+	api "github.com/ihsenalaya/runtime-guard-operator/api/v1alpha1"
+	"testing"
+	"time"
+)
+
+func TestStartupRequiresFreshAppliedLeaf(t *testing.T) {
+	r := startupRequest{UID: "uid", Leaf: 88}
+	p := api.RuntimeSecurityPolicy{}
+	p.Generation = 2
+	p.Spec.Binding.PodUID = "uid"
+	p.Spec.EnforcementMode = "enforce"
+	p.Spec.Derivation.PolicyHash = "p"
+	p.Spec.Derivation.DecisionHash = "d"
+	p.Spec.TargetRef.Name = "work"
+	p.Spec.TargetRef.Namespace = "ns"
+	rec := trackedPod{podUID: r.UID, cgroupIDs: []uint64{77, 88}, lastAppliedGeneration: 2, startupApplied: 30, decisionHash: "d", policyHash: "p"}
+	rec.targetRef.Name = "work"
+	rec.targetRef.Namespace = "ns"
+	if !eligible(rec, r, &p, 20) {
+		t.Fatal("valid record rejected")
+	}
+	for i := 0; i < 10; i++ {
+		x := rec
+		q := p.DeepCopy()
+		now := time.Now()
+		switch i {
+		case 0:
+			x.podUID = "stale"
+		case 1:
+			x.cgroupIDs = []uint64{77}
+		case 2:
+			x.startupApplied = 20
+		case 3:
+			q.Generation++
+		case 4:
+			x.revokedAt = &now
+		case 5:
+			x.authorizationUnknown = true
+		case 6:
+			x.pendingCleanup = []uint64{17}
+		case 7:
+			q.Spec.EnforcementMode = "audit"
+		case 8:
+			q.Spec.Derivation.PolicyHash = "changed"
+		case 9:
+			q.Spec.Binding.PodUID = "other"
+		}
+		if eligible(x, r, q, 20) {
+			t.Fatal("unsafe release", i)
+		}
+	}
+}

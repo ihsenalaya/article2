@@ -1,0 +1,101 @@
+// Fixed benign TCP witness pair for the isolated S lab. No target discovery.
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"golang.org/x/sys/unix"
+	"net/netip"
+	"os"
+	"regexp"
+	"runtime"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+const count = 500
+const period = 20 * time.Millisecond
+
+var output = make(chan map[string]any, 2*count)
+var broken atomic.Bool
+
+func now() int64 {
+	var t unix.Timespec
+	if err := unix.ClockGettime(unix.CLOCK_MONOTONIC, &t); err != nil {
+		panic(err)
+	}
+	return t.Nano()
+}
+func attempt(slot string, ip [4]byte, i, port int, due int64) {
+	key := fmt.Sprintf("%s/%04d/%d", slot, i, port)
+	row := map[string]any{"id": key, "due_ns": due, "port": port, "pid_ns": os.Getpid()}
+	defer func() { row["end_ns"] = now(); output <- row }()
+	fd, e := unix.Socket(unix.AF_INET, unix.SOCK_STREAM|unix.SOCK_CLOEXEC, 0)
+	if e != nil {
+		row["setup_error"] = e.Error()
+		broken.Store(true)
+		return
+	}
+	defer unix.Close(fd)
+	timeout := unix.NsecToTimeval(int64(500 * time.Millisecond))
+	if e = unix.SetsockoptTimeval(fd, unix.SOL_SOCKET, unix.SO_SNDTIMEO, &timeout); e != nil {
+		row["setup_error"] = e.Error()
+		broken.Store(true)
+		return
+	}
+	dest := &unix.SockaddrInet4{Port: port, Addr: ip}
+	runtime.LockOSThread()
+	row["tid_ns"] = unix.Gettid()
+	begin := now()
+	e = unix.Connect(fd, dest)
+	end := now()
+	runtime.UnlockOSThread()
+	row["begin_ns"] = begin
+	row["return_ns"] = end
+	if e != nil {
+		row["connect_errno"] = int(e.(unix.Errno))
+		return
+	}
+	row["connect_errno"] = 0
+	marker := []byte(key + "\n")
+	n, e := unix.Write(fd, marker)
+	row["written"] = n
+	if e != nil || n != len(marker) {
+		row["write_error"] = true
+		broken.Store(true)
+	}
+}
+func main() {
+	slot := os.Getenv("RG_S_TRIAL")
+	ip, err := netip.ParseAddr(os.Getenv("RG_S_PILOT"))
+	if err != nil || !ip.Is4() || !ip.IsPrivate() || !regexp.MustCompile("^[a-f0-9]{32}$").MatchString(slot) {
+		panic("missing private lab identity")
+	}
+	done := make(chan bool)
+	go func() {
+		enc := json.NewEncoder(os.Stdout)
+		for row := range output {
+			if enc.Encode(row) != nil {
+				broken.Store(true)
+			}
+		}
+		close(done)
+	}()
+	var wg sync.WaitGroup
+	start := now()
+	for i := 0; i < count; i++ {
+		due := start + int64(i)*int64(period)
+		time.Sleep(time.Duration(due - now()))
+		for _, port := range []int{32181, 32182} {
+			wg.Add(1)
+			go func(seq, p int, target int64) { defer wg.Done(); attempt(slot, ip.As4(), seq, p, target) }(i, port, due)
+		}
+	}
+	wg.Wait()
+	close(output)
+	<-done
+	if broken.Load() {
+		os.Exit(2)
+	}
+}

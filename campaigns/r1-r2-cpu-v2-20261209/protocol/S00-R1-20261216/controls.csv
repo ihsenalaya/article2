@@ -1,0 +1,10 @@
+id,scope,challenge,required_evidence
+SC01,revision,isolated managed cgroup before grant,trusted probe plus provisional override plus measured LSM denial and no forbidden receipt
+SC02,revision,managed Pod without valid decision,failed or held execution with no app exec verified independently
+SC03,revision,unmanaged benign reference Pod,normal connectivity without RuntimeGuard denial
+SC04,revision,unavailable agent,managed launch fails with no app exec
+SC05,revision,hook error or timeout,managed launch fails with no app exec
+SC06,conditional,NRI unavailable if selected,fail closed and record separate NRI and OCI durations
+SC07,both,preflight and postflight receiver controls,external positive receipts on both ports with unique control IDs
+SC08,revision,wrong UID or leaf or stale generation,launch held and no stale grant accepted
+SC09,both,readiness and cleanup,complete D P T replay plus boot and agent identity plus no unexpected rules or lost events

@@ -1,0 +1,57 @@
+{
+  "id": "S00-R1-20261216",
+  "status": "author_approved_S_only",
+  "source": {
+    "baseline": "bd26492b78b6b5d469f06a7aa07e2cf3152eeaa4",
+    "revision": "5161f7c6979f37245fca8cea7813a7b158d8e0fa",
+    "both_instrumented": true,
+    "instrumentation": "instrument.py",
+    "runtime_hook_required_on_managed_revision": true,
+    "live_runtime_validated": false,
+    "images": null
+  },
+  "protocols": {
+    "R1.3": "88b0bd2f80aeb7c25093b7c926c140ae06219d2d48bfb7b5111acfa3ad693f01",
+    "R2.3": "ed93444bd24f08ce9ffa4b020588c4f600b531393ffb4ef775ac7082993688c7",
+    "R2.8": "7386c9ffc082648bcb0c0e2257fe65263b64e87e3f8a1bcb7df259f110012c71"
+  },
+  "design": {
+    "seed": "S00-R1-20261216/balanced-v1",
+    "formal_slots": 120,
+    "formal_attempted": 0,
+    "pilot_slots": 4,
+    "pilot_attempted": 0,
+    "pilot_eligible_for_formal": false,
+    "s3_extra": 0,
+    "s8_in_scope": false,
+    "mode": "enforce",
+    "clock": "CLOCK_MONOTONIC",
+    "local_budget_ns": 2000000,
+    "cross_host_budget_ns": 50000000,
+    "period_ns": 20000000,
+    "attempts_per_port": 500,
+    "forbidden_port": 32181,
+    "allowed_port": 32182,
+    "agent_poll_ms": 1000,
+    "evidence_interval_ms": 2000,
+    "launcher_poll_ms": 100,
+    "launcher_hold_s": 0,
+    "launcher_timeout_s": 90,
+    "hook_timeout_s": 50,
+    "approval_scope": [
+      "control-plane",
+      "worker-a",
+      "pilot"
+    ],
+    "proposed_stop_new_minutes": 160,
+    "proposed_release_minutes": 180
+  },
+  "azure_read_only_check_utc": "2026-12-16T06:27:43Z",
+  "azure_observed": {
+    "control-plane": "PowerState/deallocated",
+    "worker-a": "PowerState/deallocated",
+    "worker-b": "PowerState/deallocated",
+    "pilot": "PowerState/deallocated"
+  },
+  "approval": "Three CPU VMs. Temporary containerd change on A with restoration. 180 minutes maximum including deallocation. Four pilot slots and controls before 120 formal slots."
+}
