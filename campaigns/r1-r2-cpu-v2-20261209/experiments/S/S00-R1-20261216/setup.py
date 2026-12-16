@@ -86,6 +86,13 @@ def select(arm):
     assert not kub('get runtimesecuritypolicies -A -o name').strip()
     clean()
     with cf.ThreadPoolExecutor(2) as pool:list(pool.map(lambda resource:update(resource,arm),[ds,op]))
+    # A ready Pod may still be waiting for the old manager lease.
+    def elected():
+        resources=json.loads(kub('-n runtime-guard-operator-system get pods -ojson'))['items']
+        leader=kub("-n runtime-guard-operator-system get lease a63b8c7f.imperium.io -o jsonpath='{.spec.holderIdentity}'").decode().split('_')[0]
+        if not any(x['metadata']['name']==leader and not x['metadata'].get('deletionTimestamp') and x['status']['containerStatuses'][0]['ready'] and x['status']['containerStatuses'][0]['imageID']==images[arm+'-manager'] for x in resources):return False
+        return b'Starting workers' in kub('-n runtime-guard-operator-system logs '+leader+' --tail=500')
+    wait_for(elected,55,'controller not elected')
     pin=json.loads((here/'keys.json').read_text())[arm]
     remote('printf "%s\n" '+pin+' > '+base+'/public.hex && chmod 644 '+base+'/public.hex')
     ssh(PILOT,'cat > '+base+'/pins.json && chmod 644 '+base+'/pins.json',body=json.dumps({worker:pin}).encode())

@@ -1,6 +1,10 @@
 # RuntimeGuard R1/R2 CPU revision
 
-## T · 16 December 2026 · Awaiting independent review
+## S · 16 December 2026 · Qualification held
+
+[First acquisition](experiments/S/S00-R1-20261216/README.md) · [Plan](protocol/S00-R1-20261216/README.md) · [Pilot results](experiments/S/S00-R1-20261216/analysis/pilots.csv). Premature S2 capture and archived cleanup failure. No formal starts.
+
+## T · 16 December 2026 · Accepted by the author
 
 **T00-R1-20261216** tested signed report attribution and counter integrity on two CPU workers. The pilot accepted 30/30 valid controls. The verifier rejected 30/30 challenges for the assigned reason. Each trial involved one fresh Pod and one pair of reports. Only the API counter case changed a stored Kubernetes object. R2.6 reuses C3 without new measurements. All four reserved VMs were deallocated.
 

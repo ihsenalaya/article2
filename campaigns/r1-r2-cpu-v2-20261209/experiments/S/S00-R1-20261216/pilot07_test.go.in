@@ -1,0 +1,40 @@
+package main
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+// Replay the sequence from the archived S1 pilot against revised bookkeeping.
+// The fake writer tests transitions without attaching anything to the kernel.
+func TestLeafCleanupS07Sequence(t *testing.T) {
+	f := newLeafFixture(t, t.TempDir())
+	w := f.writer
+	check := func(expected int) {
+		t.Helper()
+		state := f.run(w)
+		if len(state.cgroupIDs) != expected || len(w.grants) != expected {
+			t.Fatalf("expected %d live grants, tracked=%v actual=%v", expected, state.cgroupIDs, w.grants)
+		}
+		for _, id := range state.cgroupIDs {
+			if !w.grants[id] {
+				t.Fatalf("missing grant %d", id)
+			}
+		}
+	}
+	check(2)
+	f.must(os.Remove(filepath.Join(f.dir, "b")))
+	check(1)
+	child := f.tracker.tracked[f.key].cgroupIDs[0]
+	f.must(os.Remove(filepath.Join(f.dir, "a")))
+	check(1)
+	if w.grants[child] {
+		t.Fatal("child still authorized after fallback")
+	}
+	f.must(f.c.Delete(context.Background(), f.p))
+	if f.run(w).revokedAt == nil || len(w.grants) != 0 {
+		t.Fatal("remaining grants", w.grants)
+	}
+}

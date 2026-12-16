@@ -7,7 +7,8 @@
 | [Corrected build and qualification](protocol/P00-R3-20261215/README.md) | Completed before formal measurement | Local regression and two Azure pilots excluded from formal counts. |
 | [P00-R3-20261215](experiments/P/P00-R3-20261215/README.md) | Accepted by the author on 16 December | 40 of 40 eligible. Four scenarios, ten trials each. No agent reset or replacement trial. |
 | R2.2 case 2 | Shared with P status trials | Ten observations, zero additional trials. |
-| [T00-R1-20261216](experiments/T/T00-R1-20261216/README.md) | Measurements complete, independent review pending | 30 pairs, 30 accepted controls and 30 expected rejections. Three pilots excluded. |
+| [T00-R1-20261216](experiments/T/T00-R1-20261216/README.md) | Accepted by the author | 30 pairs, 30 accepted controls and 30 expected rejections. Three pilots excluded. |
+| [S00-R1-20261216](experiments/S/S00-R1-20261216/README.md) | Qualification held | Seven commissioning slots. Five emitting Pods. Zero formal starts. |
 | R2.6 | Historical C3 re-read | No new C3 measurement. |
 | Other studies | Outside this session | See [existing V2 performance status](formal/STATUS.md). |
 
