@@ -11,6 +11,9 @@ base='/var/tmp/rgp-'+os.environ['P_SESSION']
 ds='-n runtime-guard-agent-system daemonset/runtime-guard-agent-a'
 op='-n runtime-guard-operator-system deployment/runtime-guard-operator-controller-manager'
 images=json.loads((here/'images.json').read_bytes())
+archived_image=images['baseline-agent']
+candidate=json.loads((here/'leaf.json').read_text())
+images['baseline-agent']=candidate['digest']
 original=json.loads((campaign/'qcpu/images.json').read_bytes())
 keydir='/var/lib/runtimeguard/t-node-v1'
 rc='rgstartup'
@@ -23,6 +26,7 @@ def transfer(pair):
     host,component=pair
     ref=images[component]
     tag=next(x.split()[2] for x in (frozen/'checks/local-images.txt').read_text().splitlines() if x.split()[1]==component)
+    if component=='baseline-agent':tag=candidate['tag']
     sha=ref.split('@')[1]
     assert sp.check_output(['docker','inspect','--format','{{.Id}}',tag],text=True).strip()==sha
     ctr='sudo -n ctr -n k8s.io images'
@@ -76,7 +80,7 @@ def update(resource,arm):
                     c['volumeMounts'].append(dict(name='rg-'+name,mountPath=mount))
                     target['volumes'].append(dict(name='rg-'+name,hostPath=dict(path=host,type='Directory')))
     if template!=target:
-        assert template==old or template['containers'][0]['image'] in [images[v+'-'+role] for v in ['revision','baseline']]
+        assert template==old or template['containers'][0]['image'] in [images[v+'-'+role] for v in ['revision','baseline']]+([archived_image] if role=='agent' else [])
         changes=[dict(op='test',path='/metadata/uid',value=live['metadata']['uid']),dict(op='test',path='/spec/template/spec',value=template),dict(op='replace',path='/spec/template/spec',value=target)]
         kub(f'{flags} patch {obj} --type=json --patch-file=/dev/stdin',json.dumps(changes).encode())
     kub(f'{flags} rollout status {obj} --timeout=90s')
@@ -85,7 +89,15 @@ def update(resource,arm):
 def select(arm):
     assert not kub('get runtimesecuritypolicies -A -o name').strip()
     clean()
-    with cf.ThreadPoolExecutor(2) as pool:list(pool.map(lambda resource:update(resource,arm),[ds,op]))
+    current=identity()
+    maintenance=None
+    if current['image']!=images[arm+'-agent']:
+        if arm=='revision':
+            assert not kub('get namespace -o name |grep ^namespace/run-rgs- || true').strip()
+            maintenance=json.loads(ssh(worker,'sudo -n python3 -B -',body=(here/'socket_check.py').read_bytes()).stdout)
+        with cf.ThreadPoolExecutor(2) as pool:list(pool.map(lambda resource:update(resource,arm),[ds,op]))
+    else:
+        assert current['ready'] and current['restarts']==0
     # A ready Pod may still be waiting for the old manager lease.
     def elected():
         resources=json.loads(kub('-n runtime-guard-operator-system get pods -ojson'))['items']
@@ -98,6 +110,9 @@ def select(arm):
     ssh(PILOT,'cat > '+base+'/pins.json && chmod 644 '+base+'/pins.json',body=json.dumps({worker:pin}).encode())
     info=identity()
     assert info['ready'] and info['image']==images[arm+'-agent'] and info['restarts']==0
+    if maintenance:
+        with (here/'socket-maintenance.jsonl').open('a') as f:
+            print(json.dumps(dict(**maintenance,uid=info['uid'],utc=time.time_ns())),file=f)
     return info
 def inspect():
     assert kub('get --raw=/readyz').strip()==b'ok'

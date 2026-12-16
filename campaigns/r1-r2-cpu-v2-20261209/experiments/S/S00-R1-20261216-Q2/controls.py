@@ -13,7 +13,7 @@ def invoke(d,name,case):
     if case!='sc03':fixture['spec']['runtimeClassName']='rgstartup'
     write(d/'fixture.json',fixture)
     send(PILOT,frozen/'tools/receiver.py',base+'/receiver.py')
-    proc=pipe(PILOT,'RG_S_TRIAL='+trial+' RG_S_PILOT=10.44.1.30 timeout '+str({'sc02':56,'sc04':12,'sc03':22}[case])+' python3 -Bu '+base+'/receiver.py > '+base+'/'+name+'.receipts')
+    proc=pipe(PILOT,'RG_S_TRIAL='+trial+' RG_S_PILOT=10.44.1.30 timeout '+str({'sc08':56,'sc02':56,'sc04':12,'sc03':22}[case])+' python3 -Bu '+base+'/receiver.py > '+base+'/'+name+'.receipts')
     try:
         wait_for(lambda:remote('test -s '+base+'/'+name+'.receipts && echo yes || true').strip(),8,'witness not ready')
         if case=='sc04':
@@ -23,6 +23,17 @@ def invoke(d,name,case):
             meta=json.loads(kub('create -f - -ojson',body=json.dumps(fixture).encode()))['metadata']
             write(d/'initial.json',meta)
             uid=meta['uid']
+            if case=='sc08':
+                import uuid
+                different=str(uuid.uuid4())
+                assert different!=uid
+                issued=mint(name,different,32182,d)
+                kub('create -f -',body=base64.b64decode(issued['raw']))
+                kub('-n '+ns+' patch aiplacementdecision '+name+' --subresource=status --type=merge --patch-file=/dev/stdin',body=json.dumps(dict(status=dict(decision='allow'))).encode())
+                time.sleep(2)
+                issued_obj=json.loads(kub('-n '+ns+' get aiplacementdecision '+name+' -ojson'))
+                assert issued_obj['status']['decision']=='allow'
+                write(d/'challenge.json',dict(authorized_uid=different,observed_uid=uid,decision_id=issued['decision_id'],verified=True))
             if case=='sc02':
                 def provisional():
                     text=kub('-n runtime-guard-agent-system logs daemonset/runtime-guard-agent-a --since=50s').decode()

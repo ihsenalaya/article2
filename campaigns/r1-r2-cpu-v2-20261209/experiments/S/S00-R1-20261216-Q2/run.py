@@ -52,7 +52,7 @@ def drive(slot,arm,case,pilot=True):
     assert not d.exists()
     d.mkdir(parents=True)
     name='rgs-'+slot.lower()+'-'+secrets.token_hex(4)
-    row=dict(slot=slot,name=name,trial=secrets.token_hex(16),version=arm,condition=case)
+    row=dict(slot=slot,name=name,reference=candidate['name'] if arm=='baseline' else 'revision',trial=secrets.token_hex(16),version=arm,condition=case)
     record(ledger,event='reserved',**row)
     write(d/'agent-before.json',select(arm))
     write(d/'before.json',clean())
