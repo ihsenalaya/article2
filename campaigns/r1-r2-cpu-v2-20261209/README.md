@@ -1,6 +1,14 @@
 # RuntimeGuard R1/R2 CPU revision
 
-## P · 15 December 2026 · Awaiting independent review
+## T · 16 December 2026 · Awaiting independent review
+
+**T00-R1-20261216** tested signed report attribution and counter integrity on two CPU workers. The pilot accepted 30/30 valid controls. The verifier rejected 30/30 challenges for the assigned reason. Each trial involved one fresh Pod and one pair of reports. Only the API counter case changed a stored Kubernetes object. R2.6 reuses C3 without new measurements. All four reserved VMs were deallocated.
+
+[Report](experiments/T/T00-R1-20261216/README.md) · [Frozen roster](protocol/T00-R1-20261216/slots.csv) · [Raw trials](experiments/T/T00-R1-20261216/records) · [Counts](experiments/T/T00-R1-20261216/analysis/counts.csv) · [Figure](experiments/T/T00-R1-20261216/analysis/attribution.pdf) · [Review](review/T/T00-R1-20261216/README.md) · [Release](experiments/T/T00-R1-20261216/release.json)
+
+## P · 15 December 2026 · Accepted by the author on 16 December
+
+For binary reproduction of P use its [original publication](https://github.com/ihsenalaya/article2/tree/e4707c819b503d6bcfa98a29df1daa8eff617e82). The T agent adds a local signing-key option.
 
 The new series **P00-R3-20261215** completed 40 of 40 planned trials, with ten interpretable results in each scenario and 40 expected functional outcomes. All 80 formal boundary checks found empty explicit rule tables. The same worker agent remained active throughout. The ten status withdrawals are shared with R2.2 case 2 and count once. Hash-only changes left local TCP access active in ten trials while the verifier rejected the mismatched policy. For rule, mode and status interventions all 30 connections returned EPERM.
 
