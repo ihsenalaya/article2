@@ -1,0 +1,180 @@
+"""S-only temporary configuration, scoped to A."""
+import os,copy,json,subprocess as sp,sys,time,hashlib,concurrent.futures as cf
+from pathlib import Path
+from qualify import ssh,kub,remote,LAB,TOOLS,CP,PILOT,WORKERS,write,get_keys,wait_for
+here=Path(__file__).resolve().parent
+campaign=here.parents[2]
+frozen=campaign/'protocol'/here.name
+private=Path(os.environ['R'])
+worker=WORKERS[0]
+base='/var/tmp/rgp-'+os.environ['P_SESSION']
+ds='-n runtime-guard-agent-system daemonset/runtime-guard-agent-a'
+op='-n runtime-guard-operator-system deployment/runtime-guard-operator-controller-manager'
+images=json.loads((here/'images.json').read_bytes())
+original=json.loads((campaign/'qcpu/images.json').read_bytes())
+keydir='/var/lib/runtimeguard/t-node-v1'
+rc='rgstartup'
+def send(host,src,path,root=False):
+    mode='sudo -n ' if root else ''
+    raw=Path(src).read_bytes()
+    cmd=f'{mode}install -m 755 /dev/stdin {path} && {mode}sha256sum {path}'
+    assert ssh(host,cmd,body=raw).stdout.decode().split()[0]==hashlib.sha256(raw).hexdigest()
+def transfer(pair):
+    host,component=pair
+    ref=images[component]
+    tag=next(x.split()[2] for x in (frozen/'checks/local-images.txt').read_text().splitlines() if x.split()[1]==component)
+    sha=ref.split('@')[1]
+    assert sp.check_output(['docker','inspect','--format','{{.Id}}',tag],text=True).strip()==sha
+    ctr='sudo -n ctr -n k8s.io images'
+    def refs():
+        return {r.split()[0]:r.split()[2] for r in ssh(host,ctr+' ls').stdout.decode().splitlines()[1:] if r.strip()}
+    if refs().get(ref)!=sha:
+        with sp.Popen(['docker','image','save',tag],stdout=sp.PIPE) as p:
+            out=sp.run(['ssh','-F',str(LAB/'ssh_config'),host,ctr+' import --platform linux/amd64 --digests -'],
+                stdin=p.stdout,capture_output=True,timeout=240)
+            p.stdout.close()
+            assert p.wait(timeout=20)==0 and out.returncode==0
+        assert refs()[tag]==sha
+        if ref not in refs():ssh(host,ctr+' tag '+tag+' '+ref)
+    data=json.loads(ssh(host,'sudo -n crictl --runtime-endpoint unix:///run/containerd/containerd.sock images -o json').stdout)
+    assert any(ref in (x.get('repoDigests') or []) for x in data['images'])
+def snapshot(ids=()):
+    assert all(str(i).isdigit() for i in ids)
+    return json.loads(ssh(worker,'sudo -n python3 -B '+base+'/worker.py maps '+' '.join(map(str,ids))).stdout)
+def clean():
+    s=snapshot()
+    assert not any(s['data'][k] for k in ('net_rules','file_rules','exec_rules')),'residual rules'
+    return s
+def identity():
+    items=json.loads(kub('-n runtime-guard-agent-system get pods --field-selector spec.nodeName='+worker+' -ojson'))['items']
+    pod,=[p for p in items if p['metadata']['name'].startswith('runtime-guard-agent-a-')]
+    c=pod['status']['containerStatuses'][0]
+    return dict(uid=pod['metadata']['uid'],image=c['imageID'],container=c['containerID'],ready=c['ready'],restarts=c['restartCount'])
+def update(resource,arm):
+    flags,obj=resource.rsplit(' ',1)
+    live=json.loads(kub(f'{flags} get {obj} -ojson'))
+    template=live['spec']['template']['spec']
+    path=private/('original-'+obj.split('/')[-1]+'.json')
+    role='manager' if resource==op else 'agent'
+    if not path.exists():
+        assert arm and template['containers'][0]['image']==original[role]
+        write(path,template)
+    old=json.loads(path.read_bytes())
+    target=copy.deepcopy(old)
+    if arm:
+        c=target['containers'][0]
+        c['image']=images[arm+'-'+role]
+        next(e for e in c['env'] if e['name']=='AGENT_IMAGE_DIGEST')['value']=images[arm+'-agent']
+        if role=='agent':
+            assert target['nodeSelector']['kubernetes.io/hostname']==worker
+            c['args']=['--poll-interval=1s','--evidence-interval=2s','--worker-trust-validation=true']
+            if arm=='revision':
+                c['args'].append('--node-key-dir=/rg-identity')
+                c['env']=[e for e in c['env'] if e['name']!='AGENT_SIGNING_KEY_HEX']
+                c['env'].append(dict(name='RG_S_GATE',value='required'))
+                for name,mount,host in [('identity','/rg-identity',keydir),('gate','/run/rg-s','/run/rg-s')]:
+                    c['volumeMounts'].append(dict(name='rg-'+name,mountPath=mount))
+                    target['volumes'].append(dict(name='rg-'+name,hostPath=dict(path=host,type='Directory')))
+    if template!=target:
+        assert template==old or template['containers'][0]['image'] in [images[v+'-'+role] for v in ['revision','baseline']]
+        changes=[dict(op='test',path='/metadata/uid',value=live['metadata']['uid']),dict(op='test',path='/spec/template/spec',value=template),dict(op='replace',path='/spec/template/spec',value=target)]
+        kub(f'{flags} patch {obj} --type=json --patch-file=/dev/stdin',json.dumps(changes).encode())
+    kub(f'{flags} rollout status {obj} --timeout=90s')
+    active=json.loads(kub(f'{flags} get {obj} -ojson'))['spec']['template']['spec']
+    assert target==active
+def select(arm):
+    assert not kub('get runtimesecuritypolicies -A -o name').strip()
+    clean()
+    with cf.ThreadPoolExecutor(2) as pool:list(pool.map(lambda resource:update(resource,arm),[ds,op]))
+    pin=json.loads((here/'keys.json').read_text())[arm]
+    remote('printf "%s\n" '+pin+' > '+base+'/public.hex && chmod 644 '+base+'/public.hex')
+    ssh(PILOT,'cat > '+base+'/pins.json && chmod 644 '+base+'/pins.json',body=json.dumps({worker:pin}).encode())
+    info=identity()
+    assert info['ready'] and info['image']==images[arm+'-agent'] and info['restarts']==0
+    return info
+def inspect():
+    assert kub('get --raw=/readyz').strip()==b'ok'
+    data={}
+    for role,host,release in [('pilot',PILOT,1077),('control',CP,1074),('worker',worker,1064)]:
+        fields=ssh(host,'uname -r; hostname -s; timedatectl show -p NTPSynchronized --value; stat -fc %T /sys/fs/cgroup; cat /proc/sys/kernel/random/boot_id').stdout.decode().splitlines()
+        assert fields[:4]==[f'6.8.0-{release}-azure',host,'yes','cgroup2fs'],(role,fields[:4])
+        data[role]=dict(kernel=fields[0],ntp=fields[2],fs=fields[3],boot=fields[4])
+        if host!=PILOT:
+            node=json.loads(kub('get node '+host+' -ojson'))['status']
+            assert next(c['status'] for c in node['conditions'] if c['type']=='Ready')=='True'
+            runtime=node['nodeInfo']['containerRuntimeVersion']
+            kube=node['nodeInfo']['kubeletVersion']
+            assert runtime=='containerd://2.2.1' and kube=='v1.30.14'
+            data[role].update(runtime=runtime,kubelet=kube)
+    assert 'bpf' in ssh(worker,'sudo -n cat /sys/kernel/security/lsm').stdout.decode().strip().split(',')
+    pods=json.loads(kub('get pods -A -ojson'))['items']
+    active=[p for p in pods if p['spec'].get('nodeName') in (CP,*WORKERS) and p['status']['phase']=='Running']
+    for kind in ['calico-node','coredns']:
+        assert any(p['metadata']['name'].startswith(kind+'-') for p in active),kind
+    data['containers']={}
+    for component,node,key in [('runtime-guard-agent-a-',worker,'agent'),('runtime-guard-operator-controller-manager-',CP,'manager')]:
+        found=[p['status']['containerStatuses'][0] for p in active if p['metadata']['name'].startswith(component) and p['spec']['nodeName']==node]
+        assert len(found)==1 and found[0]['imageID']==images['revision-'+key] and found[0]['ready'],key
+        data['containers'][key]=found[0]['imageID']
+    data['maps']=snapshot([])
+    data['utc']=time.time_ns()
+    return data
+def stage():
+    assert kub('get --raw=/readyz').strip()==b'ok'
+    assert kub("-n aiops-system get configmap attestation-scheduler-public-key -o jsonpath='{.data.publicKeyHex}'").decode().strip()==get_keys("scheduler")["PUBLIC_KEY_HEX"]
+    assert not kub('get runtimeclass rgstartup --ignore-not-found -o name').strip()
+    assert not kub('get runtimesecuritypolicies -A -o name').strip()
+    assert not kub('get namespace -o name | grep ^namespace/run-rgs- || true').strip()
+    pods=json.loads(kub('get pods -A --field-selector spec.nodeName='+worker+' -ojson'))['items']
+    assert all(p['metadata']['namespace'] in ['kube-system','runtime-guard-agent-system','calico-system','tigera-operator'] for p in pods), sorted(set(p['metadata']['namespace'] for p in pods))
+    print('checking isolated node')
+    ssh(worker,'test ! -e /opt/rg-s && test ! -e /run/rg-s && sudo -n install -d -o root -g root -m 700 /opt/rg-s /run/rg-s')
+    (private/'host-owned').touch()
+    for src,name in [(here/'host.py','host.py'),(here/'runtime.py','runtime'),(TOOLS/'revision-hook','startup-hook')]:
+        send(worker,src,'/opt/rg-s/'+name,True)
+    revision=ssh(worker,'sudo -n cat '+keydir+'/public.hex').stdout.decode().strip()
+    assert revision==json.loads((campaign/'experiments/T/T00-R1-20261216/pins.json').read_text())[worker]
+    write(here/'keys.json',dict(baseline=get_keys(worker)['PUBLIC_KEY_HEX'],revision=revision))
+    print('loading pinned images')
+    with cf.ThreadPoolExecutor(3) as pool:
+        list(pool.map(transfer,[(worker,'revision-agent'),(worker,'baseline-agent'),(worker,'common-probe'),(worker,'revision-runtime-guard-launcher'),(CP,'revision-manager')]))
+    print('staging additional runtime')
+    cfg=json.loads(ssh(worker,'sudo -n python3 -B /opt/rg-s/host.py install').stdout)
+    write(here/'runtime.json',cfg)
+    kub('create -f -',json.dumps(dict(apiVersion='node.k8s.io/v1',kind='RuntimeClass',metadata=dict(name=rc,labels={'rg-s':here.name.lower()}),handler=rc,scheduling=dict(nodeSelector={'kubernetes.io/hostname':worker}))).encode())
+    (private/'rc-owned').touch()
+    for h in [worker,PILOT]:ssh(h,'mkdir -m 755 '+base)
+    upload()
+    print('starting revision agent')
+    select('revision')
+    result=inspect()
+    write(here/'enrolled.json',result)
+    print('revision verified')
+def upload():
+    for src,name in [(here/'worker.py','worker.py'),(campaign/'scripts/probe_private_clocks.py','probe_private_clocks.py'),(here/'capture.py','capture.py')]:
+        send(worker,src,base+'/'+name)
+    for src,name in [(here/'pilot.py','pilot.py'),(here/'isolated.py','isolated.py'),(here/'images.json','images.json'),(campaign/'scripts/probe_private_clocks.py','probe_private_clocks.py'),(campaign/'scripts/appraise_evidence.py','appraise_evidence.py'),(TOOLS/'revision-verify-evidence','verify-evidence'),(LAB/'t1/build/images/collect-evidence','collect-evidence')]:
+        send(PILOT,src,base+'/'+name)
+def restore():
+    state={}
+    if (private/'rc-owned').exists():
+        obj=kub('get runtimeclass '+rc+' -ojson --ignore-not-found')
+        if obj:
+            assert json.loads(obj)['metadata']['labels']['rg-s']==here.name.lower()
+            kub('delete runtimeclass '+rc)
+        state['runtimeclass_removed']=True
+    if (private/'host-owned').exists():
+        chk=ssh(worker,'sudo -n test -f /opt/rg-s/host.py',check=False)
+        if not chk.returncode:
+            state['config']=json.loads(ssh(worker,'sudo -n python3 -B /opt/rg-s/host.py restore').stdout)
+    for resource in [ds,op]:
+        if (private/('original-'+resource.split('/')[-1]+'.json')).exists():
+            update(resource,None)
+            state[resource]=True
+    if (private/'host-owned').exists():
+        ssh(worker,"sudo -n sh -c 'set -e; cd /opt/rg-s; rm -f -- initial.toml staged.toml startup-hook runtime host.py invocations.jsonl; rmdir /opt/rg-s; rm -f -- /run/rg-s/agent.sock; rmdir /run/rg-s'")
+        (private/'host-owned').rename(private/'host-restored')
+    state['utc']=time.time_ns()
+    write(here/'restored.json',state)
+if __name__=='__main__':
+    dict(stage=stage,restore=restore,upload=upload)[sys.argv[1]]()
