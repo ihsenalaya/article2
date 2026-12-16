@@ -1,0 +1,13 @@
+# S qualification Q2 · collector correction
+
+Acquisition distinct from [the first pilots](../S00-R1-20261216/README.md). Same reservation epoch 1797403151, 2026-12-16 06:39:11 UTC. Prohibit new starts from 09:19:11 UTC. Restore and deallocate before 09:39:11 UTC. Only control plane, pilot and worker A. The first release is recorded and no prior driver is active. The original source checkpoint was ba17b8a, with subsequent pilot evidence in c53a88a.
+
+## Root cause and corrected invariant
+
+The previous approved() waited for a valid current generation on some known leaf. current() read the latest watched P. signed() restricted sequences by generation. confirmed() accepted any positive connectAllowed. appraise() verified the report against P but its verdict did not gate collection. orchestrate.py passed only the list returned by P to worker.py, which only looked up those requested entries. run.py and capture.py exported exec and worker evidence after selection, too late to reject the wrong snapshot.
+
+In pilot 04 the sandbox was 9838, the launcher 9917 and the probe 9996. The launcher's API call can increment the aggregate before the probe runs. A positive aggregate cannot establish the exact caller. The maps read ended at 278830621402 ns, 2.978233 ms before the provisional denial at 278833599635 ns. Activation was confirmed at 279520336511 ns, exec was at 279566531000 ns and the first kernel connect at 279567726000 ns. The application was protected before execution. The early snapshot fails the attribution test. The complete watch eventually includes 9996 at resource version 28319, under the same generation. The original specimens remain unchanged.
+
+The agent's firstOrZero(info.cgroupIDs) selects the representative ID. acc.snapshotAll(info.cgroupIDs) aggregates counters across Pod leaves. No schema change or equality between the representative and application is required. The collector verifies Pod and process identity, the active leaf on both sides of the map read, effective network rules, current generation, signed decision and derived policy hashes, a fresh sequence with its whole signed second bracketed by live worker observations and an independent external verdict. Rejections are retained. The app binary, cadence, endpoints and duration are unchanged. Only the collectors wait. Actual timing, per-thread joins and loss checks remain required after collection.
+
+[Offline checks](tests.log) include the 14 original cases and 14 collector regressions. Run python3 -B -m unittest -v test_rules test_lifecycle test_binding with the original protocol directory in PYTHONPATH. No formal run is eligible from offline checks alone.
