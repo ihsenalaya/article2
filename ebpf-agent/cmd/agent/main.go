@@ -46,7 +46,6 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
 	aiopsv1alpha1 "github.com/ihsenalaya/runtime-guard-operator/api/v1alpha1"
-	platformcrypto "github.com/ihsenalaya/runtime-guard-operator/pkg/crypto"
 	"github.com/ihsenalaya/runtime-guard-operator/pkg/evidence"
 
 	"github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/bpfobjs"
@@ -108,6 +107,7 @@ func main() {
 		pollInterval             = flag.Duration("poll-interval", 5*time.Second, "how often to re-list RuntimeSecurityPolicy objects and refresh maps")
 		evidenceInterval         = flag.Duration("evidence-interval", 30*time.Second, "how often to emit signed RuntimePlacementEvidence per tracked pod")
 		agentImageDigest         = flag.String("agent-image-digest", os.Getenv("AGENT_IMAGE_DIGEST"), "this agent's own running image digest (repo@sha256:...), stamped into evidence for the Janus-style integrity chain")
+		localKeyDir              = flag.String("node-key-dir", "", "root-only persistent directory for a node-local signing key")
 		signingKeyHex            = flag.String("signing-key-hex", os.Getenv("AGENT_SIGNING_KEY_HEX"), "hex-encoded Ed25519 private key seed used to sign RuntimePlacementEvidence")
 		bpfLockEnabled           = flag.Bool("bpf-lock-enabled", os.Getenv("BPF_LOCK_ENABLED") == "true", "engage the BPF-lock LSM hook after loading (only takes effect in enforce mode)")
 		evidenceNamespace        = flag.String("evidence-namespace", envOrDefault("EVIDENCE_NAMESPACE", "aiops-system"), "namespace to create RuntimePlacementEvidence objects in")
@@ -133,11 +133,7 @@ func main() {
 		logger.Error("agent-image-digest is required (Janus-style agent integrity requirement: the agent must know, and report, its own running digest)")
 		os.Exit(1)
 	}
-	if *signingKeyHex == "" {
-		logger.Error("signing-key-hex is required to sign RuntimePlacementEvidence")
-		os.Exit(1)
-	}
-	signingKey, err := platformcrypto.PrivKeyFromHex(*signingKeyHex)
+	signingKey, err := selectSigningKey(*localKeyDir, *signingKeyHex)
 	if err != nil {
 		logger.Error("invalid signing key", "error", err)
 		os.Exit(1)
