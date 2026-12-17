@@ -20,6 +20,12 @@ Complete at 48 slots (blocks B-01 to B-04), descriptive only: 48 of 48 evaluable
 
 Complete: 200 signed policies of 50 operations in 20 Pods (four blocks of five), revision build, one configuration. 10 000 of 10 000 decisions evaluable and equal to the independent evaluator: 0 undue allow, 0 wrongful deny, 0 inconclusive (exact 95 % upper limit 0.04 % of decisions, 1.83 % of policies). 55 minutes in total. Prefix, glob, range, IPv6, UDP and open-descriptor cases are not implemented by the build and are not performed.
 
+## REXT · Revocation of a Pod that stays active (R2.2 cases 3 to 5)
+
+[Protocol](protocol/REXT-R2-20261217-A/README.md) · [Slot order](protocol/REXT-R2-20261217-A/slots.csv) · [Acquisition and results](experiments/REXT/REXT-R2-20261217-A/README.md)
+
+Frozen, not yet run: 30 Pods (restart of the container, descriptors opened before the revocation, IPv6 and UDP without connect(); ten per case, ten blocks of three), revision build, one agent configuration. Case 2 of R2.2 is covered by the status trials of P.
+
 ### Previous series · 44 of 120 starts verified, series suspended
 
 [Interim review](review/S/S00-R3-20261216-A3-02/README.md) · [Evidence](experiments/S/S00-R3-20261216-A3-02/README.md) · [Protocol](protocol/S00-R3-20261216-A3-02/) · [Ledger](experiments/S/S00-R3-20261216-A3-02/ledger.jsonl)

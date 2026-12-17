@@ -1,0 +1,78 @@
+{
+ "archive": "bd26492b78b6b5d469f06a7aa07e2cf3152eeaa4",
+ "blocks": 10,
+ "candidate": "REXT-R1-20261217",
+ "cases": [
+  "case3",
+  "case4",
+  "case5"
+ ],
+ "conditions": {
+  "revision": {
+   "case3": [
+    "--poll-interval=10000ms",
+    "--evidence-interval=30s",
+    "--watch-revocation=true",
+    "--worker-trust-validation=true"
+   ],
+   "case4": [
+    "--poll-interval=10000ms",
+    "--evidence-interval=30s",
+    "--watch-revocation=true",
+    "--worker-trust-validation=true"
+   ],
+   "case5": [
+    "--poll-interval=10000ms",
+    "--evidence-interval=30s",
+    "--watch-revocation=true",
+    "--worker-trust-validation=true"
+   ]
+  }
+ },
+ "pods_per_block": 3,
+ "policy": {
+  "exec": {
+   "allowed": [
+    "/rgr-client/xc"
+   ],
+   "default": "deny",
+   "denied": []
+  },
+  "file": {
+   "allowed": [
+    "/rgr/f/f01",
+    "/rgr/w/w01",
+    "/rgr/w/w02",
+    "/rgr/w/w03"
+   ],
+   "default": "deny",
+   "denied": []
+  },
+  "index": 1,
+  "net": {
+   "allowed_cidrs": [
+    "10.44.1.30"
+   ],
+   "allowed_ports": [
+    32201,
+    32207
+   ],
+   "default": "deny",
+   "denied_cidrs": []
+  }
+ },
+ "policy_flags": [
+  "--exec-enforcement-mode=enforce",
+  "--exec-default-action=deny",
+  "--file-default-action=deny",
+  "--network-default-action=deny",
+  "--exec-allowed-paths=/rgr-client/xc",
+  "--file-allowed-paths=/rgr/f/f01,/rgr/w/w01,/rgr/w/w02,/rgr/w/w03",
+  "--network-allowed-cidrs=10.44.1.30",
+  "--network-allowed-ports=32201,32207"
+ ],
+ "revision": "5161f7c6979f37245fca8cea7813a7b158d8e0fa",
+ "revision_gate": "required",
+ "series": "REXT-R2-20261217-A",
+ "trials_per_case": 10
+}
