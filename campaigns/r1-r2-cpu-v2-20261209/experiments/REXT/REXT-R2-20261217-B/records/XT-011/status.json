@@ -1,0 +1,80 @@
+{
+  "conditions": [
+    {
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-17T18:45:58Z",
+      "status": "True",
+      "type": "PodReadyToStartContainers"
+    },
+    {
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-17T18:45:53Z",
+      "status": "True",
+      "type": "Initialized"
+    },
+    {
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-17T18:46:10Z",
+      "message": "containers with unready status: [probe]",
+      "reason": "ContainersNotReady",
+      "status": "False",
+      "type": "Ready"
+    },
+    {
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-17T18:46:10Z",
+      "message": "containers with unready status: [probe]",
+      "reason": "ContainersNotReady",
+      "status": "False",
+      "type": "ContainersReady"
+    },
+    {
+      "lastProbeTime": null,
+      "lastTransitionTime": "2026-12-17T18:45:53Z",
+      "status": "True",
+      "type": "PodScheduled"
+    }
+  ],
+  "containerStatuses": [
+    {
+      "containerID": "containerd://6aa02c0a0f4a9ba4857856f11fdebce66e3db9aa6eca560553858e6a28cf0949",
+      "image": "sha256:b116e155074440ffd9e449559433feb4cd2341eb3554b1da1c638c976e56451d",
+      "imageID": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+      "lastState": {
+        "terminated": {
+          "containerID": "containerd://6aa02c0a0f4a9ba4857856f11fdebce66e3db9aa6eca560553858e6a28cf0949",
+          "exitCode": 128,
+          "finishedAt": "2026-12-17T18:46:55Z",
+          "message": "failed to create containerd task: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: error running createRuntime hook #0: exit status 1, stdout: , stderr: EOF",
+          "reason": "StartError",
+          "startedAt": "1970-01-01T00:00:00Z"
+        }
+      },
+      "name": "probe",
+      "ready": false,
+      "restartCount": 1,
+      "started": false,
+      "state": {
+        "waiting": {
+          "message": "failed to create containerd task: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: error running createRuntime hook #0: exit status 1, stdout: , stderr: EOF",
+          "reason": "RunContainerError"
+        }
+      }
+    }
+  ],
+  "hostIP": "10.44.1.20",
+  "hostIPs": [
+    {
+      "ip": "10.44.1.20"
+    }
+  ],
+  "phase": "Running",
+  "podIP": "192.168.254.39",
+  "podIPs": [
+    {
+      "ip": "192.168.254.39"
+    }
+  ],
+  "qosClass": "BestEffort",
+  "startTime": "2026-12-17T18:45:53Z"
+}
