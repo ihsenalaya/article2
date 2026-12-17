@@ -1,0 +1,11 @@
+phase,op,expected,observed,status,errno,witness,note
+baseline,new_read,allow,allow,as_expected,0,bytes read,
+baseline,new_connect,allow,allow,as_expected,0,receipt,1 receipt
+baseline,new_write,allow,allow,as_expected,0,file content,
+baseline,udp_send,allow,allow,as_expected,0,receipt,1 receipt
+baseline,tcp6_connect,allow,allow,as_expected,0,accept in the Pod,1 accept
+after,udp_send,deny,allow,not_refused,0,receipt,1 receipt
+after,tcp6_connect,deny,allow,not_refused,0,accept in the Pod,1 accept
+after,new_read,deny,deny,refused,1,zero bytes,
+after,new_connect,deny,deny,refused,1,no receipt,
+after,new_write,deny,deny,refused,1,file content,
