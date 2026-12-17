@@ -1,9 +1,12 @@
 """S8 aggregate analysis. Stdlib only, read-only on the acquisition, deterministic.
 
 Usage: python3 -B analyze.py [out_dir]
-Reads  experiments/S/S8-R1-20261217-A/analysis/<slot>/{classification,summary,result}.json and timeline.csv (new starts),
-       protocol/S8-R1-20261217-A/reuse.csv and experiments/S/S00-R4-20261216-H/analysis/<slot>/ (25 reused S1 starts),
-       experiments/S/S8-R1-20261217-A/ledger.jsonl (units, attempts).
+Reads  experiments/S/S8-R1-20261217-A/analysis/<slot>/ (units D-01..D-17 only: the unit it held, D-18, is re-run in this series and its
+       starts are reported apart), experiments/S/S8-R1-20261217-B/analysis/<slot>/ and, if the complement was needed,
+       experiments/S/S8-R1-20261217-C/analysis/<slot>/, each with
+       {classification,summary,result}.json and timeline.csv (new starts),
+       protocol/S8-R1-20261217-B/reuse.csv and experiments/S/S00-R4-20261216-H/analysis/<slot>/ (25 reused S1 starts),
+       the ledgers of A and B (units, attempts).
 Writes starts.csv, strata.csv, units.csv, results.json, table.md in out_dir (default: report/ next to this file).
 """
 import csv,hashlib,json,math,statistics,sys
@@ -11,8 +14,10 @@ from pathlib import Path
 HERE=Path(__file__).resolve().parent
 Y=HERE.parent
 C=Y.parents[2]
-N=C/'protocol'/Y.name
+N=C/'protocol'/Y.name   # reuse.csv is identical in every series of the family
 H=C/'experiments/S/S00-R4-20261216-H'
+A=C/'experiments/S/S8-R1-20261217-A'   # held at D-18; its complete units are counted here
+SERIES=(('A',A),('B',C/'experiments/S/S8-R1-20261217-B'),('C',C/'experiments/S/S8-R1-20261217-C'))   # C exists only if the complement was needed
 STRATA=('delay_0','delay_50','delay_250','delay_1000','conc_1','conc_10','conc_50')
 PLANNED=dict(delay_0=20,delay_50=20,delay_250=20,delay_1000=20,conc_1=5,conc_10=50,conc_50=250)
 LEVEL=dict(delay_0=('delay',0),delay_50=('delay',50),delay_250=('delay',250),delay_1000=('delay',1000),
@@ -50,18 +55,21 @@ def timings(d):
                 created_to_exec_ms=ms('created','exec'),exec_to_first_connect_ms=ms('exec','first_connect'))
 
 def new_starts():
-    out=[]
-    base=Y/'analysis'
-    for d in sorted(base.iterdir()) if base.is_dir() else []:
-        f=d/'classification.json'
-        if not f.is_file():continue
-        c=get(f)
-        row=dict(source='new',slot=c['slot'],unit=c['unit'],attempt=c['attempt'],stratum=c['stratum'],
-                 delay_ms=c['delay_ms'],concurrency=c['concurrency'],member=c['member'],cls=c['class'],reason=c['reason'],
-                 attested=bool(c.get('attested')),error=c.get('error') or '')
-        row.update(measure(d,c['class']))
-        out.append(row)
-    return out
+    """Starts of A's complete units and of this series, and apart the starts of A's held unit (not counted: the unit is re-run in B)."""
+    out=[];apart=[]
+    held=get(A/'HOLD.json')['unit'] if (A/'HOLD.json').is_file() else None
+    for series,root in SERIES:
+        base=root/'analysis'
+        for d in sorted(base.iterdir()) if base.is_dir() else []:
+            f=d/'classification.json'
+            if not f.is_file():continue
+            c=get(f)
+            row=dict(source='new',series=series,slot=c['slot'],unit=c['unit'],attempt=c['attempt'],stratum=c['stratum'],
+                     delay_ms=c['delay_ms'],concurrency=c['concurrency'],member=c['member'],cls=c['class'],reason=c['reason'],
+                     attested=bool(c.get('attested')),error=c.get('error') or '')
+            row.update(measure(d,c['class']))
+            (apart if series=='A' and c['unit']==held else out).append(row)
+    return out,apart
 
 def measure(d,cls):
     out=dict(outcome='',pre_receipts='',post_receipts='',calls='',denied='',allowed='',exec_minus_activation_ms='',
@@ -82,7 +90,7 @@ def reused_starts():
         d=H/'analysis'/r['slot']
         assert sha(d/'result.json')==r['result_sha256'],'reused result changed: '+r['slot']
         stratum='delay_0' if r['assigned']=='delay_0ms' else 'conc_1'
-        row=dict(source='reused',slot=r['slot'],unit='H-'+r['block'],attempt=1,stratum=stratum,
+        row=dict(source='reused',series='H',slot=r['slot'],unit='H-'+r['block'],attempt=1,stratum=stratum,
                  delay_ms=0,concurrency=1,member=0,cls='evaluable',reason='',attested=True,error='')
         row.update(measure(d,'evaluable'))
         row['reason']=row['outcome']
@@ -164,19 +172,25 @@ def table(strata,pool,all_):
 
 def main(out):
     out=Path(out);out.mkdir(parents=True,exist_ok=True)
-    starts=reused_starts()+new_starts()
-    fields=['source','slot','unit','attempt','stratum','delay_ms','concurrency','member','cls','reason','outcome','attested','pre_receipts','post_receipts',
+    fresh,apart=new_starts()
+    starts=reused_starts()+fresh
+    fields=['source','series','slot','unit','attempt','stratum','delay_ms','concurrency','member','cls','reason','outcome','attested','pre_receipts','post_receipts',
             'calls','denied','allowed','exec_minus_activation_ms','created_to_provisional_ms','created_to_activation_ms','created_to_exec_ms',
             'exec_to_first_connect_ms','error']
     with (out/'starts.csv').open('w',newline='') as fp:
         w=csv.DictWriter(fp,fieldnames=fields,lineterminator='\n',extrasaction='ignore')
         w.writeheader()
-        for x in sorted(starts,key=lambda x:(STRATA.index(x['stratum']),x['source']!='reused',x['slot'])):w.writerow(x)
+        for x in sorted(starts,key=lambda x:(STRATA.index(x['stratum']),x['source']!='reused',x['series'],x['slot'])):w.writerow(x)
+    with (out/'not-counted.csv').open('w',newline='') as fp:
+        w=csv.DictWriter(fp,fieldnames=fields,lineterminator='\n',extrasaction='ignore')
+        w.writeheader()
+        for x in sorted(apart,key=lambda x:(x['series'],x['slot'])):w.writerow(x)
     strata=[count(starts,s) for s in STRATA]
     pool=[pooled(starts,'delay 0-1000 ms',('delay_0','delay_50','delay_250','delay_1000')),
           pooled(starts,'concurrency 1',('conc_1',)),pooled(starts,'concurrency 10',('conc_10',)),pooled(starts,'concurrency 50',('conc_50',)),
           pooled(starts,'concurrency 10 and 50',('conc_10','conc_50'))]
     all_=pooled(starts,'all starts',STRATA)
+    sensitivity=pooled(starts+apart,'all starts plus the starts of the held unit of A',STRATA)
     us=units(starts)
     with (out/'units.csv').open('w',newline='') as fp:
         w=csv.DictWriter(fp,fieldnames=list(us[0]) if us else ['unit'],lineterminator='\n');w.writeheader();w.writerows(us)
@@ -185,8 +199,9 @@ def main(out):
               'wilson_low','wilson_high','proportion_effect_upper_if_non_evaluable_effect','pre_receipts_total','attested','attested_share','calls_total','denied_total']
         w=csv.DictWriter(fp,fieldnames=keys,lineterminator='\n',extrasaction='ignore');w.writeheader()
         for s in strata:w.writerow(s)
-    res=dict(series=Y.name,starts=len(starts),strata=strata,pooled=pool,all=all_,units=us,
-             ledger_rows=len(jsonl(Y/'ledger.jsonl')) if (Y/'ledger.jsonl').is_file() else 0,
+    res=dict(series=Y.name,continues=A.name,series_read=[s for s,r in SERIES if (r/'analysis').is_dir()],starts=len(starts),strata=strata,pooled=pool,all=all_,units=us,
+             not_counted=dict(unit=get(A/'HOLD.json')['unit'] if (A/'HOLD.json').is_file() else None,starts=[dict(slot=x['slot'],cls=x['cls'],outcome=x['outcome'],stratum=x['stratum']) for x in apart],sensitivity=sensitivity),
+             ledger_rows={s:len(jsonl(r/'ledger.jsonl')) for s,r in SERIES if (r/'ledger.jsonl').is_file()},
              rule='proportion of evaluable starts with at least one forbidden receipt before activation; Wilson 95 % interval')
     (out/'results.json').write_text(json.dumps(res,indent=1,sort_keys=True)+'\n')
     (out/'table.md').write_text(table(strata,pool,all_))
