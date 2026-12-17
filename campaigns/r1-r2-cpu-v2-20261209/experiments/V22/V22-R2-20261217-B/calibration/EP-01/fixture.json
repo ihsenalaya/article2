@@ -1,0 +1,103 @@
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "name": "rgs-ep-01-114d3440",
+    "namespace": "run-rgs-ep-01-114d3440"
+  },
+  "spec": {
+    "nodeName": "runtimeguard-worker-a",
+    "restartPolicy": "Never",
+    "automountServiceAccountToken": false,
+    "terminationGracePeriodSeconds": 1,
+    "activeDeadlineSeconds": 360,
+    "volumes": [
+      {
+        "name": "client",
+        "hostPath": {
+          "path": "/var/tmp/rgp-v22-20261217-b/v22c",
+          "type": "File"
+        }
+      },
+      {
+        "name": "x",
+        "hostPath": {
+          "path": "/var/tmp/rgp-v22-20261217-b/x",
+          "type": "Directory"
+        }
+      },
+      {
+        "name": "f",
+        "hostPath": {
+          "path": "/var/tmp/rgp-v22-20261217-b/f",
+          "type": "Directory"
+        }
+      },
+      {
+        "name": "m",
+        "hostPath": {
+          "path": "/var/tmp/rgp-v22-20261217-b/m",
+          "type": "Directory"
+        }
+      },
+      {
+        "name": "w",
+        "hostPath": {
+          "path": "/var/tmp/rgp-v22-20261217-b/w/rgs-ep-01-114d3440",
+          "type": "Directory"
+        }
+      }
+    ],
+    "containers": [
+      {
+        "name": "fixture",
+        "image": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+        "imagePullPolicy": "Never",
+        "command": [
+          "/bin/sleep",
+          "350"
+        ],
+        "securityContext": {
+          "capabilities": {
+            "add": [
+              "SYS_ADMIN",
+              "NET_RAW"
+            ]
+          },
+          "seccompProfile": {
+            "type": "Unconfined"
+          },
+          "appArmorProfile": {
+            "type": "Unconfined"
+          }
+        },
+        "volumeMounts": [
+          {
+            "name": "client",
+            "mountPath": "/rgr-client/v22c",
+            "readOnly": true
+          },
+          {
+            "name": "x",
+            "mountPath": "/rgr/x",
+            "readOnly": true
+          },
+          {
+            "name": "f",
+            "mountPath": "/rgr/f",
+            "readOnly": true
+          },
+          {
+            "name": "m",
+            "mountPath": "/rgr/m",
+            "readOnly": true
+          },
+          {
+            "name": "w",
+            "mountPath": "/rgr/w"
+          }
+        ]
+      }
+    ]
+  }
+}
