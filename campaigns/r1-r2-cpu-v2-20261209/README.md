@@ -22,9 +22,9 @@ Complete: 200 signed policies of 50 operations in 20 Pods (four blocks of five),
 
 ## REXT · Revocation of a Pod that stays active (R2.2 cases 3 to 5)
 
-[Protocol](protocol/REXT-R2-20261217-A/README.md) · [Slot order](protocol/REXT-R2-20261217-A/slots.csv) · [Acquisition and results](experiments/REXT/REXT-R2-20261217-A/README.md)
+[Protocol](protocol/REXT-R2-20261217-A/README.md) · [Amendment 1](protocol/REXT-R2-20261217-A/AMENDMENT-1.md) · [Slot order](protocol/REXT-R2-20261217-A/slots.csv) · [Acquisition and results](experiments/REXT/REXT-R2-20261217-A/README.md) · [Independent review](review/REXT/REXT-REVIEW-20261217-A/README.md)
 
-Frozen, not yet run: 30 Pods (restart of the container, descriptors opened before the revocation, IPv6 and UDP without connect(); ten per case, ten blocks of three), revision build, one agent configuration. Case 2 of R2.2 is covered by the status trials of P.
+Complete: 30 of 30 Pods evaluable (ten per case, ten blocks of three), revision build, one agent configuration, no retry. After revocation by status the kernel refused new reads, writes and IPv4 connections (20 of 20 Pods) but did not refuse reads, writes, sends and receives on descriptors opened before the revocation, a UDP datagram without connect(), or a new IPv6 connection (10 of 10 Pods each). A restarted container ran 7.1 to 8.2 s (median 7.6 s) before its first refusal (10 of 10 Pods). First refused IPv4 connection 8.5 to 9.6 s after the request. 32 minutes of lease; the first launch attempt was refused at admission and left no measurement.
 
 ### Previous series · 44 of 120 starts verified, series suspended
 
