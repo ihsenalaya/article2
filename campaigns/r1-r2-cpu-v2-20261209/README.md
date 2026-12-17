@@ -27,11 +27,11 @@ Complete: 200 signed policies of 50 operations in 20 Pods (four blocks of five),
 Complete: 30 of 30 Pods evaluable (ten per case, ten blocks of three), revision build, one agent configuration, no retry. After revocation by status the kernel refused new reads, writes and IPv4 connections (20 of 20 Pods) but did not refuse reads, writes, sends and receives on descriptors opened before the revocation, a UDP datagram without connect(), or a new IPv6 connection (10 of 10 Pods each). A restarted container ran 7.1 to 8.2 s (median 7.6 s) before its first refusal (10 of 10 Pods). First refused IPv4 connection 8.5 to 9.6 s after the request. 32 minutes of lease; the first launch attempt was refused at admission and left no measurement.
 
 
-### REXT-B · corrected build (frozen, not yet run)
+### REXT-B · corrected build
 
-[Protocol](protocol/REXT-R2-20261217-B/README.md) · [Slot order](protocol/REXT-R2-20261217-B/slots.csv) · [Source patch](protocol/REXT-R2-20261217-B/agent/revocation-hooks.patch)
+[Protocol](protocol/REXT-R2-20261217-B/README.md) · [Slot order](protocol/REXT-R2-20261217-B/slots.csv) · [Source patch](protocol/REXT-R2-20261217-B/agent/revocation-hooks.patch) · [Acquisition and results](experiments/REXT/REXT-R2-20261217-B/README.md) · [Independent review](review/REXT/REXT-REVIEW-20261217-B/README.md)
 
-Series A is kept as published. REXT-B repeats the 30 Pods with a corrected agent (new `file_permission`, `socket_sendmsg`, `socket_recvmsg` hooks acting on revoked cgroups, IPv6 refused after revocation) and with the Pods created under the startup gate, so that a restarted container of a revoked Pod is held before it runs. The results of A and B are never merged.
+Complete: 30 of 30 Pods evaluable (one try redone, both kept), corrected agent (BPF-LSM `file_permission`, `socket_sendmsg`, `socket_recvmsg`, IPv6 refused after revocation) and Pods created under the startup gate. After revocation by status, no forbidden operation succeeded: reads, writes and sends/receives on descriptors opened before, UDP without connect() and new IPv6 connections were refused (10 of 10 Pods each), new reads, writes and IPv4 connections were refused (20 of 20), and the restarted container was held before it ran in 10 of 10 Pods (a suspended start, not a refusal by the kernel). Signed revoked report collected and verified in 30 of 30 Pods. The results of A and B are never merged. 47 minutes of lease, about 0.83 USD.
 
 ### Previous series · 44 of 120 starts verified, series suspended
 
