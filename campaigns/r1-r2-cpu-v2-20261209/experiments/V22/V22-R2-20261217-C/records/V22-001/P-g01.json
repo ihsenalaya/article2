@@ -1,0 +1,254 @@
+{
+  "apiVersion": "aiops.imperium.io/v1alpha1",
+  "kind": "RuntimeSecurityPolicy",
+  "metadata": {
+    "creationTimestamp": "2026-12-17T20:42:34Z",
+    "generation": 2,
+    "managedFields": [
+      {
+        "apiVersion": "aiops.imperium.io/v1alpha1",
+        "fieldsType": "FieldsV1",
+        "fieldsV1": {
+          "f:metadata": {
+            "f:ownerReferences": {
+              ".": {},
+              "k:{\"uid\":\"b1206d7f-a315-45cb-a265-8b52b31f74fd\"}": {}
+            }
+          },
+          "f:spec": {
+            ".": {},
+            "f:agentIntegrity": {
+              ".": {},
+              "f:expectedImageDigest": {}
+            },
+            "f:binding": {
+              ".": {},
+              "f:decisionEpoch": {},
+              "f:decisionID": {},
+              "f:decisionNonce": {},
+              "f:decisionVersion": {},
+              "f:imageDigest": {},
+              "f:modelDigest": {},
+              "f:nodeIdentity": {},
+              "f:podSpecHash": {},
+              "f:podUID": {},
+              "f:runtimeClass": {}
+            },
+            "f:bpfLock": {},
+            "f:derivation": {
+              ".": {},
+              "f:decisionHash": {},
+              "f:derivationVersion": {},
+              "f:evidenceHash": {},
+              "f:policyHash": {},
+              "f:tokenHash": {},
+              "f:upstreamPolicyHash": {}
+            },
+            "f:deviceAccess": {
+              ".": {},
+              "f:defaultAction": {}
+            },
+            "f:enforcementMode": {},
+            "f:exec": {
+              ".": {},
+              "f:defaultAction": {}
+            },
+            "f:fileAccess": {
+              ".": {},
+              "f:allowedPathPrefixes": {},
+              "f:defaultAction": {}
+            },
+            "f:networkEgress": {
+              ".": {},
+              "f:defaultAction": {}
+            },
+            "f:placementDecisionRef": {
+              ".": {},
+              "f:name": {},
+              "f:namespace": {}
+            },
+            "f:targetRef": {
+              ".": {},
+              "f:name": {},
+              "f:namespace": {}
+            }
+          }
+        },
+        "manager": "manager",
+        "operation": "Update",
+        "time": "2026-12-17T20:42:34Z"
+      },
+      {
+        "apiVersion": "aiops.imperium.io/v1alpha1",
+        "fieldsType": "FieldsV1",
+        "fieldsV1": {
+          "f:status": {
+            ".": {},
+            "f:conditions": {
+              ".": {},
+              "k:{\"type\":\"Ready\"}": {
+                ".": {},
+                "f:lastTransitionTime": {},
+                "f:message": {},
+                "f:reason": {},
+                "f:status": {},
+                "f:type": {}
+              },
+              "k:{\"type\":\"Verified\"}": {
+                ".": {},
+                "f:lastTransitionTime": {},
+                "f:message": {},
+                "f:reason": {},
+                "f:status": {},
+                "f:type": {}
+              }
+            },
+            "f:decision": {},
+            "f:observedGeneration": {},
+            "f:verificationStatus": {}
+          }
+        },
+        "manager": "manager",
+        "operation": "Update",
+        "subresource": "status",
+        "time": "2026-12-17T20:42:34Z"
+      },
+      {
+        "apiVersion": "aiops.imperium.io/v1alpha1",
+        "fieldsType": "FieldsV1",
+        "fieldsV1": {
+          "f:status": {
+            "f:appliedCgroupIDs": {},
+            "f:appliedNodeName": {},
+            "f:appliedPolicyGeneration": {},
+            "f:conditions": {
+              "k:{\"type\":\"EnforcementReady\"}": {
+                ".": {},
+                "f:lastTransitionTime": {},
+                "f:message": {},
+                "f:observedGeneration": {},
+                "f:reason": {},
+                "f:status": {},
+                "f:type": {}
+              }
+            },
+            "f:enforcementReadyAt": {},
+            "f:enforcementReadyMonotonicNs": {},
+            "f:evidenceMode": {}
+          }
+        },
+        "manager": "agent",
+        "operation": "Update",
+        "subresource": "status",
+        "time": "2026-12-17T20:42:39Z"
+      }
+    ],
+    "name": "rgs-v22-001-26e0efab",
+    "namespace": "run-rgs-v22-001-26e0efab",
+    "ownerReferences": [
+      {
+        "apiVersion": "aiops.imperium.io/v1alpha1",
+        "blockOwnerDeletion": true,
+        "controller": true,
+        "kind": "AIPlacementDecision",
+        "name": "rgs-v22-001-26e0efab",
+        "uid": "b1206d7f-a315-45cb-a265-8b52b31f74fd"
+      }
+    ],
+    "resourceVersion": "305443",
+    "uid": "065c2969-5070-4b9d-84b1-36736df43046"
+  },
+  "spec": {
+    "agentIntegrity": {
+      "expectedImageDigest": "localhost/runtimeguard-r-agent@sha256:e4008ec7bf67245cbe5b161124662904c2593c5b213bdd9bc0cc56b608bccac0"
+    },
+    "binding": {
+      "decisionEpoch": 1,
+      "decisionID": "run-rgs-v22-001-26e0efab/rgs-v22-001-26e0efab",
+      "decisionNonce": "1797540154352047673",
+      "decisionVersion": 1,
+      "imageDigest": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+      "modelDigest": "test-model-digest",
+      "nodeIdentity": "runtimeguard-worker-a",
+      "podSpecHash": "test-pod-spec-hash",
+      "podUID": "2ca28874-a646-48f8-902b-7e2645c94b35",
+      "runtimeClass": "kata-qemu-snp"
+    },
+    "bpfLock": {},
+    "derivation": {
+      "decisionHash": "2f6d06b2ac84491adc7e4913e9e64e4fa9df8f24ef262d25b3dba908e5c9ae4e",
+      "derivationVersion": "runtime-guard-policy-derivation/v1",
+      "evidenceHash": "test-evidence-hash",
+      "policyHash": "2aaefe236c2ebbeeab3ed9a47d67a5d9bb21d09765fffe96b4d1c34d1a70ea4a",
+      "tokenHash": "4321dbb582c1782d687a75d3fd9c7aebc3a44c2e60c8b5214f50614b6a3d157c",
+      "upstreamPolicyHash": "test-policy-hash"
+    },
+    "deviceAccess": {
+      "defaultAction": "deny"
+    },
+    "enforcementMode": "enforce",
+    "exec": {
+      "defaultAction": "allow"
+    },
+    "fileAccess": {
+      "allowedPathPrefixes": [
+        "/rgr/f/f01",
+        "/rgr/w/dst-link",
+        "/rgr/w/dst-ren",
+        "/rgr/w/src-link",
+        "/rgr/w/src-ren",
+        "/rgr/x/emark"
+      ],
+      "defaultAction": "deny"
+    },
+    "networkEgress": {
+      "defaultAction": "allow"
+    },
+    "placementDecisionRef": {
+      "name": "rgs-v22-001-26e0efab",
+      "namespace": "run-rgs-v22-001-26e0efab"
+    },
+    "targetRef": {
+      "name": "rgs-v22-001-26e0efab",
+      "namespace": "run-rgs-v22-001-26e0efab"
+    }
+  },
+  "status": {
+    "appliedCgroupIDs": [
+      "8120",
+      "8199"
+    ],
+    "appliedNodeName": "runtimeguard-worker-a",
+    "appliedPolicyGeneration": 2,
+    "conditions": [
+      {
+        "lastTransitionTime": "2026-12-17T20:42:34Z",
+        "message": "policy schema accepted; agent integrity/enforcement status pending node agent (Phase 4)",
+        "reason": "PolicyAccepted",
+        "status": "True",
+        "type": "Ready"
+      },
+      {
+        "lastTransitionTime": "2026-12-17T20:42:34Z",
+        "message": "placement token verified against trust anchor",
+        "reason": "Verified",
+        "status": "True",
+        "type": "Verified"
+      },
+      {
+        "lastTransitionTime": "2026-12-17T20:42:39Z",
+        "message": "policy generation 2 applied to 2 cgroup(s) on node runtimeguard-worker-a",
+        "observedGeneration": 2,
+        "reason": "PolicyApplied",
+        "status": "True",
+        "type": "EnforcementReady"
+      }
+    ],
+    "decision": "active",
+    "enforcementReadyAt": "2026-12-17T20:42:39Z",
+    "enforcementReadyMonotonicNs": 267370629627,
+    "evidenceMode": "real",
+    "observedGeneration": 2,
+    "verificationStatus": "Verified"
+  }
+}
