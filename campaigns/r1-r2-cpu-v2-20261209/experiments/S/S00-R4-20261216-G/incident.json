@@ -1,0 +1,14 @@
+{
+  "cause": "The agent log shows one 409 conflict for the retry Pod and the API server audit log kept on the control plane contains the same event, but the live observer did not capture it. The observer follows the API audit log through a fresh SSH connection started in open(), and open() only waited one second before returning. No multiplexed connection was left after the roughly 170 second wait that precedes the retry case, so the connection, the privilege escalation and the start of the follower took about 2.4 seconds. The control-plane journal shows the SSH login at 00:38:48.79 UTC and the follower starting at 00:38:49.41 UTC, whereas the conflict is stamped 00:38:49.20 UTC in the audit log. The first line captured for the Pod is the following successful update. The disappearance case, started right after other SSH use, was matched 2 of 2.",
+  "controls_completed": 5,
+  "error": "correlation.certify raised ValueError: unmatched 409",
+  "formal_reservations": 0,
+  "formal_starts": 0,
+  "handling": "The raw API audit log of the session was copied to private custody before cleanup and the original API server manifest was confirmed unchanged. The staging directory and its helper script were removed by hand, the four VM were deallocated, and R4-H adds a readiness handshake to the observer: each remote follower prints a marker only once it is running and positioned at the end of its source, and open() waits for both markers before the Pod is created. See observer_link.py in the R4-H tooling. Nothing else changes.",
+  "pooling": "Nothing from this reservation is pooled into any denominator.",
+  "qualified_pilots": 0,
+  "reservation_id": "fb4b9f1c403e8657b57b0adb70f79e9f",
+  "restored_and_deallocated": true,
+  "series": "S00-R4-20261216-G",
+  "stage": "qualification, SC09 retry challenge, after setup, controls SC02, SC03, SC04 and SC08 and the confirmed SC09 disappearance case"
+}

@@ -2,7 +2,7 @@
 
 ## S · New 120-start series
 
-[Protocol and block boundaries](protocol/S00-R4-20261216-G/README.md) · [Trial order](protocol/S00-R4-20261216-G/slots.csv) · [Acquisition](experiments/S/S00-R4-20261216-G/README.md)
+[Protocol and block boundaries](protocol/S00-R4-20261216-H/README.md) · [Trial order](protocol/S00-R4-20261216-H/slots.csv) · [Acquisition](experiments/S/S00-R4-20261216-H/README.md)
 
 ### Previous series · 44 of 120 starts verified, series suspended
 
