@@ -14,6 +14,12 @@
 
 Complete at 48 slots (blocks B-01 to B-04), descriptive only: 48 of 48 evaluable, no retry, no hold. Watch with a 10 s fallback revoked in 7 to 67 ms, polling at 10 s in 5.1 to 5.4 s; first revoked evidence 15 to 24 s.
 
+## E2 · Mixed permissions (R1.4)
+
+[Protocol](protocol/E2-R2-20261217-A/README.md) · [Slot order](protocol/E2-R2-20261217-A/slots.csv) · [Policies and expected verdicts](protocol/E2-R2-20261217-A/policies.json) · [Acquisition](experiments/E2/E2-R2-20261217-A/README.md)
+
+Protocol frozen on 17 December 2026, formal series starting: 200 signed policies of 50 operations (10 000 decisions) in 20 Pods, four blocks of five, one configuration of the revision build. In progress.
+
 ### Previous series · 44 of 120 starts verified, series suspended
 
 [Interim review](review/S/S00-R3-20261216-A3-02/README.md) · [Evidence](experiments/S/S00-R3-20261216-A3-02/README.md) · [Protocol](protocol/S00-R3-20261216-A3-02/) · [Ledger](experiments/S/S00-R3-20261216-A3-02/ledger.jsonl)
