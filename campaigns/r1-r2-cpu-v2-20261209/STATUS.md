@@ -35,4 +35,11 @@
 | R2.6 | Historical C3 re-read | No new C3 measurement. |
 | Other studies | Outside this session | See [existing V2 performance status](formal/STATUS.md). |
 
+### Decisions of the author, 2026-12-17
+
+- **Minimum number of trials.** For every remaining experiment the number of trials is the smallest that proves what the experiment must prove, justified in its protocol. Nothing is repeated for comfort.
+- **Existing bench.** No new machine or cluster. The bench is the pilot VM, the control plane and two workers (all four vCPU). A3 uses worker A with two of its four vCPU taken offline (the results will say "D4s_v7 limited to 2 vCPU"). D1 and E4 use worker A and worker B as the two placements, Tetragon being installed temporarily and removed with a proven restoration. Worker B stays deallocated except for D1, E4 and E9P.
+- **E5 and E6 reduced.** E5: one validation run per application (5 runs on the bench) with another seed and another mix than the profile; a native control is run only if a validation fails. E6: one run per application (5 runs), each with its native feasibility phase followed by the frozen-policy phase, about 12 forbidden behaviours per application. Profiling uses `strace` on the pinned images because the agent exports counters, not paths; this deviation will be stated in the protocols.
+- **Order.** The experiments are chained one after the other without waiting for a new confirmation, within the budget (70 USD, 60 h) and the safety limits. The H100 stays unused.
+
 All four visible CPU VMs were confirmed deallocated. No GPU was used. For P, of 354 cross-machine intervals, 354 met the 50 ms width budget. Intervals must be disjoint for ordering claims. Limiting the study to one worker prevents cross-host generalization. [Review materials](review/P/P00-R3-20261215/README.md) detail remaining limits. [T review](review/T/T00-R1-20261216/README.md) covers the evidence controls, including 180/180 TQ1 intervals within 50 ms. Only S is active. The 44 historical R3 starts are excluded from R4.
