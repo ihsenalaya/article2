@@ -1,0 +1,49 @@
+{
+  "original": "cc9dd7501ff058c99f69a6a585af5c5dc7df0c55e9aed500b04c79fb7a4f272f",
+  "policy": {
+    "apiVersion": "audit.k8s.io/v1",
+    "kind": "Policy",
+    "omitManagedFields": true,
+    "omitStages": [
+      "RequestReceived",
+      "ResponseStarted"
+    ],
+    "rules": [
+      {
+        "level": "RequestResponse",
+        "namespaces": [
+          "run-rgs-check-6c422b7dc671",
+          "run-rgs-check-9f2fba5ff338",
+          "run-rgs-check-992c74b09569",
+          "run-rgs-check-6250e3980584",
+          "run-rgs-check-1e82dc245b53",
+          "run-rgs-check-4313e368d6f4",
+          "run-rgs-check-398979b760c5",
+          "run-rgs-check-be8b3f847f3e",
+          "run-rgs-check-aac8f5489810",
+          "run-rgs-check-01cc63b2284e",
+          "run-rgs-check-a279328c8da1",
+          "run-rgs-check-08651e7ffe7f"
+        ],
+        "resources": [
+          {
+            "group": "",
+            "resources": [
+              "pods"
+            ]
+          }
+        ],
+        "users": [
+          "system:serviceaccount:runtime-guard-agent-system:runtime-guard-agent"
+        ],
+        "verbs": [
+          "update"
+        ]
+      },
+      {
+        "level": "None"
+      }
+    ]
+  },
+  "temporary": "ff087906b4f24cf4956eace1771448ad0d20982e92686dd670dcfd084b4a5653"
+}
