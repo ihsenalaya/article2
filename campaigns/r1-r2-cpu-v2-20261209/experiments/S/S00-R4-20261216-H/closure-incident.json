@@ -1,0 +1,9 @@
+{
+  "effect_on_data": "None. No trial, call or verification was added, removed or changed after the 120th verified start.",
+  "handling": "The three machines were started again for a short second session inside the same reservation window, with an independent stop. The restoration script of the series was run. It reverted the containerd configuration and the agent and manager templates and removed the staging directory of the worker, then stopped on the removal of a runtime directory that the restart had already cleared. The record of the restoration was written from the measured state: configuration digest equal to the one taken before staging, no runtime class, no policy, agent ready on its original image, templates equal to the baseline, kernel tables clean. The restoration script then ran its own validation and wrote restore-check.json and the private restoration record. The control-plane audit staging directory was removed after its log was confirmed identical to the archived copy and the API server manifest was confirmed unchanged. The machines were deallocated through the framework, the four instance views were recorded as deallocated, and the power and status records were written.",
+  "observation": "All 120 starts, verifications, cleanups and 120,000 calls were recorded before the closure. The supervisor then failed to obtain Azure access tokens (the Windows interop of the Linux subsystem returned an error while the identity of the machines was queried), so neither its restoration nor its release step could run. The independent release guard deallocated the three machines. The ledger release was recorded afterwards by the confirmation script with the elapsed time from the host clock.",
+  "reservation_id": "72eed0730a652264a558cbd058296be4",
+  "restored_and_deallocated": true,
+  "series": "S00-R4-20261216-H",
+  "stage": "closure after the 120th verified start"
+}
