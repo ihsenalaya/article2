@@ -1,0 +1,130 @@
+{
+  "apiVersion": "aiops.imperium.io/v1alpha1",
+  "kind": "RuntimePlacementEvidence",
+  "metadata": {
+    "creationTimestamp": "2026-12-17T03:08:17Z",
+    "generation": 1,
+    "managedFields": [
+      {
+        "apiVersion": "aiops.imperium.io/v1alpha1",
+        "fieldsType": "FieldsV1",
+        "fieldsV1": {
+          "f:spec": {
+            ".": {},
+            "f:nodeName": {},
+            "f:policyRef": {
+              ".": {},
+              "f:name": {},
+              "f:namespace": {}
+            },
+            "f:targetRef": {
+              ".": {},
+              "f:name": {},
+              "f:namespace": {}
+            }
+          }
+        },
+        "manager": "agent",
+        "operation": "Update",
+        "time": "2026-12-17T03:08:17Z"
+      },
+      {
+        "apiVersion": "aiops.imperium.io/v1alpha1",
+        "fieldsType": "FieldsV1",
+        "fieldsV1": {
+          "f:status": {
+            ".": {},
+            "f:agentIntegrity": {
+              ".": {},
+              "f:digestVerified": {},
+              "f:imageDigest": {}
+            },
+            "f:authorizationState": {},
+            "f:behavior": {
+              ".": {},
+              "f:connectAllowed": {},
+              "f:connectDenied": {}
+            },
+            "f:cgroupID": {},
+            "f:conformance": {},
+            "f:decisionHash": {},
+            "f:decisionID": {},
+            "f:evidenceMode": {},
+            "f:evidenceSequence": {},
+            "f:hookSetDigest": {},
+            "f:lastAuthorizationSync": {},
+            "f:lastHeartbeat": {},
+            "f:monitorEpoch": {},
+            "f:monitorID": {},
+            "f:podUID": {},
+            "f:policyGeneration": {},
+            "f:policyHash": {},
+            "f:previousEvidenceDigest": {},
+            "f:signature": {
+              ".": {},
+              "f:algorithm": {},
+              "f:expiresAt": {},
+              "f:issuedAt": {},
+              "f:keyIdentifier": {},
+              "f:payloadDigest": {},
+              "f:signature": {}
+            }
+          }
+        },
+        "manager": "agent",
+        "operation": "Update",
+        "subresource": "status",
+        "time": "2026-12-17T03:08:19Z"
+      }
+    ],
+    "name": "rgs-sr4-105-659f3c21",
+    "namespace": "aiops-system",
+    "resourceVersion": "143457",
+    "uid": "e35196be-bcbe-4aa3-8973-a6037f30ef16"
+  },
+  "spec": {
+    "nodeName": "runtimeguard-worker-a",
+    "policyRef": {
+      "name": "rgs-sr4-105-659f3c21",
+      "namespace": "run-rgs-sr4-105-659f3c21"
+    },
+    "targetRef": {
+      "name": "rgs-sr4-105-659f3c21",
+      "namespace": "run-rgs-sr4-105-659f3c21"
+    }
+  },
+  "status": {
+    "agentIntegrity": {
+      "digestVerified": true,
+      "imageDigest": "ghcr.io/ihsenalaya/runtimeguard-qcpu-agent@sha256:6843263bd22c8da29641a668b6ddcdfb2405c3e79a2e7f3c76b7c395303edb1f"
+    },
+    "authorizationState": "authorized",
+    "behavior": {
+      "connectAllowed": 49,
+      "connectDenied": 49
+    },
+    "cgroupID": "63337",
+    "conformance": "violation",
+    "decisionHash": "24e215dafee6d7b7ddcd52a65b6cd9b1a8217dab53376b212c28b6b4fd830ea4",
+    "decisionID": "run-rgs-sr4-105-659f3c21/rgs-sr4-105-659f3c21",
+    "evidenceMode": "real",
+    "evidenceSequence": 2,
+    "hookSetDigest": "cf93c4a3ea12d8d6b5bfd5b3dce949094d994a1c357df0d261630ca8256e0c57",
+    "lastAuthorizationSync": "2026-12-17T03:08:18Z",
+    "lastHeartbeat": "2026-12-17T03:08:19Z",
+    "monitorEpoch": "1b9a3965daf4b71f571e45285535f39b",
+    "monitorID": "agent-runtimeguard-worker-a",
+    "podUID": "87c579d7-decf-44d7-825d-ad63273d90c3",
+    "policyGeneration": 2,
+    "policyHash": "b9ac514edb7832b105ca22829d8491f248e088707525b15dba847e5944f24efd",
+    "previousEvidenceDigest": "f8b5151352be727480e8e21e83e61d2319698f60190cb6f213ab44fa35eb6bfd",
+    "signature": {
+      "algorithm": "ed25519",
+      "expiresAt": "2026-12-17T03:18:19Z",
+      "issuedAt": "2026-12-17T03:08:19Z",
+      "keyIdentifier": "agent-runtimeguard-worker-a",
+      "payloadDigest": "d854a3f1fe21a04e7681449b9bccb9ff164cf7a088740ccf909fb00fb46f9969",
+      "signature": "e5080d4d3369ecbfa098b305bb9500ae89386220e4ca72f3325be981236da95926d368ab89ce9393f5702d711dcd5f897531e2e3da12d0ed2a7df1b01f98710f"
+    }
+  }
+}
