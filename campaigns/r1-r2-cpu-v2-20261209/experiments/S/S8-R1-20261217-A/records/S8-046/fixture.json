@@ -1,0 +1,43 @@
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "name": "rgs-s8-046-483b78c9",
+    "namespace": "run-rgs-s8-046-483b78c9",
+    "annotations": {
+      "experiment.article2.io/inject-ready-delay-ms": "250"
+    }
+  },
+  "spec": {
+    "nodeName": "runtimeguard-worker-a",
+    "restartPolicy": "Never",
+    "automountServiceAccountToken": false,
+    "terminationGracePeriodSeconds": 1,
+    "activeDeadlineSeconds": 155,
+    "containers": [
+      {
+        "name": "probe",
+        "image": "ghcr.io/ihsenalaya/runtimeguard-qcpu-probe@sha256:3bbf19438b5d5453d0e8a7a2344047c54148dd3cdc2f361d0827d37d9a782c7b",
+        "imagePullPolicy": "Never",
+        "command": [
+          "/probe"
+        ],
+        "env": [
+          {
+            "name": "GODEBUG",
+            "value": "asyncpreemptoff=1"
+          },
+          {
+            "name": "RG_S_TRIAL",
+            "value": "3573fc736ce300689aa244c67129664d"
+          },
+          {
+            "name": "RG_S_PILOT",
+            "value": "10.44.1.30"
+          }
+        ]
+      }
+    ],
+    "runtimeClassName": "rgstartup"
+  }
+}
