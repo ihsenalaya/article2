@@ -6,7 +6,7 @@
 
 [S8 protocol](protocol/S8-R1-20261217-A/README.md) · [S8 roster](protocol/S8-R1-20261217-A/slots.csv) · [S8 acquisition](experiments/S/S8-R1-20261217-A/README.md)
 
-[S8 continuation protocol](protocol/S8-R1-20261217-B/README.md) · [S8 continuation roster](protocol/S8-R1-20261217-B/slots.csv) · [S8 continuation acquisition](experiments/S/S8-R1-20261217-B/README.md) · [S8 incident](experiments/S/S8-R1-20261217-A/incident.json)
+[S8 continuation protocol](protocol/S8-R1-20261217-B/README.md) · [S8 continuation roster](protocol/S8-R1-20261217-B/slots.csv) · [S8 continuation acquisition](experiments/S/S8-R1-20261217-B/README.md) · [S8 complement protocol](protocol/S8-R1-20261217-C/README.md) · [S8 complement acquisition](experiments/S/S8-R1-20261217-C/README.md) · [S8 incident](experiments/S/S8-R1-20261217-A/incident.json)
 
 ### Previous series · 44 of 120 starts verified, series suspended
 
