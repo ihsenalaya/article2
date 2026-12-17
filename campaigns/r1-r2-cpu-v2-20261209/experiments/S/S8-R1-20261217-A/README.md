@@ -11,7 +11,7 @@ one series of 50 Pods) are kept in `calibration/` and are not part of the 360. A
 (`records/series-*`: raw series trace, agent log follower, witness receivers, clock anchors, series level map snapshots) next to the
 per-Pod archives cut from them.
 
-Results are added to this file by the analysis after the acquisition is closed.
+The combined result of A (units D-01..D-17), B and C is in [S8-R1-20261217-C](../S8-R1-20261217-C/README.md#result--r28-extension-series-a-units-d-01d-17-b-c-and-25-reused-starts).
 
 ## Outcome · held at unit D-18 (see [incident](incident.json))
 

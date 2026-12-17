@@ -35,7 +35,7 @@ def wilson(k,n,z=1.959963984540054):
     p=k/n;d=1+z*z/n
     c=(p+z*z/(2*n))/d
     w=z*math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d
-    return (max(0.0,c-w),min(1.0,c+w))
+    return (0.0 if k==0 else max(0.0,c-w),1.0 if k==n else min(1.0,c+w))   # exact endpoints, no floating point residue
 
 def quant(xs,q):
     xs=sorted(xs)
@@ -66,7 +66,7 @@ def new_starts():
             c=get(f)
             row=dict(source='new',series=series,slot=c['slot'],unit=c['unit'],attempt=c['attempt'],stratum=c['stratum'],
                      delay_ms=c['delay_ms'],concurrency=c['concurrency'],member=c['member'],cls=c['class'],reason=c['reason'],
-                     attested=bool(c.get('attested')),error=c.get('error') or '')
+                     attested=bool(c.get('attested')),error=(c.get('error') or '').strip())
             row.update(measure(d,c['class']))
             (apart if series=='A' and c['unit']==held else out).append(row)
     return out,apart
