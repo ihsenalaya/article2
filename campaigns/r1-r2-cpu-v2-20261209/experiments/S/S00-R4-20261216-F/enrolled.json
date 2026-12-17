@@ -1,0 +1,52 @@
+{
+  "pilot": {
+    "kernel": "6.8.0-1077-azure",
+    "ntp": "yes",
+    "fs": "cgroup2fs",
+    "boot": "d722c355-01f9-4df7-87d0-98aa3c57581b"
+  },
+  "control": {
+    "kernel": "6.8.0-1074-azure",
+    "ntp": "yes",
+    "fs": "cgroup2fs",
+    "boot": "a405d386-ee92-478b-a127-28503af9dc69",
+    "runtime": "containerd://2.2.1",
+    "kubelet": "v1.30.14"
+  },
+  "worker": {
+    "kernel": "6.8.0-1064-azure",
+    "ntp": "yes",
+    "fs": "cgroup2fs",
+    "boot": "bd0acf6f-81ef-4de9-a7a6-b714be605cff",
+    "runtime": "containerd://2.2.1",
+    "kubelet": "v1.30.14"
+  },
+  "containers": {
+    "agent": "ghcr.io/ihsenalaya/runtimeguard-qcpu-agent@sha256:427211f3654d78208b95f17205b96b5fb5de054a53f2ca035ca64b4e48f74010",
+    "manager": "ghcr.io/ihsenalaya/runtimeguard-qcpu-manager@sha256:b67dab515387968f62ba61e03c92bbbbfb2900c6780d578e15ac84e7623b835f"
+  },
+  "maps": {
+    "start": 209606374434,
+    "end": 209623995700,
+    "maps": {
+      "cgroup_configs": 40,
+      "exec_rules": 43,
+      "file_rules": 44,
+      "net_rules": 45
+    },
+    "data": {
+      "exec_rules": [],
+      "file_rules": [],
+      "net_rules": [],
+      "configs": {},
+      "all_configs": []
+    },
+    "hooks": {
+      "lsm_exec": 99,
+      "lsm_file_open": 100,
+      "lsm_connect": 101
+    },
+    "boot": "bd0acf6f-81ef-4de9-a7a6-b714be605cff"
+  },
+  "utc": 1797465887569990251
+}
