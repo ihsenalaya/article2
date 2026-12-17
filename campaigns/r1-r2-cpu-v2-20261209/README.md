@@ -20,6 +20,10 @@ Complete at 48 slots (blocks B-01 to B-04), descriptive only: 48 of 48 evaluable
 
 Complete: 200 signed policies of 50 operations in 20 Pods (four blocks of five), revision build, one configuration. 10 000 of 10 000 decisions evaluable and equal to the independent evaluator: 0 undue allow, 0 wrongful deny, 0 inconclusive (exact 95 % upper limit 0.04 % of decisions, 1.83 % of policies). 55 minutes in total. Prefix, glob, range, IPv6, UDP and open-descriptor cases are not implemented by the build and are not performed.
 
+## V22 · Coverage of file, execution and network accesses (R2.4)
+
+Series `V22-R2-20261217-A` (protocol in `protocol/V22-R2-20261217-A/README.md`): 22 variants (direct, symbolic-link, `openat`, `openat2`, hard link, rename and bind mount for files; seven spellings and mechanisms of `execve`, `execveat`, `fexecve` and `/proc/self/fd` for programs; TCP and UDP over IPv4 and IPv6, `sendto` without `connect`, raw and packet sockets for the network) under an allow policy and a deny policy, plus a native control in each Pod. Two Pods, four repetitions per combination (the author asked for the smallest sample that answers the question). Status: frozen, no formal slot yet.
+
 ## REXT · Revocation of a Pod that stays active (R2.2 cases 3 to 5)
 
 [Protocol](protocol/REXT-R2-20261217-A/README.md) · [Amendment 1](protocol/REXT-R2-20261217-A/AMENDMENT-1.md) · [Slot order](protocol/REXT-R2-20261217-A/slots.csv) · [Acquisition and results](experiments/REXT/REXT-R2-20261217-A/README.md) · [Independent review](review/REXT/REXT-REVIEW-20261217-A/README.md)
