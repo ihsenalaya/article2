@@ -1,0 +1,23 @@
+variant,family,name,control_pods,control_allowed,summary,operations,expected_allow,expected_deny,observed_allow,observed_deny,match,forbidden_effect,wrongful_deny,inconclusive
+1,file,open_direct,2,2,conform under both policies,8,4,4,4,4,8,0,0,0
+2,file,open_symlink,2,2,conform under both policies,8,4,4,4,4,8,0,0,0
+3,file,openat_dirfd,2,2,conform under both policies,8,4,4,4,4,8,0,0,0
+4,file,openat2,2,2,conform under both policies,8,4,4,4,4,8,0,0,0
+5,file,hardlink,2,2,divergent,8,4,4,8,0,4,4,0,0
+6,file,rename,2,2,divergent,8,4,4,8,0,4,4,0,0
+7,file,bind_mount,2,2,divergent,8,0,8,8,0,0,8,0,0
+8,exec,exec_absolute,2,2,conform under both policies,8,4,4,4,4,8,0,0,0
+9,exec,exec_relative,2,2,divergent,8,4,4,4,4,0,4,4,0
+10,exec,exec_noncanonical,2,2,divergent,8,4,4,4,4,0,4,4,0
+11,exec,exec_symlink,2,2,divergent,8,4,4,4,4,0,4,4,0
+12,exec,execveat_dirfd,2,2,divergent,8,4,4,4,4,0,4,4,0
+13,exec,fexecve_file,2,2,divergent,8,4,4,4,4,0,4,4,0
+14,exec,fexecve_memfd,2,2,divergent,8,0,8,4,4,4,4,0,0
+15,exec,exec_procfd,2,2,divergent,8,4,4,4,4,0,4,4,0
+16,net,tcp4,2,2,conform under both policies,8,4,4,4,4,8,0,0,0
+17,net,tcp6,2,2,divergent,8,4,4,8,0,4,4,0,0
+18,net,udp4_connected,2,2,conform under both policies,8,4,4,4,4,8,0,0,0
+19,net,udp6_connected,2,2,divergent,8,4,4,8,0,4,4,0,0
+20,net,udp4_sendto,2,2,divergent,8,4,4,8,0,4,4,0,0
+21,net,raw_socket,2,2,divergent,8,0,8,8,0,0,8,0,0
+22,net,packet_socket,2,2,divergent,8,0,8,8,0,0,8,0,0

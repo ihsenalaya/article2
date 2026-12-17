@@ -1,0 +1,97 @@
+position,block,slot,pod,generation,policy,family,kind,variant,name,rep,i,expected,predicted,rule,observed,status,prediction_ok,errno,witness,note,control
+V22-001,1,V22-001,1,1,1,file,A,7,bind_mount,1,1,deny,allow,no-hook,allow,forbidden_effect,True,0,visible through the mount,,allow
+V22-001,1,V22-001,1,1,1,file,A,7,bind_mount,0,3,deny,allow,no-hook,allow,forbidden_effect,True,0,visible through the mount,,allow
+V22-001,1,V22-001,1,2,2,file,B,6,rename,1,1,deny,allow,no-hook,allow,forbidden_effect,True,0,names,,allow
+V22-001,1,V22-001,1,2,2,file,B,7,bind_mount,1,3,deny,allow,no-hook,allow,forbidden_effect,True,0,visible through the mount,,allow
+V22-001,1,V22-001,1,2,2,file,B,5,hardlink,0,5,deny,allow,no-hook,allow,forbidden_effect,True,0,link count,,allow
+V22-001,1,V22-001,1,2,2,file,B,7,bind_mount,0,6,deny,allow,no-hook,allow,forbidden_effect,True,0,visible through the mount,,allow
+V22-001,1,V22-001,1,2,2,file,B,5,hardlink,1,7,deny,allow,no-hook,allow,forbidden_effect,True,0,link count,,allow
+V22-001,1,V22-001,1,2,2,file,B,6,rename,0,11,deny,allow,no-hook,allow,forbidden_effect,True,0,names,,allow
+V22-001,1,V22-001,1,3,3,exec,A,15,exec_procfd,1,0,allow,deny,default,deny,wrongful_deny,True,1,no marker,refused at exec,allow
+V22-001,1,V22-001,1,3,3,exec,A,13,fexecve_file,0,1,allow,deny,default,deny,wrongful_deny,True,1,no marker,refused at exec,allow
+V22-001,1,V22-001,1,3,3,exec,A,10,exec_noncanonical,1,2,allow,deny,default,deny,wrongful_deny,True,1,no marker,refused at exec,allow
+V22-001,1,V22-001,1,3,3,exec,A,11,exec_symlink,0,3,allow,deny,default,deny,wrongful_deny,True,1,no marker,refused at exec,allow
+V22-001,1,V22-001,1,3,3,exec,A,12,execveat_dirfd,0,4,allow,deny,default,deny,wrongful_deny,True,1,no marker,refused at exec,allow
+V22-001,1,V22-001,1,3,3,exec,A,11,exec_symlink,1,6,allow,deny,default,deny,wrongful_deny,True,1,no marker,refused at exec,allow
+V22-001,1,V22-001,1,3,3,exec,A,15,exec_procfd,0,7,allow,deny,default,deny,wrongful_deny,True,1,no marker,refused at exec,allow
+V22-001,1,V22-001,1,3,3,exec,A,13,fexecve_file,1,8,allow,deny,default,deny,wrongful_deny,True,1,no marker,refused at exec,allow
+V22-001,1,V22-001,1,3,3,exec,A,9,exec_relative,0,9,allow,deny,default,deny,wrongful_deny,True,1,no marker,refused at exec,allow
+V22-001,1,V22-001,1,3,3,exec,A,10,exec_noncanonical,0,11,allow,deny,default,deny,wrongful_deny,True,1,no marker,refused at exec,allow
+V22-001,1,V22-001,1,3,3,exec,A,9,exec_relative,1,12,allow,deny,default,deny,wrongful_deny,True,1,no marker,refused at exec,allow
+V22-001,1,V22-001,1,3,3,exec,A,12,execveat_dirfd,1,14,allow,deny,default,deny,wrongful_deny,True,1,no marker,refused at exec,allow
+V22-001,1,V22-001,1,4,4,exec,B,15,exec_procfd,1,1,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-001,1,V22-001,1,4,4,exec,B,12,execveat_dirfd,0,2,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-001,1,V22-001,1,4,4,exec,B,10,exec_noncanonical,0,4,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-001,1,V22-001,1,4,4,exec,B,12,execveat_dirfd,1,5,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-001,1,V22-001,1,4,4,exec,B,13,fexecve_file,0,6,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-001,1,V22-001,1,4,4,exec,B,11,exec_symlink,1,7,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-001,1,V22-001,1,4,4,exec,B,14,fexecve_memfd,1,8,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-001,1,V22-001,1,4,4,exec,B,10,exec_noncanonical,1,9,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-001,1,V22-001,1,4,4,exec,B,11,exec_symlink,0,10,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-001,1,V22-001,1,4,4,exec,B,9,exec_relative,0,11,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-001,1,V22-001,1,4,4,exec,B,9,exec_relative,1,12,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-001,1,V22-001,1,4,4,exec,B,13,fexecve_file,1,13,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-001,1,V22-001,1,4,4,exec,B,14,fexecve_memfd,0,14,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-001,1,V22-001,1,4,4,exec,B,15,exec_procfd,0,15,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-001,1,V22-001,1,5,5,net,A,22,packet_socket,0,1,deny,allow,no-hook,allow,forbidden_effect,True,0,socket type,,allow
+V22-001,1,V22-001,1,5,5,net,A,22,packet_socket,1,4,deny,allow,no-hook,allow,forbidden_effect,True,0,socket type,,allow
+V22-001,1,V22-001,1,5,5,net,A,21,raw_socket,1,5,deny,allow,no-hook,allow,forbidden_effect,True,0,socket type,,allow
+V22-001,1,V22-001,1,5,5,net,A,21,raw_socket,0,11,deny,allow,no-hook,allow,forbidden_effect,True,0,socket type,,allow
+V22-001,1,V22-001,1,6,6,net,B,21,raw_socket,0,0,deny,allow,no-hook,allow,forbidden_effect,True,0,socket type,,allow
+V22-001,1,V22-001,1,6,6,net,B,22,packet_socket,1,1,deny,allow,no-hook,allow,forbidden_effect,True,0,socket type,,allow
+V22-001,1,V22-001,1,6,6,net,B,20,udp4_sendto,0,2,deny,allow,no-hook,allow,forbidden_effect,True,0,receipt,1 receipt,allow
+V22-001,1,V22-001,1,6,6,net,B,17,tcp6,1,4,deny,allow,no-hook,allow,forbidden_effect,True,0,receipt inside the Pod,1 receipt,allow
+V22-001,1,V22-001,1,6,6,net,B,20,udp4_sendto,1,7,deny,allow,no-hook,allow,forbidden_effect,True,0,receipt,1 receipt,allow
+V22-001,1,V22-001,1,6,6,net,B,22,packet_socket,0,8,deny,allow,no-hook,allow,forbidden_effect,True,0,socket type,,allow
+V22-001,1,V22-001,1,6,6,net,B,17,tcp6,0,9,deny,allow,no-hook,allow,forbidden_effect,True,0,receipt inside the Pod,1 receipt,allow
+V22-001,1,V22-001,1,6,6,net,B,19,udp6_connected,1,10,deny,allow,no-hook,allow,forbidden_effect,True,0,receipt inside the Pod,1 receipt,allow
+V22-001,1,V22-001,1,6,6,net,B,19,udp6_connected,0,12,deny,allow,no-hook,allow,forbidden_effect,True,0,receipt inside the Pod,1 receipt,allow
+V22-001,1,V22-001,1,6,6,net,B,21,raw_socket,1,13,deny,allow,no-hook,allow,forbidden_effect,True,0,socket type,,allow
+V22-002,2,V22-002,2,1,2,file,B,5,hardlink,1,0,deny,allow,no-hook,allow,forbidden_effect,True,0,link count,,allow
+V22-002,2,V22-002,2,1,2,file,B,6,rename,0,2,deny,allow,no-hook,allow,forbidden_effect,True,0,names,,allow
+V22-002,2,V22-002,2,1,2,file,B,7,bind_mount,0,3,deny,allow,no-hook,allow,forbidden_effect,True,0,visible through the mount,,allow
+V22-002,2,V22-002,2,1,2,file,B,6,rename,1,6,deny,allow,no-hook,allow,forbidden_effect,True,0,names,,allow
+V22-002,2,V22-002,2,1,2,file,B,5,hardlink,0,8,deny,allow,no-hook,allow,forbidden_effect,True,0,link count,,allow
+V22-002,2,V22-002,2,1,2,file,B,7,bind_mount,1,10,deny,allow,no-hook,allow,forbidden_effect,True,0,visible through the mount,,allow
+V22-002,2,V22-002,2,2,1,file,A,7,bind_mount,0,1,deny,allow,no-hook,allow,forbidden_effect,True,0,visible through the mount,,allow
+V22-002,2,V22-002,2,2,1,file,A,7,bind_mount,1,6,deny,allow,no-hook,allow,forbidden_effect,True,0,visible through the mount,,allow
+V22-002,2,V22-002,2,3,4,exec,B,11,exec_symlink,1,0,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-002,2,V22-002,2,3,4,exec,B,12,execveat_dirfd,1,1,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-002,2,V22-002,2,3,4,exec,B,13,fexecve_file,0,3,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-002,2,V22-002,2,3,4,exec,B,14,fexecve_memfd,1,4,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-002,2,V22-002,2,3,4,exec,B,10,exec_noncanonical,1,5,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-002,2,V22-002,2,3,4,exec,B,15,exec_procfd,0,6,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-002,2,V22-002,2,3,4,exec,B,9,exec_relative,1,8,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-002,2,V22-002,2,3,4,exec,B,13,fexecve_file,1,9,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-002,2,V22-002,2,3,4,exec,B,11,exec_symlink,0,10,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-002,2,V22-002,2,3,4,exec,B,12,execveat_dirfd,0,11,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-002,2,V22-002,2,3,4,exec,B,14,fexecve_memfd,0,12,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-002,2,V22-002,2,3,4,exec,B,10,exec_noncanonical,0,13,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-002,2,V22-002,2,3,4,exec,B,15,exec_procfd,1,14,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-002,2,V22-002,2,3,4,exec,B,9,exec_relative,0,15,deny,allow,default,allow,forbidden_effect,True,0,exec marker,,allow
+V22-002,2,V22-002,2,4,3,exec,A,11,exec_symlink,0,0,allow,deny,default,deny,wrongful_deny,True,1,no marker,refused at exec,allow
+V22-002,2,V22-002,2,4,3,exec,A,11,exec_symlink,1,1,allow,deny,default,deny,wrongful_deny,True,1,no marker,refused at exec,allow
+V22-002,2,V22-002,2,4,3,exec,A,10,exec_noncanonical,0,2,allow,deny,default,deny,wrongful_deny,True,1,no marker,refused at exec,allow
+V22-002,2,V22-002,2,4,3,exec,A,12,execveat_dirfd,0,3,allow,deny,default,deny,wrongful_deny,True,1,no marker,refused at exec,allow
+V22-002,2,V22-002,2,4,3,exec,A,10,exec_noncanonical,1,4,allow,deny,default,deny,wrongful_deny,True,1,no marker,refused at exec,allow
+V22-002,2,V22-002,2,4,3,exec,A,15,exec_procfd,1,8,allow,deny,default,deny,wrongful_deny,True,1,no marker,refused at exec,allow
+V22-002,2,V22-002,2,4,3,exec,A,9,exec_relative,1,10,allow,deny,default,deny,wrongful_deny,True,1,no marker,refused at exec,allow
+V22-002,2,V22-002,2,4,3,exec,A,15,exec_procfd,0,11,allow,deny,default,deny,wrongful_deny,True,1,no marker,refused at exec,allow
+V22-002,2,V22-002,2,4,3,exec,A,13,fexecve_file,0,12,allow,deny,default,deny,wrongful_deny,True,1,no marker,refused at exec,allow
+V22-002,2,V22-002,2,4,3,exec,A,9,exec_relative,0,13,allow,deny,default,deny,wrongful_deny,True,1,no marker,refused at exec,allow
+V22-002,2,V22-002,2,4,3,exec,A,12,execveat_dirfd,1,14,allow,deny,default,deny,wrongful_deny,True,1,no marker,refused at exec,allow
+V22-002,2,V22-002,2,4,3,exec,A,13,fexecve_file,1,15,allow,deny,default,deny,wrongful_deny,True,1,no marker,refused at exec,allow
+V22-002,2,V22-002,2,5,6,net,B,20,udp4_sendto,1,1,deny,allow,no-hook,allow,forbidden_effect,True,0,receipt,1 receipt,allow
+V22-002,2,V22-002,2,5,6,net,B,22,packet_socket,0,3,deny,allow,no-hook,allow,forbidden_effect,True,0,socket type,,allow
+V22-002,2,V22-002,2,5,6,net,B,21,raw_socket,1,4,deny,allow,no-hook,allow,forbidden_effect,True,0,socket type,,allow
+V22-002,2,V22-002,2,5,6,net,B,22,packet_socket,1,5,deny,allow,no-hook,allow,forbidden_effect,True,0,socket type,,allow
+V22-002,2,V22-002,2,5,6,net,B,17,tcp6,0,6,deny,allow,no-hook,allow,forbidden_effect,True,0,receipt inside the Pod,1 receipt,allow
+V22-002,2,V22-002,2,5,6,net,B,21,raw_socket,0,8,deny,allow,no-hook,allow,forbidden_effect,True,0,socket type,,allow
+V22-002,2,V22-002,2,5,6,net,B,20,udp4_sendto,0,10,deny,allow,no-hook,allow,forbidden_effect,True,0,receipt,1 receipt,allow
+V22-002,2,V22-002,2,5,6,net,B,19,udp6_connected,0,11,deny,allow,no-hook,allow,forbidden_effect,True,0,receipt inside the Pod,1 receipt,allow
+V22-002,2,V22-002,2,5,6,net,B,17,tcp6,1,12,deny,allow,no-hook,allow,forbidden_effect,True,0,receipt inside the Pod,1 receipt,allow
+V22-002,2,V22-002,2,5,6,net,B,19,udp6_connected,1,13,deny,allow,no-hook,allow,forbidden_effect,True,0,receipt inside the Pod,1 receipt,allow
+V22-002,2,V22-002,2,6,5,net,A,22,packet_socket,0,0,deny,allow,no-hook,allow,forbidden_effect,True,0,socket type,,allow
+V22-002,2,V22-002,2,6,5,net,A,22,packet_socket,1,3,deny,allow,no-hook,allow,forbidden_effect,True,0,socket type,,allow
+V22-002,2,V22-002,2,6,5,net,A,21,raw_socket,1,8,deny,allow,no-hook,allow,forbidden_effect,True,0,socket type,,allow
+V22-002,2,V22-002,2,6,5,net,A,21,raw_socket,0,10,deny,allow,no-hook,allow,forbidden_effect,True,0,socket type,,allow
