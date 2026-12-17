@@ -53,3 +53,8 @@ func BuildGPUPlan(cgroupID uint64, p *api.RuntimeSecurityPolicy, mode uint8, r P
 	}
 	return plan, nil
 }
+
+// RequiresGPUAssignment selects the dedicated path even for partially altered profiles.
+func RequiresGPUAssignment(p *api.RuntimeSecurityPolicy) bool {
+	return p != nil && (isBoundGPU(p) || p.Spec.DeviceAccess.RequireConfidentialGPU)
+}

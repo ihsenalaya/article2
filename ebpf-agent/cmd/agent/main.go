@@ -108,6 +108,9 @@ func main() {
 		pollInterval             = flag.Duration("poll-interval", 5*time.Second, "how often to re-list RuntimeSecurityPolicy objects and refresh maps")
 		evidenceInterval         = flag.Duration("evidence-interval", 30*time.Second, "how often to emit signed RuntimePlacementEvidence per tracked pod")
 		agentImageDigest         = flag.String("agent-image-digest", os.Getenv("AGENT_IMAGE_DIGEST"), "this agent's own running image digest (repo@sha256:...), stamped into evidence for the Janus-style integrity chain")
+		gpuPermit                = flag.String("gpu-permit-file", "", "root-protected signed assignment from the external GPU verifier")
+		gpuSession               = flag.String("gpu-session", "", "independent session identifier")
+		gpuKey                   = flag.String("gpu-verifier-key-hex", "", "independent Ed25519 public key for GPU assignments")
 		tpmPin                   = flag.String("tpm-pin-file", "", "protected verifier pin for the TPM evidence key, exclusive with software keys")
 		localKeyDir              = flag.String("node-key-dir", "", "root-only persistent directory for a node-local signing key")
 		signingKeyHex            = flag.String("signing-key-hex", os.Getenv("AGENT_SIGNING_KEY_HEX"), "hex-encoded Ed25519 private key seed used to sign RuntimePlacementEvidence")
@@ -143,6 +146,11 @@ func main() {
 
 	defer closeKey()
 	mode := lsmdetect.DetermineMode(*lsmPath)
+	gpu, err := newGPUSource(*gpuPermit, *gpuSession, *gpuKey, *tpmPin, *cgroupRoot, *trustAnchorPinPath, mode, *workerTrustValidation, *benchmarkModeEnabled, *pollInterval)
+	if err != nil {
+		logger.Error("GPU verifier configuration", "error", err)
+		os.Exit(1)
+	}
 	if *tpmPin != "" && mode != lsmdetect.ModeEnforce {
 		logger.Error("TPM profile requires active BPF-LSM")
 		os.Exit(1)
@@ -230,7 +238,7 @@ func main() {
 		logger.Error("load persistent replay ledger", "path", *replayLedgerPath, "error", err)
 		os.Exit(1)
 	}
-	trust := trustConfig{
+	trust := trustConfig{gpu: gpu,
 		enabled:          *workerTrustValidation,
 		namespace:        *trustAnchorNamespace,
 		cmName:           *trustAnchorConfigMapName,
@@ -240,6 +248,9 @@ func main() {
 		pinPath:          *trustAnchorPinPath,
 	}
 	logger.Info("Task 11: worker-side D->P trust validation", "enabled", trust.enabled)
+	if gpu != nil {
+		go expireGPU(ctx, logger, tracker, bpfAgent)
+	}
 	go pollLoop(ctx, logger, k8sClient, bpfAgent, tracker, acc, *nodeName, *pollInterval, mode, trust)
 	if watchClient != nil {
 		go watchRevocationLoop(ctx, logger, watchClient, tracker, bpfAgent)
@@ -445,6 +456,8 @@ type podTracker struct {
 }
 
 type trackedPod struct {
+	gpuExpiry time.Time // UTC expiry of the current application-only grant
+
 	authorizationUnknown bool
 	podUID               string
 	targetRef            types.NamespacedName // the actual pod's name/namespace — not assumed to equal the policy's own key
@@ -490,6 +503,7 @@ func newPodTracker(cgroupRoot string) *podTracker {
 // Threaded through pollLoop/reconcileOnce as one value rather than four
 // more positional parameters.
 type trustConfig struct {
+	gpu                      *gpuSource
 	enabled                  bool
 	namespace, cmName, cmKey string
 	agentImageDigest         string
@@ -771,6 +785,7 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 		} else if result.Trusted && (pod.DeletionTimestamp != nil || p.DeletionTimestamp != nil) {
 			result.Trusted, result.Reason = false, "target or policy terminating"
 		}
+		var gpuExpiry time.Time
 		clean := len(pending) == 0
 		if !result.Trusted {
 			via := "rejected"
@@ -782,6 +797,16 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 				// Incomplete invalidation cannot substantiate signed revocation.
 				clean = false
 				result.Revoked = false
+			}
+		} else if policy.RequiresGPUAssignment(p) || (trust.gpu != nil && pod.Spec.RuntimeClassName != nil && *pod.Spec.RuntimeClassName == "nvidia") {
+			id, applyErr := trust.gpu.apply(bpfAgent, p, result, &pod, cgroupIDs, prev, trustAnchorPub, &gpuExpiry)
+			if applyErr != nil {
+				logger.Error("GPU plan denied", "policy", key, "error", applyErr)
+				clean = invalidate(logger, bpfAgent, key, cgroupIDs, "gpu-apply-error")
+				result.Trusted = false
+			} else {
+				// Publish readiness and collect T for the verified application leaf only.
+				cgroupIDs = []uint64{id}
 			}
 		} else {
 			enforcementMode := uint8(0)
@@ -809,7 +834,7 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 			}
 		}
 
-		if !hadPrevious || prev.lastAppliedGeneration != p.Generation || prev.podUID != string(pod.UID) || result.Trusted != (prev.revokedAt == nil && !prev.authorizationUnknown) {
+		if !hadPrevious || !slices.Equal(prev.cgroupIDs, cgroupIDs) || prev.lastAppliedGeneration != p.Generation || prev.podUID != string(pod.UID) || result.Trusted != (prev.revokedAt == nil && !prev.authorizationUnknown) {
 			// Logged once per policy generation (not every poll cycle) so
 			// Phase 6's propagation-time measurement can diff this
 			// timestamp against the policy's own creation/update time —
@@ -826,6 +851,7 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 			acc.resetFirstEvent(cgroupIDs)
 		}
 		next := trackedPod{
+			gpuExpiry:             gpuExpiry,
 			lastAppliedGeneration: p.Generation,
 			podUID:                string(pod.UID),
 			targetRef:             types.NamespacedName{Name: p.Spec.TargetRef.Name, Namespace: p.Spec.TargetRef.Namespace},
@@ -947,7 +973,7 @@ func markPolicyEnforcementReady(ctx context.Context, c client.Client, p *aiopsv1
 	monotonicNs := monotonicRawNs()
 	freshGeneration := true
 	if p.Status.EnforcementReadyAt != nil &&
-		p.Status.AppliedPolicyGeneration == p.Generation {
+		p.Status.AppliedPolicyGeneration == p.Generation && (!policy.RequiresGPUAssignment(p) || (len(cgroupIDs) == 1 && slices.Equal(p.Status.AppliedCgroupIDs, []string{strconv.FormatUint(cgroupIDs[0], 10)}))) {
 		if condition := meta.FindStatusCondition(p.Status.Conditions, enforcementReadyConditionType); condition != nil &&
 			condition.Status == metav1.ConditionTrue &&
 			condition.ObservedGeneration == p.Generation {
