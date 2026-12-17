@@ -1,0 +1,26 @@
+test_current_calibration_is_accepted (test_controller.Preflight) ... ok
+test_stale_calibration_is_refused (test_controller.Preflight) ... ok
+test_clean_slot (test_raudit.Audit) ... ok
+test_hybrid_is_a_finding_not_a_failure (test_raudit.Audit) ... ok
+test_kernel_tables_must_match_the_applied_policy (test_raudit.Audit) ... ok
+test_start_not_active_and_changed_pod (test_raudit.Audit) ... ok
+test_tampering_is_detected (test_raudit.Audit) ... updates.jsonl: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match
+ok
+test_unapplied_versions_are_counted (test_raudit.Audit) ... ok
+test_witness_failures_make_the_slot_non_evaluable (test_raudit.Audit) ... ok
+test_roster_and_classes (test_raudit.Plan) ... ok
+test_all_evaluable (test_rexec.Resume) ... ok
+test_failure_twice_is_counted_not_dropped (test_rexec.Resume) ... ok
+test_foreign_slot_and_held_class (test_rexec.Resume) ... ok
+test_retry_replaces_failure (test_rexec.Resume) ... ok
+test_run_block_unit_retries_once_and_resumes (test_rexec.Resume) ... {"utc": "2026-12-17T22:07:59.617769+00:00", "event": "classified", "series": "E3-R2-20261217-B", "slot": "E3-001", "unit": "B-01", "attempt": 1, "class": "non_evaluable", "reason": "x", "summary": "d83e372ad1abdf2b543f97eca60fa0fc956898dfdc0e7df3657f42d7e691cab6"}
+{"utc": "2026-12-17T22:07:59.626958+00:00", "event": "classified", "series": "E3-R2-20261217-B", "slot": "E3-001-r2", "unit": "B-01", "attempt": 2, "class": "evaluable", "reason": "x", "summary": "9a93dbd31c54f8fb44b3565f841d946e9cdf790602c2902f3efbbeeef39ebb73"}
+ok
+test_unfinished_try_raises (test_rexec.Resume) ... ok
+test_names_and_plan (test_rexec.Slots) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests
+
+OK

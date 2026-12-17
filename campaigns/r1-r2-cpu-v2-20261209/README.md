@@ -26,7 +26,7 @@ Series `V22-R2-20261217-A` (protocol in `protocol/V22-R2-20261217-A/README.md`):
 
 ## E3 · Updates of a signed decision during execution (R1.4)
 
-Series `E3-R2-20261217-A` ([protocol](protocol/E3-R2-20261217-A/README.md)): one Pod, a client that runs witness operations (read a file, execute a program, open a connection) without a pause, and a signed decision that is replaced at 0.1, 1 and 10 times per second for 120 s, 120 s and 60 s. Measured: the delay before the operator shows the new version, before the status reports it applied and before the client sees the new decision; the share of replacements that are applied at each frequency; hybrid decisions during a switch; the verdicts of the independent verifier. Single Pod by design (the quantities are properties of the mechanism read from many events); status in [STATUS.md](STATUS.md).
+Series `E3-R2-20261217-B` ([protocol](protocol/E3-R2-20261217-B/README.md); series A was aborted by a supervisor limit): one Pod, a client that runs witness operations (read a file, execute a program, open a connection) without a pause, and a signed decision that is replaced at 0.1, 1 and 10 times per second for 120 s, 120 s and 60 s. Measured: the delay before the operator shows the new version, before the status reports it applied and before the client sees the new decision; the share of replacements that are applied at each frequency; hybrid decisions during a switch; the verdicts of the independent verifier. Single Pod by design (the quantities are properties of the mechanism read from many events); status in [STATUS.md](STATUS.md).
 
 ## REXT · Revocation of a Pod that stays active (R2.2 cases 3 to 5)
 

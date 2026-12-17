@@ -1,0 +1,95 @@
+{
+ "classes": [
+  "file",
+  "exec",
+  "net"
+ ],
+ "expected": {
+  "A": "AAA",
+  "B": "DDD"
+ },
+ "levels": [
+  {
+   "rate": 0.1,
+   "seconds": 120
+  },
+  {
+   "rate": 1.0,
+   "seconds": 120
+  },
+  {
+   "rate": 10.0,
+   "seconds": 60
+  }
+ ],
+ "pilot_levels": [
+  {
+   "rate": 0.1,
+   "seconds": 25
+  },
+  {
+   "rate": 1.0,
+   "seconds": 10
+  },
+  {
+   "rate": 10.0,
+   "seconds": 10
+  }
+ ],
+ "policies": {
+  "A": {
+   "exec": {
+    "allowed": [
+     "/rgr/x/emark"
+    ],
+    "default": "deny",
+    "denied": []
+   },
+   "file": {
+    "allowed": [
+     "/rgr/f/f01",
+     "/rgr/x/emark"
+    ],
+    "default": "deny",
+    "denied": []
+   },
+   "letter": "A",
+   "net": {
+    "allowed_cidrs": [
+     "10.44.1.30"
+    ],
+    "allowed_ports": [
+     32201
+    ],
+    "default": "deny",
+    "denied_cidrs": []
+   }
+  },
+  "B": {
+   "exec": {
+    "allowed": [],
+    "default": "allow",
+    "denied": [
+     "/rgr/x/emark"
+    ]
+   },
+   "file": {
+    "allowed": [],
+    "default": "allow",
+    "denied": [
+     "/rgr/f/f01"
+    ]
+   },
+   "letter": "B",
+   "net": {
+    "allowed_cidrs": [],
+    "allowed_ports": [],
+    "default": "allow",
+    "denied_cidrs": [
+     "10.44.1.30"
+    ]
+   }
+  }
+ },
+ "seed": "E3-R2-20261217/alternation-v1"
+}
