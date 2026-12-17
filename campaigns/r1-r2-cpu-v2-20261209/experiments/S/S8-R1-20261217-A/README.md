@@ -12,3 +12,10 @@ one series of 50 Pods) are kept in `calibration/` and are not part of the 360. A
 per-Pod archives cut from them.
 
 Results are added to this file by the analysis after the acquisition is closed.
+
+## Outcome · held at unit D-18 (see [incident](incident.json))
+
+The series ran 54 starts and was held at S8-054 (unit D-18). Units D-01..D-17 are complete: 51 sequential starts (17 per delay), all
+evaluable, none with a forbidden receipt before activation. Unit D-18 produced two further evaluable starts without effect (S8-052,
+S8-053) and the held start S8-054 (unclassified: the agent log archived for it lacked the `startup provisional` record because the kubelet
+rotated the container log mid-start). The continuation is [S8-R1-20261217-B](../S8-R1-20261217-B/README.md), which re-runs D-18 and the concurrent series.

@@ -6,6 +6,8 @@
 
 [S8 protocol](protocol/S8-R1-20261217-A/README.md) · [S8 roster](protocol/S8-R1-20261217-A/slots.csv) · [S8 acquisition](experiments/S/S8-R1-20261217-A/README.md)
 
+[S8 continuation protocol](protocol/S8-R1-20261217-B/README.md) · [S8 continuation roster](protocol/S8-R1-20261217-B/slots.csv) · [S8 continuation acquisition](experiments/S/S8-R1-20261217-B/README.md) · [S8 incident](experiments/S/S8-R1-20261217-A/incident.json)
+
 ### Previous series · 44 of 120 starts verified, series suspended
 
 [Interim review](review/S/S00-R3-20261216-A3-02/README.md) · [Evidence](experiments/S/S00-R3-20261216-A3-02/README.md) · [Protocol](protocol/S00-R3-20261216-A3-02/) · [Ledger](experiments/S/S00-R3-20261216-A3-02/ledger.jsonl)

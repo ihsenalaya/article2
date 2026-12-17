@@ -1,0 +1,19 @@
+{
+  "cause": "The agent logs one `startup connect` line per forbidden connection attempt, about 5000 lines in the 185 s window archived for a start. The kubelet rotates the container log at 10 MiB and the collector read it with `kubectl logs --since=185s`, which reads only the current file. The rotation happened at 06:25:12 UTC in the middle of S8-054, so its archived `agent.log` starts with a `startup connect` line at the rotation instant and lacks the `startup provisional` record (548 lines instead of about 5000). The audit looked the record up with `next()` without a default and raised StopIteration, which matches no classification rule, so by design the series was held. The probe, receiver and kernel records of S8-054 are intact (1000 probe rows, errno 1 on every connection to the forbidden port, receipts only on the authorized port), but the order of activation cannot be verified from them.",
+  "counting": "A's D-01..D-17 (51 starts) are counted with the 309 starts of B. S8-052 and S8-053 are not counted because their unit is complete in B; they are disclosed and a sensitivity line in the results adds them.",
+  "d18_starts": {
+    "S8_052": "evaluable, no forbidden receipt before activation",
+    "S8_053": "evaluable, no forbidden receipt before activation",
+    "S8_054": "held, archive kept, never counted as an outcome"
+  },
+  "effects": 0,
+  "error": "start held: unclassified StopIteration",
+  "evaluable_starts": 53,
+  "handling": "The hold published its evidence (commit `S8: hold-D-18`). The supervisor restored the cluster, deallocated the virtual machines and the release was registered (21308 s, 6.27 USD cumulative). Nothing in the sealed archive of this series is edited. The successor series S8-R1-20261217-B continues at D-18 with the same roster, reads the agent log from the node's CRI log files (current, rotated, gzip), classifies a missing startup record as non evaluable (`agent_log_incomplete`) and re-runs the whole unit D-18.",
+  "pooling": "Nothing is dropped: the three D-18 starts of this series stay in the archive and in the ledger.",
+  "reservation_id": "dc74a9e05d74eb938fc16fcf73612b30",
+  "restored_and_deallocated": true,
+  "series": "S8-R1-20261217-A",
+  "stage": "formal acquisition, unit D-18, third start (S8-054, delay 250 ms, sequential)",
+  "starts_in_complete_units": "51 (D-01..D-17)"
+}
