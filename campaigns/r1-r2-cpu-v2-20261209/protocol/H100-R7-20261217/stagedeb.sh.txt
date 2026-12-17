@@ -1,0 +1,31 @@
+set -euo pipefail
+export LC_ALL=C DEBIAN_FRONTEND=noninteractive
+old=7.0.0-1016-azure-fde
+new=7.0.0-1019-azure-fde
+test "$(uname -r)" = "$old"
+test "$(cat /sys/module/nvidia/version)" = 595.91.07
+mokutil --sb-state|grep -qx 'SecureBoot enabled'
+test "$(df -Pm /|tail -1|awk '{print $4}')" -gt 3500
+root=/var/cache/rg-kernel1019
+install -d -o root -g root -m 755 "$root"
+cd "$root"
+if ! echo '492d41ff5cb2f8d97c46da674d02c0c2877eed9ad3cc75815955b1eccd09b494  linux-modules-7.0.0-1019-azure-fde.deb' | sha256sum --status -c -; then
+ curl -fsSL --proto '=https' --proto-redir '=https' --max-time 100 --retry 1 -o 'linux-modules-7.0.0-1019-azure-fde.deb.partial' 'https://archive.ubuntu.com/ubuntu/pool/main/l/linux-azure-fde-7.0/linux-modules-7.0.0-1019-azure-fde_7.0.0-1019.19~24.04.1_amd64.deb'
+ echo '492d41ff5cb2f8d97c46da674d02c0c2877eed9ad3cc75815955b1eccd09b494  linux-modules-7.0.0-1019-azure-fde.deb.partial' | sha256sum -c -
+ mv -T 'linux-modules-7.0.0-1019-azure-fde.deb.partial' 'linux-modules-7.0.0-1019-azure-fde.deb'
+fi
+echo '492d41ff5cb2f8d97c46da674d02c0c2877eed9ad3cc75815955b1eccd09b494  linux-modules-7.0.0-1019-azure-fde.deb' |sha256sum -c -
+if ! echo '9e9d401f185aff6b90a306342bfc1528fb36429798ca63691174c89c387524ef  linux-image-7.0.0-1019-azure-fde.deb' | sha256sum --status -c -; then
+ curl -fsSL --proto '=https' --proto-redir '=https' --max-time 100 --retry 1 -o 'linux-image-7.0.0-1019-azure-fde.deb.partial' 'https://archive.ubuntu.com/ubuntu/pool/main/l/linux-signed-azure-fde-7.0/linux-image-7.0.0-1019-azure-fde_7.0.0-1019.19~24.04.1_amd64.deb'
+ echo '9e9d401f185aff6b90a306342bfc1528fb36429798ca63691174c89c387524ef  linux-image-7.0.0-1019-azure-fde.deb.partial' | sha256sum -c -
+ mv -T 'linux-image-7.0.0-1019-azure-fde.deb.partial' 'linux-image-7.0.0-1019-azure-fde.deb'
+fi
+echo '9e9d401f185aff6b90a306342bfc1528fb36429798ca63691174c89c387524ef  linux-image-7.0.0-1019-azure-fde.deb' |sha256sum -c -
+if ! echo '1a08392f1907fe51abfec89c955787d7df362e52ba5071568f8a5e92d0af7d95  linux-modules-nvidia-595-server-open-7.0.0-1019-azure-fde.deb' | sha256sum --status -c -; then
+ curl -fsSL --proto '=https' --proto-redir '=https' --max-time 100 --retry 1 -o 'linux-modules-nvidia-595-server-open-7.0.0-1019-azure-fde.deb.partial' 'https://archive.ubuntu.com/ubuntu/pool/restricted/l/linux-restricted-signatures-azure-fde-7.0/linux-modules-nvidia-595-server-open-7.0.0-1019-azure-fde_7.0.0-1019.19~24.04.1_amd64.deb'
+ echo '1a08392f1907fe51abfec89c955787d7df362e52ba5071568f8a5e92d0af7d95  linux-modules-nvidia-595-server-open-7.0.0-1019-azure-fde.deb.partial' | sha256sum -c -
+ mv -T 'linux-modules-nvidia-595-server-open-7.0.0-1019-azure-fde.deb.partial' 'linux-modules-nvidia-595-server-open-7.0.0-1019-azure-fde.deb'
+fi
+echo '1a08392f1907fe51abfec89c955787d7df362e52ba5071568f8a5e92d0af7d95  linux-modules-nvidia-595-server-open-7.0.0-1019-azure-fde.deb' |sha256sum -c -
+
+apt-get -s --no-install-recommends --no-remove install ./linux-modules-"$new".deb ./linux-image-"$new".deb ./linux-modules-nvidia-595-server-open-"$new".deb

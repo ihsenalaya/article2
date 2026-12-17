@@ -1,5 +1,9 @@
 # RuntimeGuard R1/R2 CPU revision
 
+## H100 confidential GPU · separate qualification
+
+[Results, caveats and next gates](review/HCPU/H100-R7-20261217/README.md) · [Recorded diagnostics](experiments/HCPU/H100-R7-20261217/) · [Offline verification](protocol/H100-R7-20261217/README.md) · [Original CPU rehearsal](review/HCPU/HCPU-R1-20261217/README.md)
+
 ## S · New 120-start series
 
 [Protocol and block boundaries](protocol/S00-R4-20261216-H/README.md) · [Trial order](protocol/S00-R4-20261216-H/slots.csv) · [Acquisition](experiments/S/S00-R4-20261216-H/README.md)

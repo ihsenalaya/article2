@@ -68,7 +68,7 @@ func (p GPUPin) read(compact, nonce string, now time.Time) (jwt.MapClaims, error
 	return claims, nil
 }
 
-// VerifyGPU checks one specific detached-token profile offline. It cannot
+// VerifyGPU checks one signed, single-device v3 or v4 profile offline. It cannot
 // establish physical allocation, CC mode or readiness on its own.
 func (p GPUPin) VerifyGPU(overall, device string, challenge []byte, now time.Time) error {
 	if len(challenge) != 32 || now.IsZero() || p.UEID == "" || p.Model == "" || p.Driver == "" || p.VBIOS == "" {
@@ -86,8 +86,30 @@ func (p GPUPin) VerifyGPU(overall, device string, challenge []byte, now time.Tim
 	digest := sha256.Sum256([]byte(device))
 	want, _ := json.Marshal(map[string]any{"GPU-0": []any{"DIGEST", []string{"SHA-256", hex.EncodeToString(digest[:])}}})
 	got, _ := json.Marshal(top["submods"])
-	if string(want) != string(got) || top["x-nvidia-overall-att-result"] != true || top["x-nvidia-ver"] != "3.0" {
+	if string(want) != string(got) || top["x-nvidia-overall-att-result"] != true {
 		return errors.New("wrong aggregate verdict or device token digest")
+	}
+	// Select only by the signed aggregate, after checking the device digest.
+	// Keep the two wire formats disjoint. Never retry a failed v4 check as v3.
+	switch top["x-nvidia-ver"] {
+	case "3.0":
+		if v, present := d["x-nvidia-gpu-claims-version"]; present && v != "3.0" {
+			return errors.New("inconsistent legacy GPU profile")
+		}
+	case "4.0":
+		if p.Algorithm != "ES384" || d["x-nvidia-gpu-claims-version"] != "4.0" ||
+			d["x-nvidia-mismatch-measurement-records"] != nil || d["x-nvidia-mismatch-opaque-data-records"] != nil ||
+			top["x-nvidia-attestation-warning"] != nil {
+			return errors.New("unexpected GPU v4 signing or claims profile")
+		}
+		for _, token := range []jwt.MapClaims{top, d} {
+			nbf, err := token.GetNotBefore()
+			if err != nil || nbf == nil || nbf.Time.After(now) {
+				return errors.New("missing or invalid GPU validity boundary")
+			}
+		}
+	default:
+		return errors.New("unsupported signed GPU profile")
 	}
 	if d["ueid"] != p.UEID || d["hwmodel"] != p.Model || d["x-nvidia-gpu-driver-version"] != p.Driver || d["x-nvidia-gpu-vbios-version"] != p.VBIOS ||
 		d["dbgstat"] != "disabled" || d["secboot"] != true || d["measres"] != "success" || d["x-nvidia-attestation-warning"] != nil {
@@ -103,6 +125,10 @@ func (p GPUPin) VerifyGPU(overall, device string, challenge []byte, now time.Tim
 		chain, ok := d[prefix+"cert-chain"].(map[string]any)
 		if !ok || chain["x-nvidia-cert-status"] != "valid" || chain["x-nvidia-cert-ocsp-status"] != "good" {
 			return errors.New("unverified certificate chain: " + part)
+		}
+		if top["x-nvidia-ver"] == "4.0" &&
+			(chain["x-nvidia-cert-ocsp-nonce-matches"] != true || chain["x-nvidia-cert-ocsp-response-valid"] != true) {
+			return errors.New("incomplete GPU v4 OCSP evidence: " + part)
 		}
 		if part != "attestation-report" {
 			for _, k := range []string{"signature-verified", "version-match", "schema-validated", "measurements-available", "fetched"} {

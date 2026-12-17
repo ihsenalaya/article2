@@ -1,0 +1,79 @@
+{
+  "apiVersion": "apps/v1",
+  "kind": "DaemonSet",
+  "metadata": {
+    "name": "nvidia-device-plugin",
+    "namespace": "kube-system"
+  },
+  "spec": {
+    "selector": {
+      "matchLabels": {
+        "app.kubernetes.io/name": "nvidia-device-plugin"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app.kubernetes.io/name": "nvidia-device-plugin"
+        }
+      },
+      "spec": {
+        "runtimeClassName": "nvidia",
+        "automountServiceAccountToken": false,
+        "enableServiceLinks": false,
+        "containers": [
+          {
+            "name": "nvidia-device-plugin",
+            "image": "nvcr.io/nvidia/k8s-device-plugin@sha256:c62cc3a8b7c35422067b0f8f7e9b04c935245d86edf1e16257951bee79f5a5ca",
+            "imagePullPolicy": "IfNotPresent",
+            "env": [
+              {
+                "name": "FAIL_ON_INIT_ERROR",
+                "value": "true"
+              },
+              {
+                "name": "NVIDIA_VISIBLE_DEVICES",
+                "value": "all"
+              },
+              {
+                "name": "NVIDIA_DRIVER_CAPABILITIES",
+                "value": "utility"
+              },
+              {
+                "name": "NVIDIA_DISABLE_REQUIRE",
+                "value": "false"
+              }
+            ],
+            "securityContext": {
+              "privileged": false,
+              "allowPrivilegeEscalation": false,
+              "capabilities": {
+                "drop": [
+                  "ALL"
+                ]
+              },
+              "seccompProfile": {
+                "type": "RuntimeDefault"
+              }
+            },
+            "volumeMounts": [
+              {
+                "name": "device-plugin",
+                "mountPath": "/var/lib/kubelet/device-plugins"
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "device-plugin",
+            "hostPath": {
+              "path": "/var/lib/kubelet/device-plugins",
+              "type": "Directory"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

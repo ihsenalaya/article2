@@ -1,0 +1,29 @@
+=== RUN   TestH100NativeDerivation
+=== RUN   TestH100NativeDerivation/grant
+=== RUN   TestH100NativeDerivation/withhold
+=== RUN   TestH100NativeDerivation/audit
+=== RUN   TestH100NativeDerivation/omitted
+--- PASS: TestH100NativeDerivation (0.01s)
+    --- PASS: TestH100NativeDerivation/grant (0.00s)
+    --- PASS: TestH100NativeDerivation/withhold (0.00s)
+    --- PASS: TestH100NativeDerivation/audit (0.00s)
+    --- PASS: TestH100NativeDerivation/omitted (0.00s)
+PASS
+ok  	github.com/ihsenalaya/runtime-guard-operator/internal/controller	2.630s
+=== RUN   TestH100NativePlan
+=== RUN   TestH100NativePlan/grant
+    h100_enforce_test.go:68: case=grant enforce=true target_allowed=true device_default_allow=false
+=== RUN   TestH100NativePlan/withhold
+    h100_enforce_test.go:68: case=withhold enforce=true target_allowed=false device_default_allow=false
+=== RUN   TestH100NativePlan/audit
+    h100_enforce_test.go:68: case=audit enforce=false target_allowed=true device_default_allow=false
+=== RUN   TestH100NativePlan/omitted
+    h100_enforce_test.go:68: case=omitted enforce=false target_allowed=true device_default_allow=false
+--- PASS: TestH100NativePlan (0.00s)
+    --- PASS: TestH100NativePlan/grant (0.00s)
+    --- PASS: TestH100NativePlan/withhold (0.00s)
+    --- PASS: TestH100NativePlan/audit (0.00s)
+    --- PASS: TestH100NativePlan/omitted (0.00s)
+PASS
+ok  	github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/trustverify	2.229s
+Offline D/P and plan checks passed. No kernel, inference or hardware validation.

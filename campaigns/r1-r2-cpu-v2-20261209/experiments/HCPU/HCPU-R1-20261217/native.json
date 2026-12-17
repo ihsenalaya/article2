@@ -1,0 +1,24 @@
+{
+  "go": "go version go1.25.0 windows/amd64",
+  "results": [
+    {
+      "authorized_and_compliant": true,
+      "failed_checks": [],
+      "fixture": "report.json",
+      "rc": 0,
+      "valid": true
+    },
+    {
+      "authorized_and_compliant": true,
+      "failed_checks": [
+        "signature",
+        "pod-uid"
+      ],
+      "fixture": "tampered.json",
+      "rc": 1,
+      "valid": false
+    }
+  ],
+  "scope": "Go test fixture, simulation",
+  "verifier_sha256": "e03d5a705a67a82bc3b45226622c9da39871096d82a79a804fbf46cb5ac1884c"
+}

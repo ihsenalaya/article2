@@ -1,0 +1,71 @@
+package trustverify
+
+import (
+	"crypto/ed25519"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/policy"
+	api "github.com/ihsenalaya/runtime-guard-operator/api/v1alpha1"
+	platform "github.com/ihsenalaya/runtime-guard-operator/pkg/crypto"
+	token "github.com/ihsenalaya/runtime-guard-operator/pkg/token"
+)
+
+func TestH100NativePlan(t *testing.T) {
+	for i, name := range []string{"grant", "withhold", "audit", "omitted"} {
+		t.Run(name, func(t *testing.T) {
+			raw, err := os.ReadFile(filepath.Join(os.Getenv("RG_TEST_DIR"), name+".json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var in struct {
+				Public ed25519.PublicKey
+				Token  token.Token
+				Spec   api.RuntimeSecurityPolicySpec
+			}
+			if err = json.Unmarshal(raw, &in); err != nil {
+				t.Fatal(err)
+			}
+			if err = token.Verify(in.Public, in.Token); err != nil {
+				t.Fatal(err)
+			}
+			d, s := in.Token.Payload, in.Spec
+			material := expectedFromDecision(s.PlacementDecisionRef, s.TargetRef, s.Binding, s.AgentIntegrity.ExpectedImageDigest,
+				d.ExecPolicyRequest, d.FilePolicyRequest, d.NetworkPolicyRequest)
+			hash := func(x any) string {
+				v, e := platform.CanonicalSHA256Hex(x)
+				if e != nil {
+					t.Fatal(e)
+				}
+				return v
+			}
+			p := &api.RuntimeSecurityPolicy{Spec: s}
+			if hash(material) != s.Derivation.PolicyHash || hash(receivedFromPolicy(p)) != hash(material) || hash(d) != s.Derivation.DecisionHash {
+				t.Fatal("D/P disagreement")
+			}
+			altered := p.DeepCopy()
+			altered.Spec.DeviceAccess.AllowedDevicePaths = []string{"/dev/nvidia1"}
+			if hash(receivedFromPolicy(altered)) == hash(material) {
+				t.Fatal("unsigned override accepted")
+			}
+			mode := uint8(0)
+			if p.Spec.EnforcementMode == "enforce" {
+				mode = 1
+			}
+			plan, skipped, err := policy.BuildPlan(9001, p, mode)
+			if err != nil || len(skipped) != 0 || plan.Config.DeviceDefaultAllow || plan.CgroupID != 9001 || (plan.Config.EnforcementMode == 1) != (i < 2) {
+				t.Fatal("incorrect map plan", err)
+			}
+			paths := map[string]bool{}
+			for _, r := range plan.FileRules {
+				paths[r.Path] = r.Allow
+			}
+			if paths["/dev/nvidia0"] != (name != "withhold") || !paths["/dev/nvidiactl"] || !paths["/dev/nvidia-uvm"] || paths["/dev/nvidia1"] {
+				t.Fatal("device permissions changed")
+			}
+			t.Logf("case=%s enforce=%t target_allowed=%t device_default_allow=%t", name, mode == 1, paths["/dev/nvidia0"], plan.Config.DeviceDefaultAllow)
+		})
+	}
+}

@@ -1,0 +1,37 @@
+set -euo pipefail
+export LC_ALL=C DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l
+cd /var/cache/rg-kernel1019
+old=7.0.0-1016-azure-fde
+new=7.0.0-1019-azure-fde
+test "$(uname -r)" = "$old"
+test "$(cat /sys/module/nvidia/version)" = '595.91.07'
+test ! -e /usr/lib/linux/efi/kernel.efi-$new
+mokutil --sb-state|grep -qx 'SecureBoot enabled'
+efibootmgr |grep -qx 'BootCurrent: 0002'
+efibootmgr |grep -qx 'BootOrder: 0002,0001'
+! efibootmgr |grep -q '^BootNext:'
+test -z "$(dpkg --audit)"
+sha256sum /boot/efi/EFI/ubuntu/kernel.efi-$old /boot/efi/EFI/ubuntu/shimx64.efi >original.sha256
+cat <<'CHECK' | sha256sum -c -
+492d41ff5cb2f8d97c46da674d02c0c2877eed9ad3cc75815955b1eccd09b494  linux-modules-7.0.0-1019-azure-fde.deb
+9e9d401f185aff6b90a306342bfc1528fb36429798ca63691174c89c387524ef  linux-image-7.0.0-1019-azure-fde.deb
+1a08392f1907fe51abfec89c955787d7df362e52ba5071568f8a5e92d0af7d95  linux-modules-nvidia-595-server-open-7.0.0-1019-azure-fde.deb
+CHECK
+pkg=(./linux-modules-"$new".deb ./linux-image-"$new".deb ./linux-modules-nvidia-595-server-open-"$new".deb)
+apt-get -s --no-install-recommends --no-remove install "${pkg[@]}" > apt.sim
+grep -qx '0 upgraded, 3 newly installed, 0 to remove and 0 not upgraded.' apt.sim
+for f in "${pkg[@]}";do grep -Fq "Inst $(dpkg-deb -f "$f" Package) " apt.sim;done
+efibootmgr -v >old.boot
+cp /boot/efi/EFI/ubuntu/BOOTX64.CSV old.csv
+apt-get -y --no-install-recommends --no-remove --no-download install "${pkg[@]}"
+sha256sum -c original.sha256
+echo '2a45c762c841a51667a014a065de888aec3980c5f7bd3d73922ce002d2d873ae  /boot/efi/EFI/ubuntu/kernel.efi-7.0.0-1019-azure-fde' | sha256sum -c -
+cmp /usr/lib/linux/efi/kernel.efi-$new /boot/efi/EFI/ubuntu/kernel.efi-$new
+test -z "$(dpkg --audit)"
+modinfo -k "$new" -F version nvidia |grep -x 595.91.07
+modinfo -k "$new" -F signer nvidia
+modinfo -k "$new" -F vermagic nvidia
+grep -E '^(CONFIG_BPF_LSM|CONFIG_LSM)=' /boot/config-$new
+efibootmgr -v >new.boot
+grep -E 'BootOrder|BootCurrent|BootNext|^Boot[0-9A-Fa-f]{4}\* Ubuntu' new.boot|sed -r 's/HD\(.+\)\/File/HD(...)\/File/g'
+sync

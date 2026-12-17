@@ -1,0 +1,60 @@
+# Acquisition excerpt. command() is the authenticated remote capture transport.
+# The owner, host keys, payment controls and connection parameters stay private.
+# ns identifies a new disposable namespace. session is its fresh private destination.
+def cleanup(uid):
+ command("""test "$(k3s kubectl get namespace "$ns" -o jsonpath='{.metadata.uid}')" = """+uid+"""
+k3s kubectl delete namespace "$ns" --wait=true --timeout=70s
+test -z "$(k3s kubectl get namespace "$ns" --ignore-not-found -o name)"
+k3s kubectl get node -o json | python3 -c 'import json,sys;r,=json.load(sys.stdin)["items"];assert r["status"]["allocatable"]["nvidia.com/gpu"]=="1"'
+test -z "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader)"
+echo CLEAN""",'cleanup',90)
+def pod():
+ namespace,policy,p=podspec.manifest(ns)
+ (session/'podspec').write_text(json.dumps(p))
+ command('''k3s kubectl get pods -A -o json | python3 -c 'import json,sys;assert all(r["metadata"]["namespace"]=="kube-system" for r in json.load(sys.stdin)["items"])'
+test -z "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader)"
+test -z "$(k3s kubectl get namespace "$ns" --ignore-not-found -o name)"
+nvidia-smi conf-compute -f |grep -Eq 'CC status: +ON$'
+nvidia-smi conf-compute -grs|grep -Eiq 'Ready state: +ready$'
+test "$(uname -r)" = "7.0.0-1019-azure-fde"
+grep -Eq '(^|,)bpf(,|$)' /sys/kernel/security/lsm
+''','scope')
+ def create(x,tag):
+  return json.loads(command("k3s kubectl create -o json -f - <<'JSON'\n"+json.dumps(x)+"\nJSON",tag))
+ uid=create(namespace,'ns.json')['metadata']['uid']
+ require(re.fullmatch(r'[a-f0-9-]{36}',uid),'ns uid')
+ try:
+  create(policy,'policy.json')
+  obj=create(p,'created.json')
+  require(obj['spec']['containers'][0]['image']==podspec.image,'identity')
+  command('''k3s kubectl -n "$ns" wait --for=condition=Ready pod/cuda --timeout=90s
+for x in $(seq 1 36);do
+ if k3s kubectl -n "$ns" logs cuda |grep -q 'output_sha256';then exit 0;fi
+ test "$(k3s kubectl -n "$ns" get pod cuda -o jsonpath='{.status.phase}')" = Running
+ sleep 1
+done
+exit 1''','wait',140)
+  command('k3s kubectl -n "$ns" logs cuda','pod.log')
+  pod=json.loads(command('k3s kubectl -n "$ns" get pod cuda -o json','pod.json'))
+  require(pod['metadata']['uid']==obj['metadata']['uid'],'pod continuity')
+  cid=pod['status']['containerStatuses'][0]['containerID'].removeprefix('containerd://')
+  require(re.fullmatch('[a-f0-9]{64}',cid),'cid')
+  ci=json.loads(command('k3s crictl inspect -o json '+cid,'cri.json'))
+  pid=int(ci['info']['pid']); require(pid>1,'pid')
+  cgcmd=('''f=/proc/'''+str(pid)+'''/cgroup
+cat "$f"
+stat -c %i "/sys/fs/cgroup$(sed -n 's/^0:://p' "$f")"''')
+  start=command(cgcmd,'cgroup')
+  command('nvidia-smi --query-gpu=uuid --format=csv,noheader','gpu.uuid')
+  command('cat /var/lib/kubelet/device-plugins/kubelet_internal_checkpoint','checkpoint')
+  command('k3s kubectl -n "$ns" get pod cuda -o json','pod-end.json')
+  last=json.loads((session/'pod-end.json').read_text())
+  require(last['metadata']['uid']==pod['metadata']['uid'] and last['status']['containerStatuses'][0]['containerID']==pod['status']['containerStatuses'][0]['containerID'] and last['status']['containerStatuses'][0]['restartCount']==0,'end UID')
+  require(command(cgcmd,'cgroup-end')==start,'cgroup endpoint')
+  result=json.loads((session/'pod.log').read_text())
+  require(result['synchronized'] and result['matched']==result['expected']==256,'cuda')
+  print('CUDA PASS',result['matched'],flush=True)
+ except BaseException:
+  command('k3s kubectl -n "$ns" get pod -o json; k3s kubectl -n "$ns" get events -o json; k3s kubectl -n "$ns" logs cuda','failure',ok=False)
+  raise
+ finally:cleanup(uid)

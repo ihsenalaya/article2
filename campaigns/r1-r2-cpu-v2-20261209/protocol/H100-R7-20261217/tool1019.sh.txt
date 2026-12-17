@@ -1,0 +1,14 @@
+set -euo pipefail
+test "$(uname -r)" = "7.0.0-1019-azure-fde"
+cd /var/cache/rg-kernel1019
+curl -fsSL --proto '=https' --proto-redir '=https' --max-time 40 -o 'linux-azure-fde-7.0-tools-7.0.0-1019.deb' 'https://archive.ubuntu.com/ubuntu/pool/main/l/linux-azure-fde-7.0/linux-azure-fde-7.0-tools-7.0.0-1019_7.0.0-1019.19~24.04.1_amd64.deb'
+echo 'f214eabebf509377fc9f34881688ec249aed302a046a8490b71507c3c5965174  linux-azure-fde-7.0-tools-7.0.0-1019.deb' |sha256sum -c -
+curl -fsSL --proto '=https' --proto-redir '=https' --max-time 40 -o 'linux-tools-7.0.0-1019-azure-fde.deb' 'https://archive.ubuntu.com/ubuntu/pool/main/l/linux-azure-fde-7.0/linux-tools-7.0.0-1019-azure-fde_7.0.0-1019.19~24.04.1_amd64.deb'
+echo '1c569a004c5e044555a6f8f389cfa2800f2d33de0ae85d52e3b2f25affcb38cb  linux-tools-7.0.0-1019-azure-fde.deb' |sha256sum -c -
+export LC_ALL=C DEBIAN_FRONTEND=noninteractive
+apt-get -s --no-install-recommends --no-remove install ./linux-azure-fde-7.0-tools-7.0.0-1019.deb ./linux-tools-7.0.0-1019-azure-fde.deb >tools.sim
+grep -x "0 upgraded, 2 newly installed, 0 to remove and 0 not upgraded." tools.sim
+dpkg --install ./linux-azure-fde-7.0-tools-7.0.0-1019.deb ./linux-tools-7.0.0-1019-azure-fde.deb
+bpftool version
+bpftool link show|grep -E "(lsm_file_open|lsm_connect)"||true
+dpkg --audit

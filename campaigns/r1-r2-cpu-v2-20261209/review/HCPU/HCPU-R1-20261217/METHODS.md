@@ -1,0 +1,39 @@
+# Evidence boundaries and troubleshooting record
+
+## Experimental unit and provenance
+
+This is a software qualification on a disposable, single-node kind cluster, separate from the CPU revision experiments. The lab was prepared in a Windows checkout at c81d9faec156feee9bd0e6b2655ab8cae3e898db. The compared campaign reference was 0985d2a1bd58667f6265f96e059b9016022b6d1a. The Go operator source did not differ between these references. Added code and data are identified by the scoped SHA-256 manifest. Neither Git reference alone contains these new local files.
+
+Seven non-root Pods separate the OPA and OpenBao adapters, issuer, verifier, key broker, receipt witness and workload. All run the same locally built image, with different roles and private certificates. Inter-service requests require TLS 1.3 and client certificates with a permitted peer role. The synthetic reachability marker goes to a separate TCP port. The KBS account can read the single workload Pod to check its current UID. The services share one kernel and one administrator. They are logically independent components only. The client captures application cgroup identity as visible inside the Pod. There is no host-side proof of the physical device or cgroup assignment.
+
+OPA evaluates a laboratory rule set before [OpenBao Transit](https://openbao.org/docs/next/api/secret/transit/) produces Ed25519 signatures. The signer is a loopback development server with ephemeral state. Fixture claims are signed synthetic assertions, including negative stimuli. Native RuntimeGuard D/P/T and the production operator were not deployed in the lab. The actual Go verifier was exercised separately on its native signed fixture. No verifier result alone establishes monitor fidelity. Public keys distributed within this lab permit offline consistency checks but supply no hardware root of trust.
+
+Ten 256-bit AES-GCM keys protect ten batches. Session-bound RSA-PSS possession proofs and RSA-OAEP wrapping bind a single request to a recipient. The replay compares D and fixture signatures, derive(D), hashes, T signatures, challenge, reason, batch, identity, live UID and reply at the workload, verifier and KBS. A simulated T-key uses the P-256 curve. The control route deliberately omits T for authorized software cost comparisons only. Production must not accept a client-selected bypass. The control path still constructs a local candidate signature in this lab. The timings are unsuitable as estimates of production cryptographic overhead.
+
+## Source records
+
+The pinned [public snapshot](https://huggingface.co/datasets/bidyadhar/cfpb_sample_complaints/tree/f7cac4ddc30791922532114ccbbed905d64edc94) supplies consent-marked complaint narratives. SHA-256 ranking of record IDs, length bounds of 150 to 3,000 characters, text deduplication and rotating products select 100 records. The [CFPB API release notes](https://cfpb.github.io/api/ccdb/release-notes.html) document changes to narrative access. The primary-source check confirmed 100 product labels and returned no narrative for direct text comparison. The first lookup missed five records due to technical failures. Retrying the same identifiers completed the check. The archive is a convenience sample and cannot establish representativeness.
+
+Only hashed identifiers, predicted categories, aggregate token lengths and ciphertext digests enter the evidence package. Hashes of low-entropy source IDs are pseudonyms. Neither plaintext, raw complaint IDs, wrapped keys, bearer credentials nor TLS signing material are included. Replay verifies linked reports and counts. It cannot recover plaintext or independently prove a plaintext was not observed on another channel.
+
+## Outcomes and controls
+
+The lab tests explicit failure categories in 24 variants across seven families. The 230 in-process trials plus ten replacements of a real Kubernetes Pod are scored separately from the grant count. A single functional trial can request several keys. Each device case uses a private dummy file. Process-local seccomp induces EPERM in the negative child. Network controls bracket each negative call with successful markers at a separate receiver. These are software plumbing tests. Neither a real NVIDIA open nor a RuntimeGuard BPF-LSM denial can be inferred.
+
+In each network case, the first three lots are decrypted, a deny-connect fixture returns EPERM, and the fourth request is checked with and without the T condition. The counterfactual path cannot deliver a key. The issuer revocation case observes an immediate subsequent refusal. It does not measure continuous propagation to durable refusal. Recreated-Pod cases verify the old request signature and proof of possession before deletion. The broker reads the new UID itself. The acquisition script cross-checks the new UID after redemption. The 15-second freshness check remains in force. Timing checks use local monotonic deltas or the same node clock. They are not inter-machine measurements.
+
+The client discards one response after transmission outside the primary series. A server-side decision survives, a second redemption is refused, a reused session is rejected and an unauthenticated TLS client fails. Lost client decryption remains unknown. The exercise provides neither persistent recovery after KBS restart nor evidence about independent remote deallocation.
+
+The timing fixture classifies by keywords. It performs two pilot batch pairs and 30 main batch pairs, each containing ten documents, with arm order randomized by seed 60001. Keyword durations are paired by document within batch. Reported confidence limits resample ten whole batches including all repetitions 10,000 times. They must not be interpreted as GPU inference cost, token generation or vTPM latency.
+
+## Non-pooled development history
+
+| Directory under diagnostics | Observation | Treatment |
+|---|---|---|
+| attempt1 | 18 completed variants, then a negative open unexpectedly succeeded. The Alpine libc operation did not exercise the intercepted openat call. | Retained the successful open and interrupted run. An explicit openat call now targets the fixture. The separate witness port was added to the Service. |
+| attempt2 | 230 results and ten UID rejections. All ten recovered proofs of recipient possession failed replay because the caller referenced a previous key. | Rejected. The active recipient is now selected after session creation and verified before deletion. |
+| attempt3 | 240 local checks passed. The first out-of-count lost-response parser stopped on a transport traceback. Two broker receipts exist outside the main 434. | Retained separately. The second diagnostic found the receipt by request digest and rejected duplicate delivery. The subsequent build added an independent witness event stream. |
+| attempt4 | 230 local results and seven completed replacements. The eighth client command exited before a result was captured. | Closed and preserved. Seven completed requests took 10.186 to 12.225 seconds from issue to receipt. Expiration is plausible but unconfirmed. No missing result was reconstructed. |
+| kind | New run with pre-deletion proof export, role label at creation, shorter graceful termination, wait for Running and post-request UID comparison. | Full replay required. No run is pooled or used to repair an earlier run. |
+
+Early Docker manifest and CRI image IDs differed. The lab records both identifiers and checks all running Pods against the CRI ID resolved after image load. The local image tag is a convenience identifier. Build inputs and actual image IDs are recorded separately. An initially missing typing_extensions wheel was pinned. The interrupted TLS connection in the earlier signer console produced non-JSON diagnostic lines, preserved privately. Only its role-ready event and a raw-log digest are exported for affected runs. The counterfactual is a no-release service response and never an observed grant.

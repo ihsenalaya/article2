@@ -1,0 +1,78 @@
+package controller
+
+import (
+	"crypto/ed25519"
+	"crypto/rand"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	api "github.com/ihsenalaya/runtime-guard-operator/api/v1alpha1"
+	"github.com/ihsenalaya/runtime-guard-operator/internal/upstream"
+	platform "github.com/ihsenalaya/runtime-guard-operator/pkg/crypto"
+	token "github.com/ihsenalaya/runtime-guard-operator/pkg/token"
+)
+
+// Test-only decision signer. No cluster, real key material or hardware.
+func TestH100NativeDerivation(t *testing.T) {
+	pub, priv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	image := "example.invalid/agent@sha256:" + strings.Repeat("a", 64)
+	controller := AIPlacementDecisionReconciler{AgentImageDigest: image}
+	d := &upstream.AIPlacementDecision{}
+	d.Name, d.Namespace = "decision", "workloads-h100"
+	d.Spec.TargetRef.Name, d.Spec.TargetRef.Namespace = "llm-inference-real", d.Namespace
+	for idx, name := range []string{"grant", "withhold", "audit", "omitted"} {
+		t.Run(name, func(t *testing.T) {
+			mode := "enforce"
+			if name == "audit" {
+				mode = "audit"
+			}
+			if name == "omitted" {
+				mode = ""
+			}
+			devices := []string{"/dev/nvidiactl", "/dev/nvidia-uvm"}
+			if name != "withhold" {
+				devices = append(devices, "/dev/nvidia0")
+			}
+			now := time.Now().Unix()
+			body := token.Payload{DecisionID: name, DecisionEpoch: 1, DecisionVersion: 1, DecisionNonce: "fixture-" + name,
+				PodUID: "software-fixture", NodeIdentity: "gpu-test", RuntimeClass: "nvidia", IssuedAt: now, ExpiresAt: now + 600,
+				ExecPolicyRequest: &token.ExecPolicyRequest{EnforcementMode: mode, DefaultAction: "deny", AllowedPaths: []string{"/usr/bin/python3"}},
+				FilePolicyRequest: &token.FilePolicyRequest{DefaultAction: "deny", AllowedPaths: devices}}
+			data, err := json.Marshal(body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			tok := token.Token{Payload: body, Signature: platform.Ed25519Sign(priv, data)}
+			if err := token.VerifyForPod(pub, tok, body.PodUID, "", body.NodeIdentity, "", ""); err != nil {
+				t.Fatal(err)
+			}
+			binding := api.PlacementBinding{DecisionID: name, DecisionVersion: 1, DecisionEpoch: 1,
+				DecisionNonce: body.DecisionNonce, PodUID: body.PodUID, NodeIdentity: body.NodeIdentity, RuntimeClass: "nvidia"}
+			spec, err := controller.derivePolicySpec(d, &verifiedDecision{Token: tok, Binding: binding})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if (spec.EnforcementMode == "enforce") != (idx < 2) || (idx >= 2 && spec.EnforcementMode != "audit") {
+				t.Fatal("mode drift")
+			}
+			out, err := json.Marshal(map[string]any{"public": pub, "token": tok, "spec": spec})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err = os.WriteFile(filepath.Join(os.Getenv("RG_TEST_DIR"), name+".json"), out, 0600); err != nil {
+				t.Fatal(err)
+			}
+			tok.Payload.FilePolicyRequest.AllowedPaths[0] = "/dev/nvidia1"
+			if token.Verify(pub, tok) == nil {
+				t.Fatal("mutated signed device list accepted")
+			}
+		})
+	}
+}

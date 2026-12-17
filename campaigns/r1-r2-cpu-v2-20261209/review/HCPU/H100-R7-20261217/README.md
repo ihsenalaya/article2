@@ -1,0 +1,61 @@
+# H100-R7-20261217 | Confidential GPU qualification
+
+**Partial hardware qualification. No H0 model comparison and no E10 trial.** Dates use UTC. These engineering checks on one confidential H100 NVL are separate from all CPU experiments. They do not measure inference accuracy, throughput or isolation between tenants.
+
+[Host and Pod records](../../../experiments/HCPU/H100-R7-20261217/) · [Reproduction and dependencies](../../../protocol/H100-R7-20261217/README.md) · [Manifest](SHA256SUMS)
+
+## Provenance
+
+| Revision | Scope |
+|---|---|
+| [Historical review](../H100-20260810.md) and [compatibility records](../H100-compatibility-20261217/) | Earlier configurations, failures and candidate dependencies. |
+| [HCPU R1](../HCPU-R1-20261217/README.md) and [R2](../../../protocol/H100-R2-20261217/README.md) | Local software exercises. The later profile requires enforcement and vLLM. |
+| [Trust rehearsal](../../../protocol/HCPU-Trust-20261217/README.md), c9ba88d5 | PCR-bound signing and verification with a software TPM. |
+| [R3](../../../protocol/H100-R3-20261217/README.md), a0f404e5 | Pinned inputs and model controls. The subsequently scanned packages are in image.json. |
+| [R4](../../../protocol/H100-R4-20261217/README.md), be42cac4, and [R5](../../../protocol/H100-R5-20261217/README.md), fe91eaed | Typed device rights, leaf-specific assignment and startup checks. Distinct policy code revisions. |
+| [R6](../../../protocol/H100-R6-20261217/README.md), 989c394f70444652405c5d8ed55891ec021687d1 | CPU rehearsal using Transit and OPA. Source baseline before hardware diagnostics. |
+| [R7](../../../protocol/H100-R7-20261217/) | Acquisition tools ran before first publication. The release manifest identifies the exported sources and the embedded BPF object. The publishing commit does not identify a measured agent binary. |
+
+## Hardware observations
+
+The original 7.0.0-1016-azure-fde kernel enabled CONFIG_BPF_LSM at build time but the active list lacked bpf. A separate parser defect missed a valid GPU ready string. The nine-case replay corrects only that parser. The host checks did not find /dev/sev-guest. The later CPU attestation check uses the Azure guest evidence path.
+
+After Ubuntu package checks and preservation of the fallback, the host booted 7.0.0-1019-azure-fde. The first apt invocation returned 100. Local package installation succeeded. Secure Boot stayed enabled, bpf appeared in the active LSM list, and the matching signed NVIDIA module and userspace reported 595.91.07. CC was ON. A later cold start reproduced the preferred boot entry, kernel, CC mode and ready state. The earlier status.json predates this retest. See pods/boot.log and pods/readiness.log.
+
+The isolated host probes selected the unchanged file_open program from object b716a0baa253ad8af34108d7651acecd3a40b9ff106dd2c05a939a9c709ace83 and configured four maps directly. For a disposable file and /dev/nvidia0 opened read-only, each allow, deny, allow sequence yielded success, EPERM, success. Both leaves had matching events within the call windows, three emitted events, zero drops and clean detachment. Only new opens were tested. This does not establish revocation of an existing descriptor or CUDA context. No agent, signed D/P/T or model ran in these probes.
+
+Host CUDA returned all 256 expected integers after synchronization. Native K3s v1.37.4+k3s1 and the pinned NVIDIA plugin v0.20.2 advertised one GPU. An early fixed-time capacity read returned missing values. Explicit readiness waits resolved that timing defect. The [proposed gated handlers](../../../protocol/H100-R7-20261217/k3s-r7/README.md) were tested offline only.
+
+The VM exposed a 128 GiB OS disk and temporary virtual SCSI storage on /mnt with 749 GiB free at inspection. No NVMe PCI controller or namespace was observed. The physical storage medium cannot be inferred. The [Azure size description](https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/gpu-accelerated/nccadsh100v5-series) lists nominal local capacity. The driver reported MIG current and pending as N/A. Three read-only MIG inventories returned no supported device. A strict parser first rejected bracketed versus unbracketed N/A. The fallback CLI evidence is preserved alongside the revised parser. The [NVIDIA reference](https://docs.nvidia.com/reference-architectures/deploying-proprietary-models-confidential-compute-self-hosted-kubernetes/reference-implementations) excludes MIG for its CC profile.
+
+## Allocation diagnostics
+
+The initial two disposable restricted Pods used the pinned Python image in podspec.py, the native NVIDIA RuntimeClass, a GPU limit of one, no service account token and a namespace network deny policy. They shared no model data. Both returned 256/256 correct elements. The independent replay correlates UID, image, CRI PID, cgroup, the kubelet assignment and the CUDA device UUID with the guest observer. The two Pods had distinct UIDs, containers and leaves.
+
+After each deletion no user Pod, active GPU request or compute process remained. The last on-disk device entry persisted. It changed when the second allocation succeeded and matched the second checkpoint after cleanup. This limits the evidential value of a standalone checkpoint. The first two observations lack a second CRI, GPU and checkpoint snapshot. The stricter paired verifier classifies these checks as incomplete. The observed computations and the incomplete checks remain separate.
+
+## Trust boundaries and outstanding gates
+
+The Azure RS256 token was verified outside the guest against the recorded issuer signing keys and the expected VM identity. It identified a compliant SEV-SNP VM and attested PCR indices 0 through 7. The challenge in x-ms-unverified is an echo. It cannot certify the T signing key. The local GPU HS256 token is only guest-reported diagnostic data.
+
+An independent check of a separately challenged SPDM 1.1 GPU report verified the vendor chain, nonce and ECDSA P-384 signature. The initial SPDM summary omits OCSP and RIM. A subsequent [NVAT](https://docs.nvidia.com/attestation/nv-attestation-sdk-cpp/latest/sdk-cli/command-reference.html) 2.1.0 verification outside the guest processed the same report. It validated report, driver RIM and VBIOS RIM chains, signatures and OCSP results. Deliberate nonce and signature mutations failed with service codes 504 and 508. The initial malformed evidence envelope returned 16 before the request was supplied as an array. This procedure was repeated with fresh evidence after the cold boot. The two sessions have separate records.
+
+A local NVAT success does not produce the two issuer-pinned tokens consumed by the platform verifier. The separate NRAS replay below addresses the wire format. A vendor signature alone cannot establish the missing association. The assignment data come from guest observers. The link between the attested device, allocation, measured process and session remains unproven. Certification of the non-exportable T key by a trusted attestation key, fresh PCR quote, signed D and derived P, independently checked enforcement on the target leaf, monitored startup, positive and negative GPU controls and an authorized external verifier path remain required. NVIDIA access must stay blocked for the model until these conditions hold. Transformers and vLLM must then be compared on the frozen inputs. Key release and E10 remain out of scope.
+
+The private evidence store retains transport metadata, signed bytes, identities and raw attestations. Public hashes and projections support integrity and arithmetic checks. They do not allow an external reader to repeat all signature or cloud state checks. The target-specific shutdown schedule was checked before the subsequent starts. The local controller requested early deallocation. These observations cannot prove that the independent schedule would have fired after client loss. The CPU shutdown trial was not performed.
+
+## Subsequent evidence and remaining limits
+
+The [paired observation](../../../experiments/HCPU/H100-R7-20261217/preflight/paired.json) used a third diagnostic Pod. It waited for a technical marker before library initialization. It ran the same computation and returned 256/256 expected values. Two API, CRI, cgroup, UUID and kubelet checkpoint observations agreed. These snapshots bracket the computation. They do not prove continuous monitoring, authorization, a signed permit or inference. All three diagnostics are excluded from H0 model comparisons. The first two lacked the additional paired evidence and have not been relabelled.
+
+Startup of the third probe overlapped cache preparation. K3s initially reported zero GPU capacity, then registered the plugin and scheduled the Pod. Namespace deletion timed out at 70 seconds. The application PID was gone, CRI recorded exit 137 after the computation and the sandbox task reached UNKNOWN. A targeted sandbox stop returned 1. The namespace was still present at 23:28:51 UTC. A read at 23:30:18 confirmed zero matching namespaces, zero GPU processes, two running system Pods and one completed system Pod. No service restart or forced removal was used. This is a late recovery. It cannot count as timely cleanup. Storage stalls and containerd timeouts coincided with image extraction. The evidence cannot establish a unique cause. Finish image preparation before any subsequent timing study.
+
+The [staging log](../../../experiments/HCPU/H100-R7-20261217/preflight/bundle.summary) covers 12 Qwen2.5-7B-Instruct files including four shards, 15,242,799,511 bytes. A separate local re-read matched the earlier stream. K3s pulled 40 compressed layers for vllm/vllm-openai at sha256:cf5b2fdd087eb4f6d261736967cc5cde974bd22ff4df50365f8fa419b6b4c484. On-disk and streamed inventories agree on vLLM 0.34.0, PyTorch 2.14.0, CUDA build 13.0, Transformers 5.22.2, tokenizers 0.23.3 and flashinfer-python 0.7.3. These are persistent-disk observations before deallocation. Containerd can garbage-collect unused images. The updated MIG parser confirmed both N/A values and returned zero visible instances.
+
+### Signed NVIDIA evidence
+
+Two distinct stored reports were submitted to the [NVIDIA remote verifier](https://docs.nvidia.com/attestation/nv-attestation-sdk-cpp/latest/sdk-cli/command-reference.html) with the VM deallocated. In [the two result sets](../../../experiments/HCPU/H100-R7-20261217/nras/), the first uses the post-reboot sample and the second uses the earlier host sample. Both responses returned success. The verifier checked the two ES384 signatures in each response against the issuer's [public signing keys](https://nras.attestation.nvidia.com/.well-known/jwks.json), the original challenge and the exact device-token digest. The local model description was GH100 A01 GSP BROM and the signed remote model was GH100. The two labels are checked independently. UEID, driver and VBIOS agreed.
+
+The baseline platform verifier required an aggregate version of 3.0 and rejected both valid 4.0 responses with a combined version, digest and verdict error. The [updated verifier](../../../protocol/HCPU-Trust-20261217/platform/gpu.go) selects the profile only after checking signatures, device-token digest and aggregate success. Version 4.0 requires ES384, matching version fields, explicit validity bounds, verified OCSP response and nonce for all three certificate chains, valid RIM schemas and no reported mismatches. The original signature, nonce, device, model, freshness and integrity checks still apply. The verifier rejects unrecognized or mixed profiles. Both recordings passed at their respective receipt times. Each failed the wrong-challenge, time-shift and two signature-corruption tests. The synthetic version suites executed 17 legacy and 31 current cases. The remote replay does not refresh the original hardware observation or grant permission.
+
+[Usage intervals](../../../experiments/HCPU/H100-R7-20261217/sessions.json) cover five intervals on the same VM. The compute estimate is USD 5.89 from 3,035.82 seconds at USD 6.98 per hour, including provisioning and deallocation waits. This excludes storage, address, transfer and transaction charges and is not an invoice. All five intervals ended with PowerState/deallocated. The last confirmation was at 23:36:01 UTC.

@@ -2,6 +2,7 @@
 
 | Scope | Status | Accounting |
 | --- | --- | --- |
+| [H100-R7-20261217](review/HCPU/H100-R7-20261217/README.md) | Separate confidential GPU qualification, partial | Host enforcement probes and K3s CUDA diagnostics only. H0 model comparisons 0. E10 trials 0. See the [replay](protocol/H100-R7-20261217/README.md). Historical CPU-only scope statements below concern the CPU campaign. |
 | [P00-R1-20261215](experiments/P/P00-R1-20261215/README.md) | Historical, retained | 36 of 40 strictly eligible. Four flagged. Eight between-trial agent resets. |
 | [P00-R2-20261215](experiments/P/P00-R2-20261215/README.md) | Historical, retained | 40 eligible functional trials. Seven of 356 timing intervals wider than 50 ms. |
 | [Corrected build and qualification](protocol/P00-R3-20261215/README.md) | Completed before formal measurement | Local regression and two Azure pilots excluded from formal counts. |
