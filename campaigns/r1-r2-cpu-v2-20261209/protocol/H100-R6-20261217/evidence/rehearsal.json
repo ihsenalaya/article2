@@ -1,0 +1,252 @@
+{
+  "gates": [
+    {
+      "case": "valid",
+      "confirm_ns": 203791909656848,
+      "exit": 0,
+      "first_marker_ns": 203791954456333,
+      "marker": true,
+      "nonce_reuse_rejected": true,
+      "prepare_ns": 203791868650951
+    },
+    {
+      "case": "target_absent",
+      "exit": 75,
+      "marker": false
+    },
+    {
+      "case": "disconnect",
+      "exit": 75,
+      "marker": false
+    },
+    {
+      "case": "policy_drift",
+      "exit": 75,
+      "marker": false
+    },
+    {
+      "case": "wrong_key_name",
+      "exit": 75,
+      "marker": false
+    },
+    {
+      "case": "replay",
+      "exit": 75,
+      "marker": false
+    },
+    {
+      "case": "agent_lost",
+      "exit": 75,
+      "marker": false
+    },
+    {
+      "case": "bad_signature",
+      "exit": 75,
+      "marker": false
+    },
+    {
+      "case": "map_change",
+      "exit": 75,
+      "marker": false
+    }
+  ],
+  "metadata": {
+    "approval": false,
+    "azure_invoked": false,
+    "binaries": {
+      "agent": "c1c935da69392254654d0d4505035841c24bf0e28747eb758e8b64dd65b4ad6e",
+      "controller": "594dce9d80951140bcac5b20f78df334bcd0e843c709aababf28721da37e40dc",
+      "decision": "5e417371d0618b446a8483a056c7dd1c1bf76f8b143b0781cc02854202bf5850",
+      "gpu": "33c90e63e63a4225431e97e33713416f0bed5acc658fce453174806c7e3d25d3",
+      "report": "20f3e07603b22524f0dbfcf37b482ee5fca5435c82dafb392fbead478eaa2996",
+      "worker": "5ca12c9bd5a728ec7d01a45c9864eb1711b1e845042297b56256450bb3425b75"
+    },
+    "cryptography": "48.0.1",
+    "hardware_verified": false,
+    "kernel_map_tested": false,
+    "linux": "6.6.87.2-microsoft-standard-WSL2",
+    "live_k3s": false,
+    "opa_cli": true,
+    "openbao_service": true,
+    "python": "3.10.12",
+    "real_cloud_stop": false,
+    "services": {
+      "opa_linux_amd64_static": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c",
+      "openbao_2.7.3_linux_amd64.tar.gz": "131df9a21cf3dd2dff47107110b369c9974cbdaa482bcbc723b81b3403c68ecd"
+    },
+    "synthetic_gpu": true,
+    "time_utc": "2026-12-17T21:33:40.562638+00:00"
+  },
+  "transit": {
+    "agent_tests": [
+      "TestAccumulator_FirstObservationNotifiesOnlyOncePerCgroupUntilReset",
+      "TestAccumulator_ForgetAllClearsFirstSeenTracking",
+      "TestEmitEvidenceBindsDecisionPolicyMonitorAndFreshness",
+      "TestEmitEvidence_EventLossForcesIncompleteConformance",
+      "TestInvalidationAttemptsAllLeaves",
+      "TestLeafCleanupFailure",
+      "TestLeafCleanupNewOwner",
+      "TestLeafCleanupParentFallback",
+      "TestLeafCleanupPartialShrink",
+      "TestLeafCleanupPriorRevocation",
+      "TestLeafCleanupReplacement",
+      "TestLeafCleanupTermination",
+      "TestLeafCleanupWatchRetry",
+      "TestLocalNodeKeys",
+      "TestMarkPolicyEnforcementReady",
+      "TestMarkPolicyEnforcementReady_NewGenerationResetsFirstObservedOperation",
+      "TestSignedPolicyTransition",
+      "TestSigningSourceExcludesMixing"
+    ],
+    "assignment_cases": [
+      "TestSignedApplication/grant/changed-during",
+      "TestSignedApplication/grant/container",
+      "TestSignedApplication/grant/decision",
+      "TestSignedApplication/grant/expired",
+      "TestSignedApplication/grant/forged-policy",
+      "TestSignedApplication/grant/map-residue",
+      "TestSignedApplication/grant/missing-proof",
+      "TestSignedApplication/grant/nonce",
+      "TestSignedApplication/grant/ok",
+      "TestSignedApplication/grant/other-boot",
+      "TestSignedApplication/grant/other-generation",
+      "TestSignedApplication/grant/other-key",
+      "TestSignedApplication/grant/other-pid",
+      "TestSignedApplication/grant/other-session",
+      "TestSignedApplication/grant/retired",
+      "TestSignedApplication/grant/signature",
+      "TestSignedApplication/grant/untrusted",
+      "TestSignedApplication/withhold/changed-during",
+      "TestSignedApplication/withhold/container",
+      "TestSignedApplication/withhold/decision",
+      "TestSignedApplication/withhold/expired",
+      "TestSignedApplication/withhold/forged-policy",
+      "TestSignedApplication/withhold/map-residue",
+      "TestSignedApplication/withhold/missing-proof",
+      "TestSignedApplication/withhold/nonce",
+      "TestSignedApplication/withhold/ok",
+      "TestSignedApplication/withhold/other-boot",
+      "TestSignedApplication/withhold/other-generation",
+      "TestSignedApplication/withhold/other-key",
+      "TestSignedApplication/withhold/other-pid",
+      "TestSignedApplication/withhold/other-session",
+      "TestSignedApplication/withhold/retired",
+      "TestSignedApplication/withhold/signature",
+      "TestSignedApplication/withhold/untrusted"
+    ],
+    "native_rejections": [
+      "grant-key",
+      "grant-version",
+      "grant-changed-payload",
+      "withhold-key",
+      "withhold-version",
+      "withhold-changed-payload"
+    ],
+    "opa": "Version: 1.23.3",
+    "opa_rejections": [
+      "grant-mode",
+      "grant-device",
+      "grant-assignment",
+      "grant-uid",
+      "grant-port",
+      "grant-expired",
+      "withhold-mode",
+      "withhold-device",
+      "withhold-assignment",
+      "withhold-uid",
+      "withhold-port",
+      "withhold-expired"
+    ],
+    "openbao": "OpenBao v2.7.3 (0439ef5812538733afb277b4445a54706edc1db7), committed 2026-11-19T20:06:41Z",
+    "scoped_transit_forbidden": [
+      "rotate",
+      "export"
+    ],
+    "sensitive_data_saved": false,
+    "signed_simulated_reports": {
+      "grant": {
+        "authorized_and_compliant": true,
+        "valid": true
+      },
+      "withhold": {
+        "authorized_and_compliant": false,
+        "valid": true
+      }
+    },
+    "transit_signatures": [
+      {
+        "arm": "grant",
+        "prefix": "vault:v1"
+      },
+      {
+        "arm": "withhold",
+        "prefix": "vault:v1"
+      }
+    ]
+  },
+  "watchdog": [
+    {
+      "alerts": 0,
+      "attempts": 1,
+      "child_stopped": true,
+      "elapsed_s": 0.003,
+      "owner_exit": 0,
+      "provider": "local_process_only",
+      "scenario": "normal"
+    },
+    {
+      "alerts": 0,
+      "attempts": 1,
+      "child_stopped": true,
+      "elapsed_s": 0.003,
+      "owner_exit": 75,
+      "provider": "local_process_only",
+      "scenario": "exit75"
+    },
+    {
+      "alerts": 0,
+      "attempts": 1,
+      "child_stopped": true,
+      "elapsed_s": 0.006,
+      "owner_exit": -9,
+      "provider": "local_process_only",
+      "scenario": "killed"
+    },
+    {
+      "alerts": 0,
+      "attempts": 1,
+      "child_stopped": true,
+      "elapsed_s": 1.006,
+      "owner_exit": -15,
+      "provider": "local_process_only",
+      "scenario": "hang"
+    },
+    {
+      "alerts": 0,
+      "attempts": 1,
+      "child_stopped": true,
+      "elapsed_s": 0.003,
+      "owner_exit": 0,
+      "provider": "local_process_only",
+      "scenario": "stalled"
+    },
+    {
+      "alerts": 1,
+      "attempts": 2,
+      "child_stopped": true,
+      "elapsed_s": 2.008,
+      "owner_exit": 0,
+      "provider": "local_process_only",
+      "scenario": "provider_retry"
+    },
+    {
+      "alerts": 0,
+      "attempts": 1,
+      "child_stopped": true,
+      "elapsed_s": 3.984,
+      "owner_exit": 0,
+      "provider": "local_process_only",
+      "scenario": "deadline"
+    }
+  ]
+}

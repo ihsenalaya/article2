@@ -1,0 +1,166 @@
+package trustverify
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/policy"
+	api "github.com/ihsenalaya/runtime-guard-operator/api/v1alpha1"
+	crypt "github.com/ihsenalaya/runtime-guard-operator/pkg/crypto"
+	"github.com/ihsenalaya/runtime-guard-operator/pkg/token"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+)
+
+func TestR4Worker(t *testing.T) {
+	dir := os.Getenv("RG_R4_FIXTURES")
+	read := func(name string) []byte {
+		b, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+	public, err := crypt.PubKeyFromHex(string(read("public")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, arm := range []string{"grant", "withhold"} {
+		t.Run(arm, func(t *testing.T) {
+			var leaf policy.VerifiedLeaf
+			if err := json.Unmarshal(read(arm+".leaf"), &leaf); err != nil {
+				t.Fatal(err)
+			}
+			leaf.IssuedAt = time.Now()
+			leaf.ExpiresAt = leaf.IssuedAt.Add(15 * time.Second)
+			p := &api.RuntimeSecurityPolicy{}
+			p.Namespace = "lab"
+			p.Generation = leaf.Generation
+			if err := json.Unmarshal(read(arm+".spec"), &p.Spec); err != nil {
+				t.Fatal(err)
+			}
+			verify := func(received *api.RuntimeSecurityPolicy, artifact string, status string) Result {
+				d := &unstructured.Unstructured{Object: map[string]any{
+					"spec":   map[string]any{"targetRef": map[string]any{"namespace": "lab", "name": "qwen-" + arm}},
+					"status": map[string]any{"decision": status},
+				}}
+				d.SetGroupVersionKind(decisionGVK)
+				d.SetName("test-" + arm)
+				d.SetNamespace("lab")
+				d.SetAnnotations(map[string]string{token.AnnotationKey: string(read(arm + artifact))})
+				c := fake.NewClientBuilder().WithRuntimeObjects(d).Build()
+				return Verify(context.Background(), c, public, NewReplayLedger(), received, leaf.UID, leaf.Node, string(read("agent")))
+			}
+			trusted := verify(p, ".token", "allow")
+			if !trusted.Trusted {
+				t.Fatalf("honest P rejected: %s", trusted.Reason)
+			}
+			if verify(p, ".tampered", "allow").Trusted {
+				t.Fatal("mutated signed token accepted")
+			}
+			revoked := verify(p, ".token", "revoked")
+			if !revoked.Revoked || revoked.Trusted {
+				t.Fatal("revocation not honored")
+			}
+			if _, _, err := policy.BuildPlan(leaf.Cgroup, p, 1); err == nil {
+				t.Fatal("pod-wide plan accepted")
+			}
+			plan, err := policy.BuildGPUPlan(leaf.Cgroup, p, 1, trusted, leaf)
+			if err != nil {
+				t.Fatal(err)
+			}
+			paths := map[string]bool{}
+			for _, rule := range plan.FileRules {
+				paths[rule.Path] = rule.Allow
+			}
+			if plan.CgroupID != leaf.Cgroup || plan.Config.DeviceDefaultAllow || plan.Config.EnforcementMode != 1 ||
+				!paths["/dev/nvidiactl"] || !paths["/dev/nvidia-uvm"] || paths["/dev/nvidia1"] || paths["/dev/nvidia0"] != (arm == "grant") {
+				t.Fatal("bad device rules")
+			}
+			data, err := json.Marshal(plan)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err = os.WriteFile(filepath.Join(dir, arm+".plan"), data, 0600); err != nil {
+				t.Fatal(err)
+			}
+			for _, name := range []string{"uid", "gpu", "assignment", "leaf", "generation", "expired", "future", "age", "runtime", "image", "model", "podHash", "node", "revoked", "mode", "nil"} {
+				t.Run(name, func(t *testing.T) {
+					l := leaf
+					var proof policy.PolicyVerification = trusted
+					mode := uint8(1)
+					switch name {
+					case "uid":
+						l.UID += "x"
+					case "gpu":
+						l.GPU += "x"
+					case "assignment":
+						l.AssignmentSHA256 += "x"
+					case "leaf":
+						l.Cgroup++
+					case "generation":
+						l.Generation++
+					case "expired":
+						l.ExpiresAt = time.Now().Add(-time.Second)
+					case "future":
+						l.IssuedAt = time.Now().Add(time.Hour)
+					case "age":
+						l.IssuedAt = time.Now().Add(-16 * time.Second)
+					case "runtime":
+						l.RuntimeClass = "runc"
+					case "image":
+						l.ImageDigest += "x"
+					case "model":
+						l.ModelDigest += "x"
+					case "podHash":
+						l.PodSpecHash += "x"
+					case "node":
+						l.Node += "x"
+					case "revoked":
+						proof = revoked
+					case "mode":
+						mode = 0
+					case "nil":
+						proof = nil
+					}
+					if _, err := policy.BuildGPUPlan(leaf.Cgroup, p, mode, proof, l); err == nil {
+						t.Fatal("unsafe device plan")
+					}
+				})
+			}
+			for _, name := range []string{"device", "file", "binding", "hash", "vendor", "cc", "network", "mode"} {
+				t.Run("policy-"+name, func(t *testing.T) {
+					changed := p.DeepCopy()
+					switch name {
+					case "device":
+						changed.Spec.DeviceAccess.AllowedDevicePaths = []string{"/dev/nvidia1"}
+					case "file":
+						changed.Spec.FileAccess.AllowedPathPrefixes = []string{"/dev/nvidia0"}
+					case "binding":
+						changed.Spec.Binding.GPUAssignmentHash = "another"
+					case "hash":
+						changed.Spec.Derivation.DecisionHash = "bad"
+					case "vendor":
+						changed.Spec.DeviceAccess.Vendor = "amd"
+					case "cc":
+						changed.Spec.DeviceAccess.RequireConfidentialGPU = false
+					case "network":
+						changed.Spec.NetworkEgress.DefaultAction = "allow"
+					case "mode":
+						changed.Spec.EnforcementMode = "audit"
+					}
+					if verify(changed, ".token", "allow").Trusted {
+						t.Fatal("changed P accepted")
+					}
+					if _, err := policy.BuildGPUPlan(leaf.Cgroup, changed, 1, trusted, leaf); err == nil {
+						t.Fatal("post-verification drift")
+					}
+				})
+			}
+		})
+	}
+}

@@ -17,6 +17,7 @@ import (
 	"time"
 
 	platformcrypto "github.com/ihsenalaya/runtime-guard-operator/pkg/crypto"
+	kjson "sigs.k8s.io/json"
 )
 
 // AnnotationKey is the annotation article 1's scheduler writes the encoded
@@ -109,6 +110,7 @@ type Payload struct {
 	ExecPolicyRequest    *ExecPolicyRequest    `json:"exec_policy_request,omitempty"`
 	FilePolicyRequest    *FilePolicyRequest    `json:"file_policy_request,omitempty"`
 	NetworkPolicyRequest *NetworkPolicyRequest `json:"network_policy_request,omitempty"`
+	GPUAccessRequest     *GPUAccessRequest     `json:"gpu_access_request,omitempty"`
 }
 
 // Token is a signed placement token.
@@ -123,6 +125,13 @@ func Decode(raw string) (Token, error) {
 	if err := json.Unmarshal([]byte(raw), &tok); err != nil {
 		return Token{}, fmt.Errorf("decode token: %w", err)
 	}
+	if tok.Payload.GPUAccessRequest != nil {
+		var typed Token
+		if issues, err := kjson.UnmarshalStrict([]byte(raw), &typed); err != nil || len(issues) != 0 {
+			return Token{}, fmt.Errorf("ambiguous or unknown NVIDIA token field")
+		}
+		tok = typed
+	}
 	return tok, nil
 }
 
@@ -130,8 +139,8 @@ func Decode(raw string) (Token, error) {
 // public key. It returns an error describing why verification failed, or nil
 // if the token is valid.
 func Verify(pub ed25519.PublicKey, tok Token) error {
-	if pub == nil {
-		return fmt.Errorf("public key is nil")
+	if len(pub) != ed25519.PublicKeySize {
+		return fmt.Errorf("invalid public key length")
 	}
 	if strings.TrimSpace(tok.Payload.DecisionID) == "" {
 		return fmt.Errorf("decision_id is required")
@@ -165,7 +174,10 @@ func Verify(pub ed25519.PublicKey, tok Token) error {
 	if !ok {
 		return fmt.Errorf("token signature invalid")
 	}
-	return nil
+	if tok.Payload.GPUAccessRequest != nil && (tok.Payload.IssuedAt > time.Now().UTC().Unix() || tok.Payload.ExpiresAt <= time.Now().UTC().Unix()) {
+		return fmt.Errorf("NVIDIA decision is outside its validity interval")
+	}
+	return tok.Payload.ValidateGPU()
 }
 
 // VerifyForPod checks the token signature/expiry and, when the corresponding

@@ -365,6 +365,17 @@ type Result struct {
 	Reason                               string // empty if Trusted
 }
 
+// MatchesVerifiedPolicy re-hashes the material immediately before planning.
+// A caller must supply the original outcome from Verify.
+func (result Result) MatchesVerifiedPolicy(p *aiopsv1alpha1.RuntimeSecurityPolicy) bool {
+	if p == nil || !result.Trusted || result.Revoked || result.Reason != "" || result.DecisionID != p.Spec.Binding.DecisionID || result.DecisionHash == "" ||
+		result.DecisionHash != p.Spec.Derivation.DecisionHash || result.PolicyHash != p.Spec.Derivation.PolicyHash {
+		return false
+	}
+	h, err := platformcrypto.CanonicalSHA256Hex(receivedFromPolicy(p))
+	return err == nil && h == result.PolicyHash
+}
+
 // Verify performs the full D -> P worker-side validation for one policy:
 // fetches the referenced AIPlacementDecision (unstructured), verifies its
 // signature and freshness/version/PodUID/node-identity binding via
@@ -430,6 +441,14 @@ func Verify(ctx context.Context, c client.Client, pub ed25519.PublicKey, ledger 
 		aiopsv1alpha1.ObjectReference{Name: targetName, Namespace: targetNS},
 		binding, expectedAgentImageDigest, tok.Payload.ExecPolicyRequest, tok.Payload.FilePolicyRequest, tok.Payload.NetworkPolicyRequest,
 	)
+	// Independently derive device rights from D. Never copy them from P.
+	if gpu := tok.Payload.GPUAccessRequest; gpu != nil {
+		expected.Binding.GPUIdentity = tok.Payload.GPUIdentity
+		expected.Binding.GPUAssignmentHash = gpu.AssignmentSHA256
+		expected.DeviceAccess.Vendor = "nvidia"
+		expected.DeviceAccess.RequireConfidentialGPU = true
+		expected.DeviceAccess.AllowedDevicePaths = append([]string(nil), gpu.AllowedDevicePaths...)
+	}
 	received := receivedFromPolicy(p)
 
 	expectedHash, err := platformcrypto.CanonicalSHA256Hex(expected)
@@ -445,6 +464,16 @@ func Verify(ctx context.Context, c client.Client, pub ed25519.PublicKey, ledger 
 		return Result{Reason: fmt.Sprintf("hash signed decision: %v", err)}
 	}
 	result := Result{DecisionID: tok.Payload.DecisionID, DecisionHash: decisionHash, PolicyHash: expectedHash}
+	if tok.Payload.GPUAccessRequest != nil && statusDecision == "allow" {
+		trace := p.Spec.Derivation
+		tokenHash, hashErr := platformcrypto.CanonicalSHA256Hex(tok)
+		if hashErr != nil || trace.TokenHash != tokenHash || trace.DerivationVersion != placementtoken.GPUProfile ||
+			trace.DecisionHash != decisionHash || trace.PolicyHash != expectedHash ||
+			trace.EvidenceHash != tok.Payload.EvidenceHash || trace.UpstreamPolicyHash != tok.Payload.PolicyHash {
+			result.Reason = "NVIDIA derivation trace mismatch"
+			return result
+		}
+	}
 	switch {
 	case statusDecision == "revoked":
 		result.Revoked = true

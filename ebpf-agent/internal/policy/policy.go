@@ -73,6 +73,13 @@ type SkippedCIDR struct {
 // without active BPF-LSM cannot enforce regardless of what the policy asks
 // for (see cgroup_config's doc comment in agent.bpf.c and DESIGN.md).
 func BuildPlan(cgroupID uint64, p *aiopsv1alpha1.RuntimeSecurityPolicy, enforcementMode uint8) (*Plan, []SkippedCIDR, error) {
+	if p != nil && isBoundGPU(p) {
+		return nil, nil, fmt.Errorf("NVIDIA profile requires independently verified assignment for this leaf")
+	}
+	return buildPlan(cgroupID, p, enforcementMode)
+}
+
+func buildPlan(cgroupID uint64, p *aiopsv1alpha1.RuntimeSecurityPolicy, enforcementMode uint8) (*Plan, []SkippedCIDR, error) {
 	if p == nil {
 		return nil, nil, fmt.Errorf("policy must not be nil")
 	}

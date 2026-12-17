@@ -16,6 +16,7 @@ package main
 
 import (
 	"context"
+	"crypto"
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/sha256"
@@ -107,6 +108,10 @@ func main() {
 		pollInterval             = flag.Duration("poll-interval", 5*time.Second, "how often to re-list RuntimeSecurityPolicy objects and refresh maps")
 		evidenceInterval         = flag.Duration("evidence-interval", 30*time.Second, "how often to emit signed RuntimePlacementEvidence per tracked pod")
 		agentImageDigest         = flag.String("agent-image-digest", os.Getenv("AGENT_IMAGE_DIGEST"), "this agent's own running image digest (repo@sha256:...), stamped into evidence for the Janus-style integrity chain")
+		gpuPermit                = flag.String("gpu-permit-file", "", "root-protected signed assignment from the external GPU verifier")
+		gpuSession               = flag.String("gpu-session", "", "independent session identifier")
+		gpuKey                   = flag.String("gpu-verifier-key-hex", "", "independent Ed25519 public key for GPU assignments")
+		tpmPin                   = flag.String("tpm-pin-file", "", "protected verifier pin for the TPM evidence key, exclusive with software keys")
 		localKeyDir              = flag.String("node-key-dir", "", "root-only persistent directory for a node-local signing key")
 		signingKeyHex            = flag.String("signing-key-hex", os.Getenv("AGENT_SIGNING_KEY_HEX"), "hex-encoded Ed25519 private key seed used to sign RuntimePlacementEvidence")
 		bpfLockEnabled           = flag.Bool("bpf-lock-enabled", os.Getenv("BPF_LOCK_ENABLED") == "true", "engage the BPF-lock LSM hook after loading (only takes effect in enforce mode)")
@@ -133,13 +138,23 @@ func main() {
 		logger.Error("agent-image-digest is required (Janus-style agent integrity requirement: the agent must know, and report, its own running digest)")
 		os.Exit(1)
 	}
-	signingKey, err := selectSigningKey(*localKeyDir, *signingKeyHex)
+	signingKey, closeKey, err := selectEvidenceSource(*localKeyDir, *signingKeyHex, *tpmPin)
 	if err != nil {
 		logger.Error("invalid signing key", "error", err)
 		os.Exit(1)
 	}
 
+	defer closeKey()
 	mode := lsmdetect.DetermineMode(*lsmPath)
+	gpu, err := newGPUSource(*gpuPermit, *gpuSession, *gpuKey, *tpmPin, *cgroupRoot, *trustAnchorPinPath, mode, *workerTrustValidation, *benchmarkModeEnabled, *pollInterval)
+	if err != nil {
+		logger.Error("GPU verifier configuration", "error", err)
+		os.Exit(1)
+	}
+	if *tpmPin != "" && mode != lsmdetect.ModeEnforce {
+		logger.Error("TPM profile requires active BPF-LSM")
+		os.Exit(1)
+	}
 	logger.Info("determined enforcement mode", "mode", mode, "lsmPath", *lsmPath)
 
 	bpfAgent, err := loader.Load(mode)
@@ -223,7 +238,7 @@ func main() {
 		logger.Error("load persistent replay ledger", "path", *replayLedgerPath, "error", err)
 		os.Exit(1)
 	}
-	trust := trustConfig{
+	trust := trustConfig{gpu: gpu,
 		enabled:          *workerTrustValidation,
 		namespace:        *trustAnchorNamespace,
 		cmName:           *trustAnchorConfigMapName,
@@ -233,6 +248,9 @@ func main() {
 		pinPath:          *trustAnchorPinPath,
 	}
 	logger.Info("Task 11: worker-side D->P trust validation", "enabled", trust.enabled)
+	if gpu != nil {
+		go expireGPU(ctx, logger, tracker, bpfAgent)
+	}
 	go pollLoop(ctx, logger, k8sClient, bpfAgent, tracker, acc, *nodeName, *pollInterval, mode, trust)
 	if watchClient != nil {
 		go watchRevocationLoop(ctx, logger, watchClient, tracker, bpfAgent)
@@ -438,6 +456,8 @@ type podTracker struct {
 }
 
 type trackedPod struct {
+	gpuExpiry time.Time // UTC expiry of the current application-only grant
+
 	authorizationUnknown bool
 	podUID               string
 	targetRef            types.NamespacedName // the actual pod's name/namespace — not assumed to equal the policy's own key
@@ -483,6 +503,7 @@ func newPodTracker(cgroupRoot string) *podTracker {
 // Threaded through pollLoop/reconcileOnce as one value rather than four
 // more positional parameters.
 type trustConfig struct {
+	gpu                      *gpuSource
 	enabled                  bool
 	namespace, cmName, cmKey string
 	agentImageDigest         string
@@ -764,6 +785,7 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 		} else if result.Trusted && (pod.DeletionTimestamp != nil || p.DeletionTimestamp != nil) {
 			result.Trusted, result.Reason = false, "target or policy terminating"
 		}
+		var gpuExpiry time.Time
 		clean := len(pending) == 0
 		if !result.Trusted {
 			via := "rejected"
@@ -775,6 +797,16 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 				// Incomplete invalidation cannot substantiate signed revocation.
 				clean = false
 				result.Revoked = false
+			}
+		} else if policy.RequiresGPUAssignment(p) || (trust.gpu != nil && pod.Spec.RuntimeClassName != nil && *pod.Spec.RuntimeClassName == "nvidia") {
+			id, applyErr := trust.gpu.apply(bpfAgent, p, result, &pod, cgroupIDs, prev, trustAnchorPub, &gpuExpiry)
+			if applyErr != nil {
+				logger.Error("GPU plan denied", "policy", key, "error", applyErr)
+				clean = invalidate(logger, bpfAgent, key, cgroupIDs, "gpu-apply-error")
+				result.Trusted = false
+			} else {
+				// Publish readiness and collect T for the verified application leaf only.
+				cgroupIDs = []uint64{id}
 			}
 		} else {
 			enforcementMode := uint8(0)
@@ -802,7 +834,7 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 			}
 		}
 
-		if !hadPrevious || prev.lastAppliedGeneration != p.Generation || prev.podUID != string(pod.UID) || result.Trusted != (prev.revokedAt == nil && !prev.authorizationUnknown) {
+		if !hadPrevious || !slices.Equal(prev.cgroupIDs, cgroupIDs) || prev.lastAppliedGeneration != p.Generation || prev.podUID != string(pod.UID) || result.Trusted != (prev.revokedAt == nil && !prev.authorizationUnknown) {
 			// Logged once per policy generation (not every poll cycle) so
 			// Phase 6's propagation-time measurement can diff this
 			// timestamp against the policy's own creation/update time —
@@ -819,6 +851,7 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 			acc.resetFirstEvent(cgroupIDs)
 		}
 		next := trackedPod{
+			gpuExpiry:             gpuExpiry,
 			lastAppliedGeneration: p.Generation,
 			podUID:                string(pod.UID),
 			targetRef:             types.NamespacedName{Name: p.Spec.TargetRef.Name, Namespace: p.Spec.TargetRef.Namespace},
@@ -940,7 +973,7 @@ func markPolicyEnforcementReady(ctx context.Context, c client.Client, p *aiopsv1
 	monotonicNs := monotonicRawNs()
 	freshGeneration := true
 	if p.Status.EnforcementReadyAt != nil &&
-		p.Status.AppliedPolicyGeneration == p.Generation {
+		p.Status.AppliedPolicyGeneration == p.Generation && (!policy.RequiresGPUAssignment(p) || (len(cgroupIDs) == 1 && slices.Equal(p.Status.AppliedCgroupIDs, []string{strconv.FormatUint(cgroupIDs[0], 10)}))) {
 		if condition := meta.FindStatusCondition(p.Status.Conditions, enforcementReadyConditionType); condition != nil &&
 			condition.Status == metav1.ConditionTrue &&
 			condition.ObservedGeneration == p.Generation {
@@ -1061,7 +1094,7 @@ func recordFirstObservedOperation(ctx context.Context, logger *slog.Logger, c cl
 }
 
 func evidenceLoop(ctx context.Context, logger *slog.Logger, c client.Client, tracker *podTracker,
-	acc *accumulator, bpfAgent *loader.Agent, signingKey ed25519.PrivateKey, agentImageDigest, nodeName, evidenceNamespace string,
+	acc *accumulator, bpfAgent *loader.Agent, source evidenceSource, agentImageDigest, nodeName, evidenceNamespace string,
 	interval time.Duration, mode lsmdetect.Mode, monitorEpoch, hookDigest string) {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
@@ -1084,20 +1117,23 @@ func evidenceLoop(ctx context.Context, logger *slog.Logger, c client.Client, tra
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
+			signingKey, err := source()
+			if err != nil {
+				logger.Error("evidence key unavailable", "error", err)
+				continue
+			}
 			heartbeat := time.Now().UTC()
 			var eventsDroppedSinceLastEvidence int64
 			var cumulativeDropCount int64
 			if counters, err := bpfAgent.ReadEventCounters(); err != nil {
-				// Task 00 discipline applied to this new instrumentation
-				// itself: if we cannot even read the loss counters, do not
-				// silently assume zero loss -- log it. The evidence for this
-				// tick will report a zero delta, which is honestly "unknown,
-				// treated as zero" given no better signal is available this
-				// cycle, not a claim that zero loss was confirmed.
+				// Unknown loss cannot establish completeness.
+				eventsDroppedSinceLastEvidence = -1
 				logger.Error("read event counters", "error", err)
 			} else {
 				if counters.Dropped >= dropCountBaseline {
 					eventsDroppedSinceLastEvidence = int64(counters.Dropped - dropCountBaseline)
+				} else {
+					eventsDroppedSinceLastEvidence = -1
 				}
 				cumulativeDropCount = int64(counters.Dropped)
 				dropCountBaseline = counters.Dropped
@@ -1129,7 +1165,7 @@ func evidenceLoop(ctx context.Context, logger *slog.Logger, c client.Client, tra
 }
 
 func emitEvidence(ctx context.Context, logger *slog.Logger, c client.Client, policyKey types.NamespacedName,
-	info trackedPod, acc *accumulator, signingKey ed25519.PrivateKey, agentImageDigest, nodeName,
+	info trackedPod, acc *accumulator, signingKey crypto.Signer, agentImageDigest, nodeName,
 	evidenceNamespace string, evidenceMode aiopsv1alpha1.EvidenceMode, monitorEpoch, hookDigest string,
 	heartbeat time.Time, cumulativeDropCount, eventsDroppedSinceLastEvidence int64) (string, int64, bool) {
 
@@ -1137,7 +1173,15 @@ func emitEvidence(ctx context.Context, logger *slog.Logger, c client.Client, pol
 		logger.Warn("no authenticated decision for evidence", "policy", policyKey)
 		return "", 0, false
 	}
-	counters := acc.snapshotAll(info.cgroupIDs)
+	ids := info.cgroupIDs
+	if k, ok := signingKey.(interface{ Leaf() string }); ok {
+		leaf, err := strconv.ParseUint(k.Leaf(), 10, 64)
+		if err != nil || leaf == 0 || !slices.Contains(ids, leaf) || evidenceMode != aiopsv1alpha1.EvidenceModeReal {
+			return "", 0, false
+		}
+		ids = []uint64{leaf}
+	}
+	counters := acc.snapshotAll(ids)
 	now := time.Now().UTC()
 	monitorID := "agent-" + nodeName
 	sequence := info.evidenceSequence + 1
@@ -1146,7 +1190,11 @@ func emitEvidence(ctx context.Context, logger *slog.Logger, c client.Client, pol
 	if counters.ExecDenied > 0 || counters.FileOpenDenied > 0 || counters.ConnectDenied > 0 || counters.DeviceAccessDenied > 0 {
 		conformance = "violation"
 	}
-	if eventsDroppedSinceLastEvidence > 0 {
+	lossUnknown := eventsDroppedSinceLastEvidence < 0
+	if lossUnknown {
+		eventsDroppedSinceLastEvidence = 0
+	}
+	if lossUnknown || eventsDroppedSinceLastEvidence > 0 {
 		// Task 05 B1, Q3: observation is known-incomplete for this emission
 		// cycle -- a violation could have gone unobserved just as easily as
 		// a conforming operation, so "conform" must never be reported here
@@ -1184,12 +1232,8 @@ func emitEvidence(ctx context.Context, logger *slog.Logger, c client.Client, pol
 		MonitorID:          monitorID,
 		NodeName:           nodeName,
 		PodUID:             info.podUID,
-		// The status.cgroupID CRD field is a single numeric string
-		// (^[0-9]+$), so a multi-container pod's evidence reports only its
-		// first container's cgroup ID here — a scoping simplification, not a
-		// correctness gap: Behavior counters below are still summed across
-		// every container's cgroup ID via acc.snapshotAll.
-		CgroupID:            fmt.Sprintf("%d", firstOrZero(info.cgroupIDs)),
+		// Legacy T aggregates the tracked Pod. Bound T uses one pinned leaf.
+		CgroupID:            fmt.Sprintf("%d", firstOrZero(ids)),
 		Conformance:         conformance,
 		EvidenceMode:        string(evidenceMode),
 		AgentImageDigest:    agentImageDigest,
@@ -1214,7 +1258,16 @@ func emitEvidence(ctx context.Context, logger *slog.Logger, c client.Client, pol
 		ExpiresAt:                      now.Add(10 * time.Minute).Unix(),
 	}
 
-	sig, err := evidence.Sign(signingKey, monitorID, payload)
+	payload.LossUnknown = lossUnknown
+	if k, ok := signingKey.(evidence.BoundSigner); ok {
+		binding, err := k.Bind(payload)
+		if err != nil {
+			logger.Warn("TPM evidence outside approved scope", "error", err)
+			return "", 0, false
+		}
+		payload.TrustBinding = binding
+	}
+	sig, err := evidence.SignWith(signingKey, monitorID, payload)
 	if err != nil {
 		logger.Error("sign evidence", "policy", policyKey, "error", err)
 		return "", 0, false
@@ -1241,6 +1294,8 @@ func emitEvidence(ctx context.Context, logger *slog.Logger, c client.Client, pol
 	obj.Status.MonitorID = payload.MonitorID
 	obj.Status.PodUID = info.podUID
 	obj.Status.CgroupID = payload.CgroupID
+	obj.Status.TrustBinding = payload.TrustBinding
+	obj.Status.LossUnknown = payload.LossUnknown
 	obj.Status.Conformance = conformance
 	obj.Status.EvidenceMode = evidenceMode
 	obj.Status.AgentIntegrity = aiopsv1alpha1.AgentIntegrityObserved{

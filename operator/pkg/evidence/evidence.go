@@ -43,6 +43,8 @@ type Payload struct {
 	EventsDroppedSinceLastEvidence int64  `json:"events_dropped_since_last_evidence"`
 	MonitorEpoch                   string `json:"monitor_epoch"`
 	LastHeartbeat                  int64  `json:"last_heartbeat"`
+	LossUnknown                    bool   `json:"loss_unknown,omitempty"`
+	TrustBinding                   string `json:"trust_binding,omitempty"`
 	HookSetDigest                  string `json:"hook_set_digest"`
 	// RevokedAtUnix, AuthorizationState, and LastAuthorizationSyncUnix are
 	// part of the SIGNED payload as of Task 06/C4 (RevokedAt was
@@ -77,8 +79,8 @@ type Signature struct {
 }
 
 func Sign(priv ed25519.PrivateKey, keyIdentifier string, payload Payload) (Signature, error) {
-	if priv == nil {
-		return Signature{}, fmt.Errorf("private key is nil")
+	if len(priv) != ed25519.PrivateKeySize || payload.TrustBinding != "" {
+		return Signature{}, fmt.Errorf("invalid Ed25519 key or unexpected TPM binding")
 	}
 	if payload.SchemaVersion == "" {
 		payload.SchemaVersion = SchemaVersion
@@ -101,8 +103,8 @@ func Sign(priv ed25519.PrivateKey, keyIdentifier string, payload Payload) (Signa
 }
 
 func Verify(pub ed25519.PublicKey, payload Payload, sig Signature) error {
-	if pub == nil {
-		return fmt.Errorf("public key is nil")
+	if len(pub) != ed25519.PublicKeySize || sig.Algorithm != "ed25519" || payload.TrustBinding != "" {
+		return fmt.Errorf("invalid key, algorithm or unexpected TPM binding")
 	}
 	if payload.SchemaVersion == "" {
 		payload.SchemaVersion = SchemaVersion
@@ -164,6 +166,8 @@ func PayloadFromObject(obj *aiopsv1alpha1.RuntimePlacementEvidence) Payload {
 		MonitorEpoch:                   obj.Status.MonitorEpoch,
 		LastHeartbeat:                  obj.Status.LastHeartbeat.Time.UTC().Unix(),
 		HookSetDigest:                  obj.Status.HookSetDigest,
+		TrustBinding:                   obj.Status.TrustBinding,
+		LossUnknown:                    obj.Status.LossUnknown,
 		RevokedAtUnix:                  revokedAtUnix(obj.Status.RevokedAt),
 		AuthorizationState:             obj.Status.AuthorizationState,
 		LastAuthorizationSyncUnix:      obj.Status.LastAuthorizationSync.Time.UTC().Unix(),

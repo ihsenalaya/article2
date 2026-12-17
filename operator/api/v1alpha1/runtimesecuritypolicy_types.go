@@ -169,6 +169,15 @@ type PlacementBinding struct {
 	// +optional
 	NodeIdentity string `json:"nodeIdentity,omitempty"`
 
+	// GPUIdentity identifies the NVIDIA UUID from a signed GPU request.
+	// +optional
+	GPUIdentity string `json:"gpuIdentity,omitempty"`
+
+	// GPUAssignmentHash binds the external assignment record to this policy.
+	// +kubebuilder:validation:Pattern=`^[0-9a-f]{64}$`
+	// +optional
+	GPUAssignmentHash string `json:"gpuAssignmentHash,omitempty"`
+
 	// RuntimeClass is the expected runtime class from the placement token payload.
 	// +optional
 	RuntimeClass string `json:"runtimeClass,omitempty"`

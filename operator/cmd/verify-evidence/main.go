@@ -1,7 +1,10 @@
 package main
 
 import (
+	"crypto/ecdsa"
 	"crypto/ed25519"
+	"crypto/elliptic"
+	"encoding/hex"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -45,6 +48,8 @@ func main() {
 	var (
 		evidenceFile = flag.String("evidence-file", "", "RuntimePlacementEvidence JSON/YAML file")
 		policyFile   = flag.String("policy-file", "", "RuntimeSecurityPolicy JSON/YAML file used as the independent D/P binding reference")
+		p256Key      = flag.String("p256-public-hex", "", "independently certified SEC1 uncompressed T public key")
+		binding      = flag.String("trust-binding-sha256", "", "independently computed attestation and request digest")
 		publicKeyHex = flag.String("public-key-hex", os.Getenv("AGENT_PUBLIC_KEY_HEX"), "hex-encoded Ed25519 public key for the evidence signer")
 		maxAge       = flag.Duration("max-age", 15*time.Minute, "maximum accepted age for evidence freshness")
 		maxAuthAge   = flag.Duration("max-authorization-age", 15*time.Second, "maximum accepted staleness for the agent's last-confirmed-authorized poll (Task 06/C5); set to 0 to disable this check. Default is 3x the agent's default --poll-interval (5s), giving margin for jitter -- see Task 05/B3's lesson on under-margined freshness thresholds against a fixed polling/ticking cadence")
@@ -52,8 +57,8 @@ func main() {
 	)
 	flag.Parse()
 
-	if *evidenceFile == "" || *policyFile == "" || *publicKeyHex == "" {
-		fmt.Fprintln(os.Stderr, "evidence-file, policy-file, and public-key-hex are required")
+	if *evidenceFile == "" || *policyFile == "" || (*publicKeyHex == "") == (*p256Key == "") || (*p256Key == "") != (*binding == "") {
+		fmt.Fprintln(os.Stderr, "provide evidence, policy and exactly one pin (Ed25519 or P256 plus binding)")
 		os.Exit(2)
 	}
 	now := time.Now().UTC()
@@ -61,7 +66,7 @@ func main() {
 		now = time.Unix(*nowUnix, 0).UTC()
 	}
 
-	report, err := verifyFiles(*evidenceFile, *policyFile, *publicKeyHex, now, *maxAge, *maxAuthAge)
+	report, err := verifyPinnedFiles(*evidenceFile, *policyFile, *publicKeyHex, *p256Key, *binding, now, *maxAge, *maxAuthAge)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
@@ -78,6 +83,9 @@ func main() {
 }
 
 func verifyFiles(evidenceFile, policyFile, publicKeyHex string, now time.Time, maxAge, maxAuthAge time.Duration) (verificationReport, error) {
+	return verifyPinnedFiles(evidenceFile, policyFile, publicKeyHex, "", "", now, maxAge, maxAuthAge)
+}
+func verifyPinnedFiles(evidenceFile, policyFile, publicKeyHex, point, binding string, now time.Time, maxAge, maxAuthAge time.Duration) (verificationReport, error) {
 	var ev aiopsv1alpha1.RuntimePlacementEvidence
 	if err := readYAMLOrJSON(evidenceFile, &ev); err != nil {
 		return verificationReport{}, fmt.Errorf("read evidence: %w", err)
@@ -85,6 +93,17 @@ func verifyFiles(evidenceFile, policyFile, publicKeyHex string, now time.Time, m
 	var policy aiopsv1alpha1.RuntimeSecurityPolicy
 	if err := readYAMLOrJSON(policyFile, &policy); err != nil {
 		return verificationReport{}, fmt.Errorf("read policy: %w", err)
+	}
+	if point != "" || binding != "" {
+		if publicKeyHex != "" || binding == "" {
+			return verificationReport{}, fmt.Errorf("conflicting or missing verifier pins")
+		}
+		raw, err := hex.DecodeString(point)
+		x, y := elliptic.Unmarshal(elliptic.P256(), raw)
+		if err != nil || x == nil {
+			return verificationReport{}, fmt.Errorf("invalid P-256 point")
+		}
+		return verifyPinned(&ev, &policy, nil, &ecdsa.PublicKey{Curve: elliptic.P256(), X: x, Y: y}, binding, now.UTC(), maxAge, maxAuthAge), nil
 	}
 	pub, err := crypto.PubKeyFromHex(publicKeyHex)
 	if err != nil {
@@ -105,6 +124,9 @@ func readYAMLOrJSON(path string, out any) error {
 }
 
 func verifyEvidence(ev *aiopsv1alpha1.RuntimePlacementEvidence, policy *aiopsv1alpha1.RuntimeSecurityPolicy, pubKey ed25519.PublicKey, now time.Time, maxAge, maxAuthAge time.Duration) verificationReport {
+	return verifyPinned(ev, policy, pubKey, nil, "", now, maxAge, maxAuthAge)
+}
+func verifyPinned(ev *aiopsv1alpha1.RuntimePlacementEvidence, policy *aiopsv1alpha1.RuntimeSecurityPolicy, pubKey ed25519.PublicKey, point *ecdsa.PublicKey, binding string, now time.Time, maxAge, maxAuthAge time.Duration) verificationReport {
 	report := verificationReport{Valid: true}
 	add := func(name string, passed bool, message string) {
 		report.Checks = append(report.Checks, verificationCheck{Name: name, Passed: passed, Message: message})
@@ -116,13 +138,26 @@ func verifyEvidence(ev *aiopsv1alpha1.RuntimePlacementEvidence, policy *aiopsv1a
 	payload := evidence.PayloadFromObject(ev)
 	sig := evidence.SignatureFromObject(ev)
 	report.FreshnessSeconds = now.Unix() - payload.IssuedAt
+	if gpu, consistent := checkGPUReference(policy, payload.PolicyHash, point != nil); gpu {
+		add("gpu-policy-material", consistent, "NVIDIA profile requires a P-256 pin and a matching material hash")
+		add("gpu-freshness", report.FreshnessSeconds >= 0 && report.FreshnessSeconds <= 15, "GPU evidence age must be between zero and fifteen seconds")
+	}
 
-	add("signature-algorithm", sig.Algorithm == "ed25519", fmt.Sprintf("algorithm=%q", sig.Algorithm))
+	expected := "ed25519"
+	var signatureErr error
+	if point != nil {
+		expected = evidence.AlgorithmP256
+		signatureErr = evidence.VerifyP256(point, binding, payload, sig)
+		add("tpm-profile", payload.EvidenceMode == "real" && policy.Spec.EnforcementMode == "enforce" && payload.CgroupID != "" && payload.CgroupID != "0", "bound T requires a real enforcing leaf")
+	} else {
+		signatureErr = evidence.Verify(pubKey, payload, sig)
+	}
+	add("signature-algorithm", sig.Algorithm == expected, fmt.Sprintf("algorithm=%q", sig.Algorithm))
 	add("monitor-id", ev.Status.MonitorID != "" && ev.Status.MonitorID == sig.KeyIdentifier, fmt.Sprintf("monitorID=%q keyIdentifier=%q", ev.Status.MonitorID, sig.KeyIdentifier))
-	if err := evidence.Verify(pubKey, payload, sig); err != nil {
+	if err := signatureErr; err != nil {
 		add("signature", false, err.Error())
 	} else {
-		add("signature", true, "payload digest and Ed25519 signature verified")
+		add("signature", true, "payload digest and pinned signature verified")
 	}
 
 	add("freshness-issued", payload.IssuedAt > 0 && !time.Unix(payload.IssuedAt, 0).After(now.Add(time.Minute)), fmt.Sprintf("issuedAt=%d now=%d", payload.IssuedAt, now.Unix()))
@@ -162,7 +197,7 @@ func verifyEvidence(ev *aiopsv1alpha1.RuntimePlacementEvidence, policy *aiopsv1a
 	// distinction (experiment protocol Task 05 B1). Similarly, a stale heartbeat
 	// means the monitor's own liveness cannot be confirmed as of `now`, so
 	// its conformance claim (even "conform") cannot be trusted either.
-	add("observation-completeness", ev.Status.Conformance != "incomplete",
+	add("observation-completeness", !payload.LossUnknown && payload.EventsDroppedSinceLastEvidence == 0 && ev.Status.Conformance != "incomplete",
 		fmt.Sprintf("conformance=%q eventsDroppedSinceLastEvidence=%d dropCount=%d", ev.Status.Conformance, ev.Status.EventsDroppedSinceLastEvidence, ev.Status.DropCount))
 	if maxAge > 0 && !ev.Status.LastHeartbeat.IsZero() {
 		heartbeatAge := now.Unix() - ev.Status.LastHeartbeat.Time.UTC().Unix()
@@ -198,7 +233,7 @@ func verifyEvidence(ev *aiopsv1alpha1.RuntimePlacementEvidence, policy *aiopsv1a
 		add("authorization-currency", false, "lastAuthorizationSync is unset -- authorization currency cannot be confirmed")
 	}
 
-	report.AuthorizedAndCompliant = ev.Status.AuthorizationState == "authorized" &&
+	report.AuthorizedAndCompliant = !payload.LossUnknown && payload.EventsDroppedSinceLastEvidence == 0 && ev.Status.AuthorizationState == "authorized" &&
 		ev.Status.Conformance == "conform" &&
 		(maxAuthAge <= 0 || (authCurrencySeconds >= 0 && authCurrencySeconds <= int64(maxAuthAge.Seconds())))
 

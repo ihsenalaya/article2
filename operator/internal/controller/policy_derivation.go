@@ -108,11 +108,24 @@ func (r *AIPlacementDecisionReconciler) derivePolicySpec(decision *upstream.AIPl
 			ExpectedImageDigest: r.AgentImageDigest,
 		},
 	}
+	version := PolicyDerivationVersion
 	if verified != nil {
 		material.Binding = verified.Binding
 		applyExecPolicyRequest(&material, verified.Token.Payload.ExecPolicyRequest)
 		applyFilePolicyRequest(&material, verified.Token.Payload.FilePolicyRequest)
 		applyNetworkPolicyRequest(&material, verified.Token.Payload.NetworkPolicyRequest)
+		if gpu := verified.Token.Payload.GPUAccessRequest; gpu != nil {
+			if err := verified.Token.Payload.ValidateGPU(); err != nil {
+				return aiopsv1alpha1.RuntimeSecurityPolicySpec{}, err
+			}
+			version = placementtoken.GPUProfile
+			material.Binding.GPUIdentity = verified.Token.Payload.GPUIdentity
+			material.Binding.GPUAssignmentHash = gpu.AssignmentSHA256
+			material.DeviceAccess = aiopsv1alpha1.DeviceAccessPolicy{
+				DefaultAction: "deny", Vendor: "nvidia", RequireConfidentialGPU: true,
+				AllowedDevicePaths: append([]string(nil), gpu.AllowedDevicePaths...),
+			}
+		}
 	}
 
 	spec := aiopsv1alpha1.RuntimeSecurityPolicySpec{
@@ -145,7 +158,7 @@ func (r *AIPlacementDecisionReconciler) derivePolicySpec(decision *upstream.AIPl
 		return aiopsv1alpha1.RuntimeSecurityPolicySpec{}, fmt.Errorf("hash derived policy: %w", err)
 	}
 	spec.Derivation = aiopsv1alpha1.PolicyDerivationTrace{
-		DerivationVersion:  PolicyDerivationVersion,
+		DerivationVersion:  version,
 		DecisionHash:       decisionHash,
 		PolicyHash:         policyHash,
 		EvidenceHash:       verified.Token.Payload.EvidenceHash,
