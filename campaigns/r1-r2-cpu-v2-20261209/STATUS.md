@@ -20,6 +20,7 @@
 | [S00-R4-20261216-F](experiments/S/S00-R4-20261216-F/README.md) | Stopped in qualification | A control-plane audit directory left by R4-E was still present. Zero pilots and formal starts. Restored and deallocated. See [incident](experiments/S/S00-R4-20261216-F/incident.json). |
 | [S00-R4-20261216-G](experiments/S/S00-R4-20261216-G/README.md) | Stopped in qualification | The live audit observer started after the first conflict of the SC09 retry case. Zero pilots and formal starts. Restored and deallocated. See [incident](experiments/S/S00-R4-20261216-G/incident.json). |
 | [S00-R4-20261216-H](experiments/S/S00-R4-20261216-H/README.md) | **Complete, 120 of 120** | 120 evaluable starts in 30 blocks, 120 verifications, 120 cleanups, 120,000 calls reconciled, no non-evaluable start. Reference: 30 of 30 Pods with a pre-activation forbidden receipt in S1 and in S2. Revision: 0 of 30 in both. See [results](final/S/S00-R4-20261216-H/README.md). |
+| [S8-R1-20261217-A](experiments/S/S8-R1-20261217-A/README.md) | Frozen, acquisition pending | R2.8 extension: 360 revision starts, delays 50/250/1000 ms and concurrency 10 and 50, plus 25 reused starts of R4-H. The protocol and tolerances are frozen before any formal start. |
 | R2.6 | Historical C3 re-read | No new C3 measurement. |
 | Other studies | Outside this session | See [existing V2 performance status](formal/STATUS.md). |
 
