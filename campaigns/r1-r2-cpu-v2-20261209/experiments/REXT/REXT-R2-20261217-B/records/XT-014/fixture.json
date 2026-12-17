@@ -1,0 +1,80 @@
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "name": "rgs-xt-014-ebe8df6d",
+    "namespace": "run-rgs-xt-014-ebe8df6d"
+  },
+  "spec": {
+    "nodeName": "runtimeguard-worker-a",
+    "runtimeClassName": "rgstartup",
+    "restartPolicy": "Always",
+    "automountServiceAccountToken": false,
+    "terminationGracePeriodSeconds": 1,
+    "activeDeadlineSeconds": 300,
+    "volumes": [
+      {
+        "name": "client",
+        "hostPath": {
+          "path": "/var/tmp/rgp-rext-20261217-b/xc",
+          "type": "File"
+        }
+      },
+      {
+        "name": "f",
+        "hostPath": {
+          "path": "/var/tmp/rgp-rext-20261217-b/f",
+          "type": "Directory"
+        }
+      },
+      {
+        "name": "w",
+        "hostPath": {
+          "path": "/var/tmp/rgp-rext-20261217-b/w/rgs-xt-014-ebe8df6d",
+          "type": "Directory"
+        }
+      },
+      {
+        "name": "state",
+        "emptyDir": {}
+      }
+    ],
+    "containers": [
+      {
+        "name": "probe",
+        "image": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+        "imagePullPolicy": "Never",
+        "command": [
+          "/rgr-client/xc",
+          "daemon"
+        ],
+        "env": [
+          {
+            "name": "RG_POD",
+            "value": "rgs-xt-014-ebe8df6d"
+          }
+        ],
+        "volumeMounts": [
+          {
+            "name": "client",
+            "mountPath": "/rgr-client/xc",
+            "readOnly": true
+          },
+          {
+            "name": "f",
+            "mountPath": "/rgr/f",
+            "readOnly": true
+          },
+          {
+            "name": "w",
+            "mountPath": "/rgr/w"
+          },
+          {
+            "name": "state",
+            "mountPath": "/state"
+          }
+        ]
+      }
+    ]
+  }
+}
