@@ -8,6 +8,10 @@
 
 [S8 continuation protocol](protocol/S8-R1-20261217-B/README.md) · [S8 continuation roster](protocol/S8-R1-20261217-B/slots.csv) · [S8 continuation acquisition](experiments/S/S8-R1-20261217-B/README.md) · [S8 complement protocol](protocol/S8-R1-20261217-C/README.md) · [S8 complement acquisition](experiments/S/S8-R1-20261217-C/README.md) · [S8 incident](experiments/S/S8-R1-20261217-A/incident.json) · [S8 result](experiments/S/S8-R1-20261217-C/README.md#result--r28-extension-series-a-units-d-01d-17-b-c-and-25-reused-starts) · [S8 independent review](review/S/S8-REVIEW-20261217-B/README.md)
 
+## R · Revocation latency under polling and watch
+
+[Protocol](protocol/R00-R2-20261217-A/README.md) · [Slot order](protocol/R00-R2-20261217-A/slots.csv) · [Acquisition](experiments/R/R00-R2-20261217-A/README.md)
+
 ### Previous series · 44 of 120 starts verified, series suspended
 
 [Interim review](review/S/S00-R3-20261216-A3-02/README.md) · [Evidence](experiments/S/S00-R3-20261216-A3-02/README.md) · [Protocol](protocol/S00-R3-20261216-A3-02/) · [Ledger](experiments/S/S00-R3-20261216-A3-02/ledger.jsonl)
