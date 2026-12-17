@@ -1,0 +1,134 @@
+{
+  "apiVersion": "aiops.imperium.io/v1alpha1",
+  "kind": "RuntimePlacementEvidence",
+  "metadata": {
+    "creationTimestamp": "2026-12-17T08:22:33Z",
+    "generation": 1,
+    "managedFields": [
+      {
+        "apiVersion": "aiops.imperium.io/v1alpha1",
+        "fieldsType": "FieldsV1",
+        "fieldsV1": {
+          "f:spec": {
+            ".": {},
+            "f:nodeName": {},
+            "f:policyRef": {
+              ".": {},
+              "f:name": {},
+              "f:namespace": {}
+            },
+            "f:targetRef": {
+              ".": {},
+              "f:name": {},
+              "f:namespace": {}
+            }
+          }
+        },
+        "manager": "agent",
+        "operation": "Update",
+        "time": "2026-12-17T08:22:33Z"
+      },
+      {
+        "apiVersion": "aiops.imperium.io/v1alpha1",
+        "fieldsType": "FieldsV1",
+        "fieldsV1": {
+          "f:status": {
+            ".": {},
+            "f:agentIntegrity": {
+              ".": {},
+              "f:digestVerified": {},
+              "f:imageDigest": {}
+            },
+            "f:authorizationState": {},
+            "f:behavior": {
+              ".": {},
+              "f:connectAllowed": {},
+              "f:connectDenied": {},
+              "f:deviceAccessAllowed": {},
+              "f:execAllowed": {},
+              "f:fileOpenAllowed": {}
+            },
+            "f:cgroupID": {},
+            "f:conformance": {},
+            "f:decisionHash": {},
+            "f:decisionID": {},
+            "f:evidenceMode": {},
+            "f:evidenceSequence": {},
+            "f:hookSetDigest": {},
+            "f:lastAuthorizationSync": {},
+            "f:lastHeartbeat": {},
+            "f:monitorEpoch": {},
+            "f:monitorID": {},
+            "f:podUID": {},
+            "f:policyGeneration": {},
+            "f:policyHash": {},
+            "f:signature": {
+              ".": {},
+              "f:algorithm": {},
+              "f:expiresAt": {},
+              "f:issuedAt": {},
+              "f:keyIdentifier": {},
+              "f:payloadDigest": {},
+              "f:signature": {}
+            }
+          }
+        },
+        "manager": "agent",
+        "operation": "Update",
+        "subresource": "status",
+        "time": "2026-12-17T08:22:33Z"
+      }
+    ],
+    "name": "rgs-pilot-c10-03-0d5f2384",
+    "namespace": "aiops-system",
+    "resourceVersion": "205096",
+    "uid": "c756f235-570f-4d00-913d-a5dff196fdb3"
+  },
+  "spec": {
+    "nodeName": "runtimeguard-worker-a",
+    "policyRef": {
+      "name": "rgs-pilot-c10-03-0d5f2384",
+      "namespace": "run-rgs-pilot-c10-03-0d5f2384"
+    },
+    "targetRef": {
+      "name": "rgs-pilot-c10-03-0d5f2384",
+      "namespace": "run-rgs-pilot-c10-03-0d5f2384"
+    }
+  },
+  "status": {
+    "agentIntegrity": {
+      "digestVerified": true,
+      "imageDigest": "ghcr.io/ihsenalaya/runtimeguard-qcpu-agent@sha256:427211f3654d78208b95f17205b96b5fb5de054a53f2ca035ca64b4e48f74010"
+    },
+    "authorizationState": "authorized",
+    "behavior": {
+      "connectAllowed": 82,
+      "connectDenied": 82,
+      "deviceAccessAllowed": 1,
+      "execAllowed": 1,
+      "fileOpenAllowed": 12
+    },
+    "cgroupID": "10836",
+    "conformance": "violation",
+    "decisionHash": "e18668dda3ecc8cd8a0a2ee6a08fd1e8f7db06caf96dea63b11f979b534a664d",
+    "decisionID": "run-rgs-pilot-c10-03-0d5f2384/rgs-pilot-c10-03-0d5f2384",
+    "evidenceMode": "real",
+    "evidenceSequence": 1,
+    "hookSetDigest": "cf93c4a3ea12d8d6b5bfd5b3dce949094d994a1c357df0d261630ca8256e0c57",
+    "lastAuthorizationSync": "2026-12-17T08:22:32Z",
+    "lastHeartbeat": "2026-12-17T08:22:33Z",
+    "monitorEpoch": "f17237d636f36a76146d9c0df0797334",
+    "monitorID": "agent-runtimeguard-worker-a",
+    "podUID": "0576d9a2-9600-427d-b1e5-1811c5a3cfb2",
+    "policyGeneration": 2,
+    "policyHash": "2be823c3fd66f5ab1af80ba08b27dc4edae527765ef83d28a5e19cedfc7f59b5",
+    "signature": {
+      "algorithm": "ed25519",
+      "expiresAt": "2026-12-17T08:32:33Z",
+      "issuedAt": "2026-12-17T08:22:33Z",
+      "keyIdentifier": "agent-runtimeguard-worker-a",
+      "payloadDigest": "39037e51236c333de8351be4549d83bf1a744c54c2e703c971315a7a59306226",
+      "signature": "970c4aa5e73025028ea4a2e1b089bcd01fb86f98c143d90de5a4b0b685fcd1fa17e98157ac1f9f4dd59f242583f7d1e9248d7d5cabd3f6b2f273f5a7885ece03"
+    }
+  }
+}
