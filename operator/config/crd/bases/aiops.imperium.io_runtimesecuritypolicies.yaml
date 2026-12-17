@@ -100,6 +100,13 @@ spec:
                       the source decision.
                     format: int64
                     type: integer
+                  gpuAssignmentHash:
+                    description: GPUAssignmentHash binds the external assignment record to this policy.
+                    pattern: ^[0-9a-f]{64}$
+                    type: string
+                  gpuIdentity:
+                    description: GPUIdentity identifies the NVIDIA UUID from a signed GPU request.
+                    type: string
                   imageDigest:
                     description: ImageDigest is the expected workload image digest
                       from the placement token payload.

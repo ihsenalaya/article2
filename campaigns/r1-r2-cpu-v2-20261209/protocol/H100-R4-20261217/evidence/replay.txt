@@ -1,0 +1,14 @@
+operator 27 Go tests
+controller 2 Go tests
+agent 25 Go tests
+33 Python tests
+go version go1.25.0 windows/amd64
+grant native Go bytes accepted, sorted bytes and wrong key version rejected
+withhold native Go bytes accepted, sorted bytes and wrong key version rejected
+operator internal/controller passed 3 including parent tests
+ebpf-agent internal/trustverify passed 51 including parent tests
+operator cmd/verify-evidence passed 3 including parent tests
+grant signature valid=true authorized_and_compliant=true
+withhold signature valid=true authorized_and_compliant=false
+Both synthetic controls agree across adapter, operator, agent, Python and T verifier.
+Exact normalized results match

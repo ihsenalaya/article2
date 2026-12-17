@@ -1,0 +1,121 @@
+package main
+
+import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"math/big"
+	"os"
+	"path/filepath"
+	"strconv"
+	"testing"
+	"time"
+
+	api "github.com/ihsenalaya/runtime-guard-operator/api/v1alpha1"
+	platform "github.com/ihsenalaya/runtime-guard-operator/pkg/crypto"
+	"github.com/ihsenalaya/runtime-guard-operator/pkg/evidence"
+	meta "k8s.io/apimachinery/pkg/apis/meta/v1"
+)
+
+// Synthetic signature only. This exercise cannot produce hardware evidence.
+func TestR4Report(t *testing.T) {
+	dir := os.Getenv("RG_R4_FIXTURES")
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	read := func(name string, dest any) {
+		b, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = json.Unmarshal(b, dest); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, arm := range []string{"grant", "withhold"} {
+		t.Run(arm, func(t *testing.T) {
+			now := time.Now().UTC().Truncate(time.Second)
+			var leaf struct {
+				Cgroup                           uint64
+				Generation                       int64
+				GPU, UID, Node, AssignmentSHA256 string
+			}
+			read(arm+".leaf", &leaf)
+			p := &api.RuntimeSecurityPolicy{}
+			read(arm+".spec", &p.Spec)
+			p.Name, p.Namespace, p.Generation = "test-"+arm, "lab", leaf.Generation
+			binding, err := platform.CanonicalSHA256Hex(map[string]any{"profile": "SYNTHETIC-ONLY", "gpu": leaf.GPU, "assignment": leaf.AssignmentSHA256,
+				"leaf": leaf.Cgroup, "uid": leaf.UID, "node": leaf.Node, "generation": leaf.Generation, "D": p.Spec.Derivation.DecisionHash, "P": p.Spec.Derivation.PolicyHash})
+			if err != nil {
+				t.Fatal(err)
+			}
+			ev := &api.RuntimePlacementEvidence{
+				Spec: api.RuntimePlacementEvidenceSpec{PolicyRef: api.ObjectReference{Name: p.Name, Namespace: p.Namespace}, TargetRef: p.Spec.TargetRef, NodeName: leaf.Node},
+				Status: api.RuntimePlacementEvidenceStatus{
+					TrustBinding: binding, DecisionID: p.Spec.Binding.DecisionID, DecisionHash: p.Spec.Derivation.DecisionHash, PolicyHash: p.Spec.Derivation.PolicyHash, PolicyGeneration: leaf.Generation,
+					MonitorID: "lab-agent", PodUID: leaf.UID, CgroupID: strconv.FormatUint(leaf.Cgroup, 10),
+					Conformance: "conform", EvidenceMode: api.EvidenceModeReal, EvidenceSequence: 1, MonitorEpoch: "test-only", HookSetDigest: "lab",
+					LastHeartbeat: meta.NewTime(now), LastAuthorizationSync: meta.NewTime(now), AuthorizationState: "authorized",
+					AgentIntegrity: api.AgentIntegrityObserved{ImageDigest: p.Spec.AgentIntegrity.ExpectedImageDigest, DigestVerified: true},
+				},
+			}
+			if arm == "grant" {
+				ev.Status.Behavior.DeviceAccessAllowed = 1
+			} else {
+				ev.Status.Conformance = "violation"
+				ev.Status.Behavior.DeviceAccessDenied = 1
+			}
+			ev.Status.Signature = api.EvidenceSignature{Algorithm: evidence.AlgorithmP256, KeyIdentifier: "lab-agent", IssuedAt: meta.NewTime(now), ExpiresAt: meta.NewTime(now.Add(time.Minute))}
+			payload := evidence.PayloadFromObject(ev)
+			raw, err := platform.CanonicalJSON(payload)
+			if err != nil {
+				t.Fatal(err)
+			}
+			hash := sha256.Sum256(append([]byte("RuntimeGuard/T/P256/v1\x00"), raw...))
+			r, s, err := ecdsa.Sign(rand.Reader, key, hash[:])
+			if err != nil {
+				t.Fatal(err)
+			}
+			n := key.Curve.Params().N
+			if s.Cmp(new(big.Int).Rsh(new(big.Int).Set(n), 1)) > 0 {
+				s.Sub(n, s)
+			}
+			pair := make([]byte, 64)
+			r.FillBytes(pair[:32])
+			s.FillBytes(pair[32:])
+			ev.Status.Signature.PayloadDigest = platform.SHA256Hex(raw)
+			ev.Status.Signature.Signature = hex.EncodeToString(pair)
+			check := func(record *api.RuntimePlacementEvidence, policy *api.RuntimeSecurityPolicy, pin string, age int) verificationReport {
+				return verifyPinned(record, policy, nil, &key.PublicKey, pin, now.Add(time.Duration(age)*time.Second), time.Minute, time.Minute)
+			}
+			result := check(ev, p, binding, 15)
+			if !result.Valid || result.AuthorizedAndCompliant != (arm == "grant") {
+				t.Fatalf("unexpected T verdict: %+v", result)
+			}
+			if check(ev, p, binding, 16).Valid {
+				t.Fatal("stale T accepted")
+			}
+			if check(ev, p, platform.SHA256Hex([]byte("other session")), 1).Valid {
+				t.Fatal("wrong session accepted")
+			}
+			if _, ok := checkGPUReference(p, ev.Status.PolicyHash, false); ok {
+				t.Fatal("unbound signer accepted")
+			}
+			stale := ev.DeepCopy()
+			stale.Status.CgroupID = "12345"
+			if check(stale, p, binding, 1).Valid {
+				t.Fatal("T mutation accepted")
+			}
+			altered := p.DeepCopy()
+			altered.Spec.DeviceAccess.AllowedDevicePaths = []string{"/dev/nvidia1"}
+			if check(ev, altered, binding, 1).Valid {
+				t.Fatal("copied P hash accepted")
+			}
+			t.Logf("SIMULATION ONLY: %s signature valid=%v authorized_and_compliant=%v", arm, result.Valid, result.AuthorizedAndCompliant)
+		})
+	}
+}

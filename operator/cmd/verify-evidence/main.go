@@ -138,6 +138,10 @@ func verifyPinned(ev *aiopsv1alpha1.RuntimePlacementEvidence, policy *aiopsv1alp
 	payload := evidence.PayloadFromObject(ev)
 	sig := evidence.SignatureFromObject(ev)
 	report.FreshnessSeconds = now.Unix() - payload.IssuedAt
+	if gpu, consistent := checkGPUReference(policy, payload.PolicyHash, point != nil); gpu {
+		add("gpu-policy-material", consistent, "NVIDIA profile requires a P-256 pin and a matching material hash")
+		add("gpu-freshness", report.FreshnessSeconds >= 0 && report.FreshnessSeconds <= 15, "GPU evidence age must be between zero and fifteen seconds")
+	}
 
 	expected := "ed25519"
 	var signatureErr error

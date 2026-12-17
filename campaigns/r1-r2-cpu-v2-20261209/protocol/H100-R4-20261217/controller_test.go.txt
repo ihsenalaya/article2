@@ -1,0 +1,99 @@
+package controller
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/ihsenalaya/runtime-guard-operator/internal/upstream"
+	"github.com/ihsenalaya/runtime-guard-operator/pkg/token"
+	core "k8s.io/api/core/v1"
+	meta "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+	"sigs.k8s.io/yaml"
+)
+
+func TestR4Operator(t *testing.T) {
+	dir := os.Getenv("RG_R4_FIXTURES")
+	read := func(name string) string {
+		b, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	// Check the shipped CRD, not an inline replacement.
+	schema, err := os.ReadFile(filepath.Join("..", "..", "config", "crd", "bases", "aiops.imperium.io_runtimesecuritypolicies.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var crd map[string]any
+	if err = yaml.Unmarshal(schema, &crd); err != nil {
+		t.Fatal(err)
+	}
+	versions := crd["spec"].(map[string]any)["versions"].([]any)
+	root := versions[0].(map[string]any)["schema"].(map[string]any)["openAPIV3Schema"].(map[string]any)
+	for _, path := range [][]string{{"spec", "binding", "gpuIdentity"}, {"spec", "binding", "gpuAssignmentHash"}, {"spec", "deviceAccess", "allowedDevicePaths"}, {"spec", "deviceAccess", "requireConfidentialGPU"}, {"spec", "deviceAccess", "vendor"}} {
+		node := root
+		for _, field := range path {
+			child, ok := node["properties"].(map[string]any)[field].(map[string]any)
+			if !ok {
+				t.Fatalf("missing CRD path %v", path)
+			}
+			node = child
+		}
+	}
+	scheme := runtime.NewScheme()
+	if err := core.AddToScheme(scheme); err != nil {
+		t.Fatal(err)
+	}
+	anchor := &core.ConfigMap{ObjectMeta: meta.ObjectMeta{Name: "anchor", Namespace: "test"}, Data: map[string]string{"pub": read("public")}}
+	for _, arm := range []string{"grant", "withhold"} {
+		t.Run(arm, func(t *testing.T) {
+			r := &AIPlacementDecisionReconciler{
+				Client:               fake.NewClientBuilder().WithScheme(scheme).WithObjects(anchor).Build(),
+				TrustAnchorNamespace: "test", TrustAnchorConfigMapName: "anchor", TrustAnchorConfigMapKey: "pub",
+				AgentImageDigest: read("agent"),
+			}
+			d := &upstream.AIPlacementDecision{}
+			d.Namespace, d.Name, d.UID = "lab", "test-"+arm, "source-uid"
+			d.Status.Decision = "allow"
+			d.Spec.TargetRef = upstream.ObjectRef{Namespace: "lab", Name: "qwen-" + arm}
+			d.Annotations = map[string]string{token.AnnotationKey: read(arm + ".token")}
+			verdict, reason, verified, _ := r.evaluate(context.Background(), d)
+			if verdict != verdictActive || verified == nil {
+				t.Fatal("signed D rejected", reason)
+			}
+			p, err := r.derivePolicySpec(d, verified)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if p.EnforcementMode != "enforce" || p.DeviceAccess.DefaultAction != "deny" || !p.DeviceAccess.RequireConfidentialGPU || p.DeviceAccess.Vendor != "nvidia" ||
+				p.Binding.GPUIdentity != verified.Token.Payload.GPUIdentity || p.Binding.GPUAssignmentHash != verified.Token.Payload.GPUAccessRequest.AssignmentSHA256 {
+				t.Fatal("inconsistent signed assignment")
+			}
+			if p.Derivation.DerivationVersion != token.GPUProfile {
+				t.Fatal("wrong GPU derivation profile")
+			}
+			raw, err := json.Marshal(p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err = os.WriteFile(filepath.Join(dir, arm+".spec"), raw, 0600); err != nil {
+				t.Fatal(err)
+			}
+			d.Annotations[token.AnnotationKey] = read(arm + ".tampered")
+			if got, _, _, _ := r.evaluate(context.Background(), d); got == verdictActive {
+				t.Fatal("mutated D accepted")
+			}
+			d.Annotations[token.AnnotationKey] = read(arm + ".token")
+			d.Status.Decision = "revoked"
+			if got, _, _, _ := r.evaluate(context.Background(), d); got != verdictRejected {
+				t.Fatal("revocation not honored")
+			}
+		})
+	}
+}
