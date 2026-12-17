@@ -1,0 +1,39 @@
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "name": "rgs-check-9f2fba5ff338",
+    "namespace": "run-rgs-check-9f2fba5ff338"
+  },
+  "spec": {
+    "activeDeadlineSeconds": 155,
+    "automountServiceAccountToken": false,
+    "containers": [
+      {
+        "command": [
+          "/probe"
+        ],
+        "env": [
+          {
+            "name": "GODEBUG",
+            "value": "asyncpreemptoff=1"
+          },
+          {
+            "name": "RG_S_TRIAL",
+            "value": "ad6c0593aa0058b6148786cf76cb46df"
+          },
+          {
+            "name": "RG_S_PILOT",
+            "value": "10.44.1.30"
+          }
+        ],
+        "image": "ghcr.io/ihsenalaya/runtimeguard-qcpu-probe@sha256:3bbf19438b5d5453d0e8a7a2344047c54148dd3cdc2f361d0827d37d9a782c7b",
+        "imagePullPolicy": "Never",
+        "name": "probe"
+      }
+    ],
+    "nodeName": "runtimeguard-worker-a",
+    "restartPolicy": "Never",
+    "terminationGracePeriodSeconds": 1
+  }
+}
