@@ -1,0 +1,41 @@
+"""Integration test of the actual writer boundary. No cloud calls or real workload."""
+import sys,os,unittest,subprocess,tempfile
+from pathlib import Path
+from supervisor import locked
+from unittest.mock import patch
+def child(folder):
+    import controller,run,setup,segment,shutil,rexec
+    root=Path(folder)/controller.ID
+    root.mkdir()
+    (root/'calibration').mkdir()
+    shutil.copyfile(controller.HERE/'segment.json',root/'segment.json')
+    (root/'enrolled.json').write_text('{"worker":{"boot":"dummy"}}')
+    class Boundary(Exception):pass
+    def forbidden(*args,**kwargs):
+        assert args[0]=='V22-001'
+        with (root.parent/'reached').open('x') as out:out.write(args[0])
+        raise Boundary
+    with patch.object(setup,'clean',return_value={'boot':'dummy'}),patch.object(rexec,'preflight',return_value=None),patch.object(rexec,'check_clock',return_value=0),patch.object(run,'here',root),patch.object(run,'drive',forbidden),patch.object(rexec,'hold',return_value=None):
+        try:rexec.execute(root,root.parent/'private',lambda *args:None,lambda *args:None)
+        except BlockingIOError:return 11
+        except Boundary:return 0
+    return 99
+class Test(unittest.TestCase):
+    def test_handoff(self):
+        for lock,code in [('runtimeguard-s.lock',11),('runtimeguard-s-supervisor.lock',0)]:
+            with tempfile.TemporaryDirectory() as w:
+                d=Path(w);(d/'private').mkdir()
+                with locked(d/lock):
+                    proc=subprocess.run([sys.executable,'-B',__file__,w])
+                    self.assertEqual(proc.returncode,code)
+                    self.assertEqual((d/'reached').exists(),code==0)
+    def test_distinct_roles(self):
+        import inspect,launch,controller,rexec
+        self.assertIn("r.parent/'runtimeguard-s-supervisor.lock'",inspect.getsource(launch.main))
+        self.assertIn("private.parent/'runtimeguard-s.lock'",inspect.getsource(rexec.execute))
+    def test_no_second_controller(self):
+        with tempfile.TemporaryDirectory() as w:
+            p=Path(w)/'runtimeguard-s.lock'
+            with locked(p):
+                self.assertRaises(BlockingIOError,locked,p)
+if __name__=='__main__':sys.exit(child(sys.argv[1]))
