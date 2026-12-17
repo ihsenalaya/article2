@@ -1,0 +1,187 @@
+--- a/ebpf-agent/bpf/agent.bpf.c
++++ b/ebpf-agent/bpf/agent.bpf.c
+@@ -532,8 +532,22 @@
+ 	if (!cfg)
+ 		return 0;
+ 
++	if (address->sa_family == AF_INET6) {
++		/* Revocation only: a revoked cgroup may not open any new IPv6
++		 * connection. Policy matching for IPv6 stays out of scope, so
++		 * a cgroup that is not revoked is never affected. */
++		if (cfg->deny_override) {
++			__u16 dport6 = 0;
++			struct sockaddr_in6 *a6 = (struct sockaddr_in6 *)address;
++			bpf_core_read(&dport6, sizeof(dport6), &a6->sin6_port);
++			emit_event(cgroup_id, EVENT_TYPE_CONNECT, DECISION_DENIED,
++					   HOOK_MODE_ENFORCE, 0, 0, 0, bpf_ntohs(dport6));
++			return -1;
++		}
++		return 0;
++	}
+ 	if (address->sa_family != AF_INET)
+-		return 0; /* IPv6 out of scope for this phase — documented limitation */
++		return 0;
+ 
+ 	struct sockaddr_in addr = {};
+ 	if (bpf_core_read(&addr, sizeof(addr), address) != 0) {
+@@ -571,6 +585,65 @@
+ 	return 0;
+ }
+ 
++/* ================= Revocation of already-open descriptors ==============
++ * These three hooks never apply a policy rule. They only act on a cgroup
++ * whose deny_override flag is set (status revoked, or a provisional deny
++ * installed by the startup gate), so every other cgroup is untouched.
++ * Regular files only (pipes, ttys and unix sockets keep working, which the
++ * exec/attach channel needs); inet and inet6 sockets only. No event or
++ * counter is emitted: these hooks run on every read, write, send and receive.
++ */
++SEC("lsm/file_permission")
++int BPF_PROG(lsm_file_perm, struct file *file, int mask, int ret)
++{
++	if (ret != 0)
++		return ret;
++	__u64 cgroup_id = bpf_get_current_cgroup_id();
++	struct cgroup_config *cfg = get_cgroup_config(cgroup_id);
++	if (!cfg)
++		return 0;
++	if (!cfg->deny_override)
++		return 0;
++	__u16 mode = BPF_CORE_READ(file, f_inode, i_mode);
++	if ((mode & S_IFMT_) != S_IFREG_)
++		return 0;
++	return -1;
++}
++
++static __always_inline int revoked_inet_socket(struct socket *sock)
++{
++	__u64 cgroup_id = bpf_get_current_cgroup_id();
++	struct cgroup_config *cfg = get_cgroup_config(cgroup_id);
++	if (!cfg)
++		return 0;
++	if (!cfg->deny_override)
++		return 0;
++	__u16 family = BPF_CORE_READ(sock, sk, __sk_common.skc_family);
++	if (family != AF_INET && family != AF_INET6)
++		return 0;
++	return 1;
++}
++
++SEC("lsm/socket_sendmsg")
++int BPF_PROG(lsm_sock_send, struct socket *sock, struct msghdr *msg, int size, int ret)
++{
++	if (ret != 0)
++		return ret;
++	if (revoked_inet_socket(sock))
++		return -1;
++	return 0;
++}
++
++SEC("lsm/socket_recvmsg")
++int BPF_PROG(lsm_sock_recv, struct socket *sock, struct msghdr *msg, int size, int flags, int ret)
++{
++	if (ret != 0)
++		return ret;
++	if (revoked_inet_socket(sock))
++		return -1;
++	return 0;
++}
++
+ /* ================= BPF-lock (defense in depth) ======================= */
+ 
+ SEC("lsm/bpf")
+--- a/ebpf-agent/bpf/common.h
++++ b/ebpf-agent/bpf/common.h
+@@ -36,6 +36,9 @@
+  * of socket-family constants they need directly, rather than pulling in
+  * userspace headers that are not valid in this compilation target. */
+ #define AF_INET 2
++#define AF_INET6 10
++#define S_IFMT_ 0170000
++#define S_IFREG_ 0100000
+ 
+ #define MAX_PATH_LEN 256
+ 
+--- a/ebpf-agent/internal/loader/loader.go
++++ b/ebpf-agent/internal/loader/loader.go
+@@ -53,6 +53,11 @@
+ 	LsmFileOpen *ebpf.Program `ebpf:"lsm_file_open"`
+ 	LsmConnect  *ebpf.Program `ebpf:"lsm_connect"`
+ 	LsmBpfLock  *ebpf.Program `ebpf:"lsm_bpf_lock"`
++
++	// Revocation of descriptors that are already open (deny_override only).
++	LsmFilePerm *ebpf.Program `ebpf:"lsm_file_perm"`
++	LsmSockSend    *ebpf.Program `ebpf:"lsm_sock_send"`
++	LsmSockRecv    *ebpf.Program `ebpf:"lsm_sock_recv"`
+ }
+ 
+ // Agent owns the loaded BPF objects and their kernel attachments for the
+@@ -72,6 +77,7 @@
+ 
+ 	traceExecve, traceOpen, traceOpenat, traceConnect *ebpf.Program
+ 	lsmExec, lsmFileOpen, lsmConnect, lsmBpfLock      *ebpf.Program
++	lsmFilePerm, lsmSockSend, lsmSockRecv *ebpf.Program
+ 
+ 	links []link.Link
+ 
+@@ -99,6 +105,9 @@
+ 	bpfobjs.AgentProgLsmFileOpen,
+ 	bpfobjs.AgentProgLsmConnect,
+ 	bpfobjs.AgentProgLsmBpfLock,
++	bpfobjs.AgentProgLsmFilePerm,
++	bpfobjs.AgentProgLsmSockSend,
++	bpfobjs.AgentProgLsmSockRecv,
+ }
+ 
+ // Load loads the compiled BPF collection and attaches the program family
+@@ -132,6 +141,7 @@
+ 		}
+ 		a.maps = o.AgentMaps
+ 		a.lsmExec, a.lsmFileOpen, a.lsmConnect, a.lsmBpfLock = o.LsmExec, o.LsmFileOpen, o.LsmConnect, o.LsmBpfLock
++		a.lsmFilePerm, a.lsmSockSend, a.lsmSockRecv = o.LsmFilePerm, o.LsmSockSend, o.LsmSockRecv
+ 		if err := a.attachEnforce(); err != nil {
+ 			a.Close()
+ 			return nil, err
+@@ -207,6 +217,22 @@
+ 		return fmt.Errorf("attach lsm/socket_connect: %w", err)
+ 	}
+ 	a.lsmConnectLink = l
++
++	// Revocation of already-open descriptors; these never apply policy rules.
++	for _, h := range []struct {
++		name string
++		prog *ebpf.Program
++	}{
++		{"file_permission", a.lsmFilePerm},
++		{"socket_sendmsg", a.lsmSockSend},
++		{"socket_recvmsg", a.lsmSockRecv},
++	} {
++		l, err = link.AttachLSM(link.LSMOptions{Program: h.prog})
++		if err != nil {
++			return fmt.Errorf("attach lsm/%s: %w", h.name, err)
++		}
++		a.links = append(a.links, l)
++	}
+ 	return nil
+ }
+ 
+@@ -576,7 +602,7 @@
+ 		}
+ 	}
+ 	closers := []ebpfCloser{&a.maps}
+-	for _, p := range []*ebpf.Program{a.traceExecve, a.traceOpenat, a.traceConnect, a.lsmExec, a.lsmFileOpen, a.lsmConnect, a.lsmBpfLock} {
++	for _, p := range []*ebpf.Program{a.traceExecve, a.traceOpenat, a.traceConnect, a.lsmExec, a.lsmFileOpen, a.lsmConnect, a.lsmBpfLock, a.lsmFilePerm, a.lsmSockSend, a.lsmSockRecv} {
+ 		if p != nil {
+ 			closers = append(closers, p)
+ 		}
+--- a/ebpf-agent/cmd/agent/main.go
++++ b/ebpf-agent/cmd/agent/main.go
+@@ -409,7 +409,7 @@
+ func hookSetDigest(mode lsmdetect.Mode, bpfLockEnabled bool) string {
+ 	var progs []string
+ 	if mode == lsmdetect.ModeEnforce {
+-		progs = []string{"lsm_exec", "lsm_file_open", "lsm_connect"}
++		progs = []string{"lsm_exec", "lsm_file_open", "lsm_connect", "lsm_file_perm", "lsm_sock_send", "lsm_sock_recv"}
+ 		if bpfLockEnabled {
+ 			progs = append(progs, "lsm_bpf")
+ 		}

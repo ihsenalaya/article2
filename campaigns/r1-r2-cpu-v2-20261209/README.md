@@ -26,6 +26,13 @@ Complete: 200 signed policies of 50 operations in 20 Pods (four blocks of five),
 
 Complete: 30 of 30 Pods evaluable (ten per case, ten blocks of three), revision build, one agent configuration, no retry. After revocation by status the kernel refused new reads, writes and IPv4 connections (20 of 20 Pods) but did not refuse reads, writes, sends and receives on descriptors opened before the revocation, a UDP datagram without connect(), or a new IPv6 connection (10 of 10 Pods each). A restarted container ran 7.1 to 8.2 s (median 7.6 s) before its first refusal (10 of 10 Pods). First refused IPv4 connection 8.5 to 9.6 s after the request. 32 minutes of lease; the first launch attempt was refused at admission and left no measurement.
 
+
+### REXT-B · corrected build (frozen, not yet run)
+
+[Protocol](protocol/REXT-R2-20261217-B/README.md) · [Slot order](protocol/REXT-R2-20261217-B/slots.csv) · [Source patch](protocol/REXT-R2-20261217-B/agent/revocation-hooks.patch)
+
+Series A is kept as published. REXT-B repeats the 30 Pods with a corrected agent (new `file_permission`, `socket_sendmsg`, `socket_recvmsg` hooks acting on revoked cgroups, IPv6 refused after revocation) and with the Pods created under the startup gate, so that a restarted container of a revoked Pod is held before it runs. The results of A and B are never merged.
+
 ### Previous series · 44 of 120 starts verified, series suspended
 
 [Interim review](review/S/S00-R3-20261216-A3-02/README.md) · [Evidence](experiments/S/S00-R3-20261216-A3-02/README.md) · [Protocol](protocol/S00-R3-20261216-A3-02/) · [Ledger](experiments/S/S00-R3-20261216-A3-02/ledger.jsonl)
