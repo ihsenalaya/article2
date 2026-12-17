@@ -1,0 +1,39 @@
+test_rotation_keeps_every_line (test_agentlog.AgentLog) ... ok
+test_window_excludes_older_lines (test_agentlog.AgentLog) ... ok
+test_build_semantics_run_gives_findings_not_failures (test_raudit.Audit)
+If the kernel did exactly what the build is documented to do, the criterion is missed by the variants without a hook or without a key. ... ok
+test_classification (test_raudit.Audit) ... ok
+test_control_failure_is_flagged (test_raudit.Audit) ... ok
+test_criterion_run (test_raudit.Audit) ... ok
+test_error_classes (test_raudit.Audit) ... ok
+test_every_variant_and_both_verdicts_are_exercised (test_raudit.Audit) ... ok
+test_flip_is_a_finding (test_raudit.Audit) ... ok
+test_residual_is_reported (test_raudit.Audit) ... ok
+test_wrong_series_and_tampering (test_raudit.Audit) ... ops.jsonl: FAILED
+sha256sum: WARNING: 1 computed checksum did NOT match
+ok
+test_allow_needs_effect (test_raudit.Judge) ... ok
+test_exec_failure_stage_is_reported (test_raudit.Judge) ... ok
+test_refusal_needs_eperm_and_no_effect (test_raudit.Judge) ... ok
+test_both_orders_are_used (test_raudit.Oracle) ... ok
+test_deterministic_and_counted (test_raudit.Oracle) ... ok
+test_every_variant_gets_four_operations_per_policy (test_raudit.Oracle) ... ok
+test_flags_roundtrip (test_raudit.Oracle) ... ok
+test_plan (test_raudit.Roster) ... ok
+test_fnv_matches_kernel_value (test_raudit.Tables) ... ok
+test_policy_tables (test_raudit.Tables) ... ok
+test_all_evaluable (test_rexec.Resume) ... ok
+test_failure_twice_is_counted_not_dropped (test_rexec.Resume) ... ok
+test_foreign_slot_and_held_class (test_rexec.Resume) ... ok
+test_open_block_stops_the_scan (test_rexec.Resume) ... ok
+test_retry_replaces_failure (test_rexec.Resume) ... ok
+test_run_block_unit_retries_once_and_resumes (test_rexec.Resume) ... {"utc": "2026-12-17T20:26:29.629052+00:00", "event": "classified", "series": "V22-R2-20261217-B", "slot": "V22-001", "unit": "B-01", "attempt": 1, "class": "non_evaluable", "reason": "x", "summary": "c842ed2e45932af5ae7ee475f050ae206dc06ac3c003c5332dd5cc9f23ce15ee"}
+{"utc": "2026-12-17T20:26:29.643325+00:00", "event": "classified", "series": "V22-R2-20261217-B", "slot": "V22-001-r2", "unit": "B-01", "attempt": 2, "class": "evaluable", "reason": "x", "summary": "3b943a2930852a166bbb371fd42ee2041a8f0616c3b7a1756dc35e998c1d75f1"}
+ok
+test_unfinished_try_raises (test_rexec.Resume) ... ok
+test_names_and_plan (test_rexec.Slots) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests
+
+OK
