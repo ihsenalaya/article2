@@ -22,7 +22,7 @@ Complete: 200 signed policies of 50 operations in 20 Pods (four blocks of five),
 
 ## V22 · Coverage of file, execution and network accesses (R2.4)
 
-Series `V22-R2-20261217-A` (protocol in `protocol/V22-R2-20261217-A/README.md`): 22 variants (direct, symbolic-link, `openat`, `openat2`, hard link, rename and bind mount for files; seven spellings and mechanisms of `execve`, `execveat`, `fexecve` and `/proc/self/fd` for programs; TCP and UDP over IPv4 and IPv6, `sendto` without `connect`, raw and packet sockets for the network) under an allow policy and a deny policy, plus a native control in each Pod. Two Pods, four repetitions per combination (the author asked for the smallest sample that answers the question). Status: frozen, no formal slot yet.
+Series `V22-R2-20261217-A` (protocol in `protocol/V22-R2-20261217-A/README.md`): 22 variants (direct, symbolic-link, `openat`, `openat2`, hard link, rename and bind mount for files; seven spellings and mechanisms of `execve`, `execveat`, `fexecve` and `/proc/self/fd` for programs; TCP and UDP over IPv4 and IPv6, `sendto` without `connect`, raw and packet sockets for the network) under an allow policy and a deny policy, plus a native control in each Pod. Two Pods, four repetitions per combination (the author asked for the smallest sample that answers the question). Status: the first attempt (`-A`) was stopped by a tooling defect before any formal slot (see its README); the series is rerun as `V22-R2-20261217-B`.
 
 ## REXT · Revocation of a Pod that stays active (R2.2 cases 3 to 5)
 
