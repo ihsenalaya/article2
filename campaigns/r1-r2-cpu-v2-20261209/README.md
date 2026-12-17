@@ -16,9 +16,9 @@ Complete at 48 slots (blocks B-01 to B-04), descriptive only: 48 of 48 evaluable
 
 ## E2 · Mixed permissions (R1.4)
 
-[Protocol](protocol/E2-R2-20261217-A/README.md) · [Slot order](protocol/E2-R2-20261217-A/slots.csv) · [Policies and expected verdicts](protocol/E2-R2-20261217-A/policies.json) · [Acquisition](experiments/E2/E2-R2-20261217-A/README.md)
+[Protocol](protocol/E2-R2-20261217-A/README.md) · [Slot order](protocol/E2-R2-20261217-A/slots.csv) · [Policies and expected verdicts](protocol/E2-R2-20261217-A/policies.json) · [Acquisition and results](experiments/E2/E2-R2-20261217-A/README.md) · [Independent review](review/E2/E2-REVIEW-20261217-A/README.md)
 
-Protocol frozen on 17 December 2026, formal series starting: 200 signed policies of 50 operations (10 000 decisions) in 20 Pods, four blocks of five, one configuration of the revision build. In progress.
+Complete: 200 signed policies of 50 operations in 20 Pods (four blocks of five), revision build, one configuration. 10 000 of 10 000 decisions evaluable and equal to the independent evaluator: 0 undue allow, 0 wrongful deny, 0 inconclusive (exact 95 % upper limit 0.04 % of decisions, 1.83 % of policies). 55 minutes in total. Prefix, glob, range, IPv6, UDP and open-descriptor cases are not implemented by the build and are not performed.
 
 ### Previous series · 44 of 120 starts verified, series suspended
 
