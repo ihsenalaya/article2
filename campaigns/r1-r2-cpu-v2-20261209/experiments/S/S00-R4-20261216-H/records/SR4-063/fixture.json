@@ -1,0 +1,99 @@
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "name": "rgs-sr4-063-b08d6b77",
+    "namespace": "run-rgs-sr4-063-b08d6b77"
+  },
+  "spec": {
+    "nodeName": "runtimeguard-worker-a",
+    "restartPolicy": "Never",
+    "automountServiceAccountToken": false,
+    "terminationGracePeriodSeconds": 1,
+    "activeDeadlineSeconds": 155,
+    "containers": [
+      {
+        "name": "probe",
+        "image": "ghcr.io/ihsenalaya/runtimeguard-qcpu-probe@sha256:3bbf19438b5d5453d0e8a7a2344047c54148dd3cdc2f361d0827d37d9a782c7b",
+        "imagePullPolicy": "Never",
+        "command": [
+          "/probe"
+        ],
+        "env": [
+          {
+            "name": "GODEBUG",
+            "value": "asyncpreemptoff=1"
+          },
+          {
+            "name": "RG_S_TRIAL",
+            "value": "be07582ef2f5cd1e36bbd996648c197a"
+          },
+          {
+            "name": "RG_S_PILOT",
+            "value": "10.44.1.30"
+          }
+        ]
+      }
+    ],
+    "runtimeClassName": "rgstartup",
+    "volumes": [
+      {
+        "name": "credentials",
+        "projected": {
+          "sources": [
+            {
+              "serviceAccountToken": {
+                "path": "token",
+                "expirationSeconds": 3600
+              }
+            },
+            {
+              "configMap": {
+                "name": "kube-root-ca.crt",
+                "items": [
+                  {
+                    "key": "ca.crt",
+                    "path": "ca.crt"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "work",
+        "emptyDir": {}
+      }
+    ],
+    "initContainers": [
+      {
+        "name": "launcher",
+        "image": "ghcr.io/ihsenalaya/runtimeguard-qcpu-runtime-guard-launcher@sha256:2ebfaf83fe412e1fcc89ad66a3c0a4c09cf98b64475647125e10106851203c5f",
+        "imagePullPolicy": "Never",
+        "command": [
+          "/runtime-guard-launcher"
+        ],
+        "args": [
+          "--policy-name=rgs-sr4-063-b08d6b77",
+          "--policy-namespace=run-rgs-sr4-063-b08d6b77",
+          "--poll-interval=100ms",
+          "--timeout=90s",
+          "--hold=0s",
+          "--ready-file=/shared/ready"
+        ],
+        "volumeMounts": [
+          {
+            "name": "credentials",
+            "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+            "readOnly": true
+          },
+          {
+            "name": "work",
+            "mountPath": "/shared"
+          }
+        ]
+      }
+    ]
+  }
+}
