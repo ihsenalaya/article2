@@ -16,9 +16,9 @@ BETWEEN_HOSTS_NS=50_000_000 # unused by REXT (no cross-host delay is reported); 
 OPS=0                       # unused (kept for the shared tooling)
 
 # Reservation of the series (one segment): every figure is a ceiling, the series stops at the end of the last block that fits.
-HORIZON_S=9000              # approved seconds of the lease
+HORIZON_S=6000              # approved seconds of the lease (Amendment 1: 9000 before the first launch attempt, see the protocol)
 EXIT_MARGIN_S=1200          # time kept at the end to stop and verify the machines
-TOTAL_S=7200                # time the whole series (setup, calibration, ten blocks) is allowed to need
+TOTAL_S=4800                # time the whole series (setup, calibration, ten blocks) is allowed to need (Amendment 1: 7200)
 CAP_USD='3.00'              # compute cap of the lease
 FORMAL_START_LIMIT_S=2700   # the first formal slot starts before this many seconds of the lease
 PILOT_BUDGET_S=900          # time the three calibration slots and the freeze are allowed to need

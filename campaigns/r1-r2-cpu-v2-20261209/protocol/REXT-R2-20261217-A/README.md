@@ -95,8 +95,8 @@ reported for the 30 Pods. No hypothesis test is made. Nothing is extrapolated to
 
 ## Segments, cost and publication
 
-One reservation of 9 000 s and 3.00 USD covers the series (set-up, three calibration Pods, ten blocks, release); the series itself is allowed 7 200 s. The measured duration of a Pod in
-the development session is 45 to 55 s, so the 30 Pods take about 30 minutes, plus set-up and calibration. The series stops at the end of the last block that fits; a position that does not run
+One reservation of 6 000 s and 3.00 USD covers the series (set-up, three calibration Pods, ten blocks, release); the series itself is allowed 4 800 s (see Amendment 1: the first figures were 9 000 s and 7 200 s). The measured duration of a Pod in
+the development session is 45 to 55 s, so the 30 Pods take about 30 minutes, plus set-up and calibration (about 60 minutes in all, retries included up to the 4 800 s). The series stops at the end of the last block that fits; a position that does not run
 is declared, not dropped. Results are published after every block. No archive is edited after it is sealed. The campaign cap (70 USD, 60 h cumulative, no GPU) applies.
 
 ## Limits written before the series
