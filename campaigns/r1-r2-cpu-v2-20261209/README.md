@@ -10,7 +10,9 @@
 
 ## R · Revocation latency under polling and watch
 
-[Protocol](protocol/R00-R2-20261217-A/README.md) · [Slot order](protocol/R00-R2-20261217-A/slots.csv) · [Acquisition](experiments/R/R00-R2-20261217-A/README.md)
+[Protocol](protocol/R00-R2-20261217-A/README.md) · [Amendment 1: 48 slots instead of 240](protocol/R00-R2-20261217-A/AMENDMENT-1.md) · [Slot order](protocol/R00-R2-20261217-A/slots.csv) · [Acquisition and results](experiments/R/R00-R2-20261217-A/README.md) · [Independent review](review/R/R-REVIEW-20261217-A/README.md)
+
+Complete at 48 slots (blocks B-01 to B-04), descriptive only: 48 of 48 evaluable, no retry, no hold. Watch with a 10 s fallback revoked in 7 to 67 ms, polling at 10 s in 5.1 to 5.4 s; first revoked evidence 15 to 24 s.
 
 ### Previous series · 44 of 120 starts verified, series suspended
 
