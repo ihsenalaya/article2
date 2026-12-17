@@ -328,6 +328,11 @@ spec:
                 format: int64
                 minimum: 1
                 type: integer
+              lossUnknown:
+                type: boolean
+              trustBinding:
+                type: string
+                pattern: ^[a-f0-9]{64}$
               hookSetDigest:
                 description: |-
                   HookSetDigest is a deterministic hash of which eBPF hooks are
@@ -435,14 +440,14 @@ spec:
                 format: date-time
                 type: string
               signature:
-                description: Signature is the Ed25519 signature over this evidence's
-                  payload.
+                description: Signature authenticates the evidence payload.
                 properties:
                   algorithm:
                     default: ed25519
                     description: Algorithm identifies the signature scheme.
                     enum:
                     - ed25519
+                    - ecdsa-p256-sha256
                     type: string
                   expiresAt:
                     description: ExpiresAt bounds the evidence's validity window.
@@ -462,7 +467,7 @@ spec:
                     pattern: ^[a-f0-9]{64}$
                     type: string
                   signature:
-                    description: Signature is the hex-encoded Ed25519 signature over
+                    description: Signature is the hex-encoded signature over
                       the canonical payload.
                     pattern: ^[a-f0-9]{128}$
                     type: string

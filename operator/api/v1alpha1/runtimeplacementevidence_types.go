@@ -97,14 +97,11 @@ type AgentIntegrityObserved struct {
 	RTMRIndex *int32 `json:"rtmrIndex,omitempty"`
 }
 
-// EvidenceSignature is the Ed25519 signature block over the canonical JSON
-// encoding of this evidence's payload fields (spec + the status fields other
-// than Signature itself), following the article 1 signing convention
-// (github.com/imperium/ai-sovereign-finops-operator/pkg/crypto: CanonicalJSON
-// + SHA-256, then Ed25519 over the canonical bytes, hex-encoded).
+// EvidenceSignature covers canonical JSON with Ed25519 or a domain-separated
+// SHA-256 digest with P-256. The verifier independently pins the algorithm.
 type EvidenceSignature struct {
 	// Algorithm identifies the signature scheme.
-	// +kubebuilder:validation:Enum=ed25519
+	// +kubebuilder:validation:Enum=ed25519;ecdsa-p256-sha256
 	// +kubebuilder:default=ed25519
 	Algorithm string `json:"algorithm"`
 
@@ -116,7 +113,7 @@ type EvidenceSignature struct {
 	// +kubebuilder:validation:Pattern=`^[a-f0-9]{64}$`
 	PayloadDigest string `json:"payloadDigest"`
 
-	// Signature is the hex-encoded Ed25519 signature over the canonical payload.
+	// Signature is the hex-encoded signature (Ed25519 or fixed-width P-256 r||s) over the canonical payload.
 	// +kubebuilder:validation:Pattern=`^[a-f0-9]{128}$`
 	Signature string `json:"signature"`
 
@@ -231,6 +228,14 @@ type RuntimePlacementEvidenceStatus struct {
 	// detachment/reattachment a verifier can check.
 	// +optional
 	HookSetDigest string `json:"hookSetDigest,omitempty"`
+
+	// LossUnknown records an unreadable or reset event counter.
+	// +optional
+	LossUnknown bool `json:"lossUnknown,omitempty"`
+	// TrustBinding is the externally pinned attestation and request context hash.
+	// +optional
+	// +kubebuilder:validation:Pattern=`^[a-f0-9]{64}$`
+	TrustBinding string `json:"trustBinding,omitempty"`
 
 	// EvidenceMode reflects whether this evidence was produced under real
 	// BPF-LSM enforcement, a simulated/audit-only fallback (e.g. this kernel's

@@ -1,0 +1,99 @@
+sha256:30b9083edd52697db58435f741da552408285bb4bcee0b08bd30e0c7379f8293
+customresourcedefinition.apiextensions.k8s.io/runtimeplacementevidences.aiops.imperium.io created
+customresourcedefinition.apiextensions.k8s.io/runtimeplacementevidences.aiops.imperium.io condition met
+schema retained ed25519
+schema retained ecdsa-p256-sha256
+schema rejected unsupported algorithm
+job.batch/tpm-rehearsal created
+job.batch/tpm-rehearsal condition met
+SOFTWARE TPM / SYNTHETIC CLOUD, POLICY, GPU AND KUBERNETES INPUTS / NO HARDWARE APPROVAL
+TPM emulator version 0.7.1, Copyright (c) 2014-2021 IBM Corp.
+=== RUN   TestSigningSourceExcludesMixing
+--- PASS: TestSigningSourceExcludesMixing (0.00s)
+=== RUN   TestTPMChain
+    tpm_integration_test.go:99: swtpm AK certified T and signed a fresh quote for PCRs 0,2,4,7
+=== RUN   TestTPMChain/wrong-AK
+=== RUN   TestTPMChain/bad-certification
+=== RUN   TestTPMChain/bad-quote
+=== RUN   TestTPMChain/changed-public
+=== RUN   TestTPMChain/unapproved-PCR
+=== RUN   TestTPMChain/stale-challenge
+=== RUN   TestTPMChain/other-UID
+=== RUN   TestTPMChain/other-GPU
+=== RUN   TestTPMChain/other-recipient
+=== RUN   TestTPMChain/other-policy
+=== RUN   TestTPMChain/other-assignment
+=== RUN   TestTPMChain/other-session
+=== RUN   TestTPMChain/other-generation
+=== RUN   TestTPMChain/other-decision
+=== RUN   TestTPMChain/other-leaf
+=== RUN   TestTPMChain/KBS-violation
+=== RUN   TestTPMChain/KBS-loss
+=== RUN   TestTPMChain/KBS-stale
+=== RUN   TestTPMChain/KBS-invalid-verifier
+=== RUN   TestTPMChain/KBS-negative-authorization
+=== RUN   TestTPMChain/KBS-unknown-root
+=== RUN   TestTPMChain/KBS-expired-gpu
+=== RUN   TestTPMChain/KBS-other-device
+=== RUN   TestTPMChain/KBS-corrupt-cert
+=== RUN   TestTPMChain/KBS-invalid-gpu-signature
+=== RUN   TestTPMChain/KBS-wrong-lot
+=== RUN   TestTPMChain/KBS-wrong-sequence
+=== RUN   TestTPMChain/KBS-other-nonce
+=== RUN   TestTPMChain/KBS-no-possession
+=== RUN   TestTPMChain/KBS-invalid-quote
+=== RUN   TestTPMChain/KBS-altered-T
+    tpm_integration_test.go:226: KBS test key recovered once, replay refused. HardwareVerified=false ProductionRelease=false
+    tpm_integration_test.go:229: native agent -> P-256 -> external verifier: positive, violation, loss, read error and wrong binding
+=== RUN   TestTPMChain/lot
+=== RUN   TestTPMChain/sequence
+=== RUN   TestTPMChain/release-challenge
+=== RUN   TestTPMChain/cpu-proof
+=== RUN   TestTPMChain/gpu-proof
+=== RUN   TestTPMChain/algorithm
+=== RUN   TestTPMChain/substituted-leaf
+=== RUN   TestTPMChain/tampered-T
+    tpm_integration_test.go:264: password-only signature rejected
+    tpm_integration_test.go:270: signing refused after PCR 7 change: PolicyPCR: TPM_RC_VALUE (parameter 1): value is out of range or is not correct for the context
+--- PASS: TestTPMChain (0.66s)
+    --- PASS: TestTPMChain/wrong-AK (0.11s)
+    --- PASS: TestTPMChain/bad-certification (0.00s)
+    --- PASS: TestTPMChain/bad-quote (0.00s)
+    --- PASS: TestTPMChain/changed-public (0.00s)
+    --- PASS: TestTPMChain/unapproved-PCR (0.00s)
+    --- PASS: TestTPMChain/stale-challenge (0.00s)
+    --- PASS: TestTPMChain/other-UID (0.00s)
+    --- PASS: TestTPMChain/other-GPU (0.00s)
+    --- PASS: TestTPMChain/other-recipient (0.00s)
+    --- PASS: TestTPMChain/other-policy (0.00s)
+    --- PASS: TestTPMChain/other-assignment (0.00s)
+    --- PASS: TestTPMChain/other-session (0.00s)
+    --- PASS: TestTPMChain/other-generation (0.00s)
+    --- PASS: TestTPMChain/other-decision (0.00s)
+    --- PASS: TestTPMChain/other-leaf (0.00s)
+    --- PASS: TestTPMChain/KBS-violation (0.00s)
+    --- PASS: TestTPMChain/KBS-loss (0.00s)
+    --- PASS: TestTPMChain/KBS-stale (0.00s)
+    --- PASS: TestTPMChain/KBS-invalid-verifier (0.00s)
+    --- PASS: TestTPMChain/KBS-negative-authorization (0.01s)
+    --- PASS: TestTPMChain/KBS-unknown-root (0.00s)
+    --- PASS: TestTPMChain/KBS-expired-gpu (0.00s)
+    --- PASS: TestTPMChain/KBS-other-device (0.00s)
+    --- PASS: TestTPMChain/KBS-corrupt-cert (0.00s)
+    --- PASS: TestTPMChain/KBS-invalid-gpu-signature (0.00s)
+    --- PASS: TestTPMChain/KBS-wrong-lot (0.00s)
+    --- PASS: TestTPMChain/KBS-wrong-sequence (0.00s)
+    --- PASS: TestTPMChain/KBS-other-nonce (0.00s)
+    --- PASS: TestTPMChain/KBS-no-possession (0.00s)
+    --- PASS: TestTPMChain/KBS-invalid-quote (0.00s)
+    --- PASS: TestTPMChain/KBS-altered-T (0.00s)
+    --- PASS: TestTPMChain/lot (0.00s)
+    --- PASS: TestTPMChain/sequence (0.00s)
+    --- PASS: TestTPMChain/release-challenge (0.00s)
+    --- PASS: TestTPMChain/cpu-proof (0.00s)
+    --- PASS: TestTPMChain/gpu-proof (0.00s)
+    --- PASS: TestTPMChain/algorithm (0.00s)
+    --- PASS: TestTPMChain/substituted-leaf (0.00s)
+    --- PASS: TestTPMChain/tampered-T (0.00s)
+PASS
+Disposable local kind cluster removed
