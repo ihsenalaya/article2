@@ -1,0 +1,18 @@
+baseline bd26492b78b6b5d469f06a7aa07e2cf3152eeaa4
+main.go 1e77e35d9e72ec005153edb16301d877785cb5fbdcf64c57fe77eea902b71ec7
+common.h 8492bc7384767f7379a4ec5e061929ef26376e43a6ff2878cf806c0b5b0b87e7
+agent.bpf.c 12decff7744a5a69d3e7cca0b1a1add34c83ea0785f3f76456212f83237efa38
+received="" default=deny enforcement=0
+received="audit" default=deny enforcement=0
+received="enforce" default=deny enforcement=1
+enforce=0 override=0 decision=1 mode=1 return=0
+enforce=1 override=0 decision=1 mode=1 return=-1
+revision 5161f7c6979f37245fca8cea7813a7b158d8e0fa
+main.go 34878864bcda3b252aae9b37f356fd7e7c15d10fd6400cd78461ee964f29fb4b
+common.h 8f3fe6fcc04f56d4cfb0213ee6ed3ab02f3ef7b860fa2c4e15b59e72a623a9dd
+agent.bpf.c a5caa106be4204cfde8f92391950704d4cf00c4be9d3303d9f9d6eb098401ecf
+untrusted path: invalidate -> RevokeCgroup (source check)
+enforce=0 override=0 decision=1 mode=1 return=0
+enforce=1 override=0 decision=1 mode=1 return=-1
+enforce=0 override=1 decision=1 mode=1 return=-1
+enforce=1 override=1 decision=1 mode=1 return=-1

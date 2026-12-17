@@ -17,7 +17,8 @@
 | [S00-R4-20261216-C](experiments/S/S00-R4-20261216-C/README.md) | Cancelled by the operator during qualification | Setup, SC02 and SC03 completed. Operator stop at 21:14:36 UTC. Zero pilots and formal starts. Restored and deallocated. |
 | [S00-R4-20261216-D](experiments/S/S00-R4-20261216-D/README.md) | Stopped at pre-enrollment | Transient LSM program linking after boot treated as fatal. Zero controls, pilots and formal starts. Restored and deallocated. |
 | [S00-R4-20261216-E](experiments/S/S00-R4-20261216-E/README.md) | Stopped at start 51 | 50 verified starts (12 whole blocks and two starts of block 13). Start 51 had only signature-invalid signed reports. Restored and deallocated. See [incident](experiments/S/S00-R4-20261216-E/incident.json). |
-| [S00-R4-20261216-F](experiments/S/S00-R4-20261216-F/README.md) | Fresh registration | Same balanced roster and design. 0/120 at registration. A Pod with only signature-invalid reports is counted as non-evaluable. |
+| [S00-R4-20261216-F](experiments/S/S00-R4-20261216-F/README.md) | Stopped in qualification | A control-plane audit directory left by R4-E was still present. Zero pilots and formal starts. Restored and deallocated. See [incident](experiments/S/S00-R4-20261216-F/incident.json). |
+| [S00-R4-20261216-G](experiments/S/S00-R4-20261216-G/README.md) | Fresh registration | Same balanced roster, design and non-evaluable rule as F. 0/120 at registration. |
 | R2.6 | Historical C3 re-read | No new C3 measurement. |
 | Other studies | Outside this session | See [existing V2 performance status](formal/STATUS.md). |
 

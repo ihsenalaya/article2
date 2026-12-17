@@ -1,0 +1,14 @@
+{
+  "cause": "The qualification stages the API audit configuration under a fixed control-plane directory and refuses to stage over an existing one. The directory written by R4-E during its own audit staging was still present on the persistent control-plane disk, because the restoration puts back the original API server manifest but does not remove the staging directory. R4-F was the first series to reuse the same control-plane disk after a series that had reached the audit stage.",
+  "controls_completed": 4,
+  "error": "sudo test ! -e /etc/kubernetes/rg-sc09-s00-r4 returned 1",
+  "formal_reservations": 0,
+  "formal_starts": 0,
+  "handling": "Before the removal the API log in the directory was confirmed byte-identical to the retained copy, and the API server manifest was confirmed identical to the original. The directory and its helper script were then removed by hand, the four VM were deallocated, and R4-G reuses the same design.",
+  "pooling": "Nothing from this reservation is pooled into any denominator.",
+  "qualified_pilots": 0,
+  "reservation_id": "c3e5591c77e6d84a40c02dc2be37a2d8",
+  "restored_and_deallocated": true,
+  "series": "S00-R4-20261216-F",
+  "stage": "qualification, audit staging, after setup and controls SC02, SC03, SC04 and SC08"
+}
