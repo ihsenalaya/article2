@@ -1,0 +1,32 @@
+[Unit]
+Description=RuntimeGuard H0 single-use OCI transport
+After=network-online.target k3s.service
+Requires=k3s.service
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/python3 -I -B /opt/runtimeguard/h100/relay.py
+User=root
+Group=root
+UMask=0077
+RuntimeDirectory=runtimeguard
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+Restart=no
+RuntimeMaxSec=105
+TimeoutStopSec=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX AF_INET
+RestrictNamespaces=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ReadWritePaths=/run/runtimeguard
+StandardOutput=null
+StandardError=journal
