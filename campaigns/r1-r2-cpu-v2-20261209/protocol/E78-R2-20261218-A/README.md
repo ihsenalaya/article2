@@ -99,7 +99,7 @@ Eight calibration slots (`pilot.csv`, never counted, kept) run first in the same
 * The worker has 8 vCPU and the load generator of Nginx runs on the same worker, so absolute figures are not comparable with other machines; differences are what the series measures.
 * A **development session** on the same bench (all configurations and applications, a complete block and a repeat, on the same code) precedes the freeze; it fixed the number of blocks and the defects listed in the README of the results. Its outputs are not part of the results and are not published.
 * Host clock source, lease, stop guard and archive sealing are those of the previous series of the campaign.
-* The reservation module of the previous series caps one lease at 6 h and 6.50 USD. This series needs one lease of 9 h 10 min (estimated compute cost about 7.3 USD at 0.794 USD/h), so the per-lease caps of the module were raised to 10 h and 11.00 USD before any slot was run. The cumulative campaign cap (70 USD, 60 h), enforced by the allowance ledger, is unchanged.
+* The reservation module of the previous series caps one lease at 6 h and 6.50 USD. This series needs one lease of 9 h 10 min (estimated compute cost about 7.3 USD at 0.794 USD/h), so the per-lease caps of the module and the matching 6 h admission bound of the independent release guard were raised to 10 h and 11.00 USD before any slot was run. A first launch attempt was refused by the release guard (ticket longer than 6 h) before any machine was started; its reservation record is kept under `attempt-1`. The cumulative campaign cap (70 USD, 60 h), enforced by the allowance ledger, is unchanged.
 
 ## Not performed ("non réalisé")
 
