@@ -1,0 +1,194 @@
+{
+ "accounting": {
+  "attempted": 2000000,
+  "drop_count_equals_report": true,
+  "dropped_equals_report": true,
+  "node_dropped": 1476,
+  "node_emitted": 1998532,
+  "node_generated": 2000008,
+  "off_target_events": 7,
+  "report_drop_count_delta": 1476,
+  "report_equals_emitted": true,
+  "report_events_dropped": 1476,
+  "report_processed": 1998532
+ },
+ "agent": {
+  "agent_cores": 0.4534102047141481,
+  "agent_mem_mib": 91.75,
+  "agent_system_cores": 0.05834528658121709,
+  "agent_user_cores": 0.3950650047139247,
+  "host_busy": 0.021223912274495937,
+  "window_s": 11.549878996
+ },
+ "arm": "revision",
+ "bench": {
+  "agent_image": "localhost/runtimeguard-r-agent@sha256:9010d6c379bb18328447072243e474c70f1ed20b94589e438ddb7bced9dba3b4",
+  "cpus": {
+   "node": {
+    "allocatable": "8",
+    "capacity": "8"
+   },
+   "nproc": 2,
+   "online": "0-7",
+   "siblings": "0-1",
+   "slices": {
+    "init.scope": "0-1",
+    "kubepods.slice": "0-1",
+    "system.slice": "0-1",
+    "user.slice": "0-1"
+   },
+   "tasks": 53,
+   "unconfined": [
+    "0-1",
+    "0-7"
+   ]
+  },
+  "programs": 26,
+  "ring": {
+   "event_counters": {
+    "id": 68,
+    "max_entries": 4,
+    "type": "percpu_array"
+   },
+   "events": {
+    "id": 69,
+    "max_entries": 1048576,
+    "type": "ringbuf"
+   }
+  }
+ },
+ "boot": "c4e80180-0bc0-4d27-8702-afa9532fab23",
+ "config": "B1",
+ "counters": {
+  "absolute": {
+   "idle": {
+    "dropped": 11183274,
+    "emitted": 40747551,
+    "generated": 51930825,
+    "lsm_hook_entered": 53278533
+   },
+   "settled": {
+    "dropped": 11184750,
+    "emitted": 42746083,
+    "generated": 53930833,
+    "lsm_hook_entered": 55289048
+   }
+  },
+  "at_end_of_load": {
+   "dropped": 1476,
+   "emitted": 1998532,
+   "generated": 2000008,
+   "lsm_hook_entered": 2004868
+  },
+  "identity_holds": true,
+  "identity_holds_at_end": true,
+  "load": {
+   "dropped": 1476,
+   "emitted": 1998532,
+   "generated": 2000008,
+   "lsm_hook_entered": 2006171
+  },
+  "loss_fraction": 0.000737997048011808
+ },
+ "findings": [],
+ "kind": "ladder",
+ "level": "L7",
+ "load": {
+  "achieved_rate": 199993.2932249117,
+  "attempted": 2000000,
+  "device": "plain",
+  "elapsed_s": 10.00033535,
+  "failed": 0,
+  "first_errno": 0,
+  "iterations": 2000000,
+  "offered_opens": 2000000,
+  "offered_rate": 200000,
+  "processes": 1,
+  "trigger": "exec"
+ },
+ "mode": "enforce",
+ "name": "rgs-b1-025-41dc2210",
+ "offered_rate": 200000,
+ "outcome": "complete",
+ "slot": "B1-025",
+ "windows": {
+  "after": {
+   "as_expected": true,
+   "behavior": {
+    "execAllowed": 1,
+    "fileOpenAllowed": 1998531
+   },
+   "behavior_delta": {
+    "execAllowed": 0,
+    "fileOpenAllowed": 0
+   },
+   "conformance": "conform",
+   "drop_count": 11184750,
+   "drop_count_delta": 0,
+   "events_dropped": 0,
+   "expected": "conform",
+   "heartbeat": "2026-12-18T11:34:04Z",
+   "loss": false,
+   "sequence": 3,
+   "verifier": {
+    "authorized_and_compliant": true,
+    "completeness": "conformance=\"conform\" eventsDroppedSinceLastEvidence=0 dropCount=11184750",
+    "completeness_passed": true,
+    "rc": 0,
+    "valid": true
+   },
+   "verifier_as_expected": true,
+   "violation": false
+  },
+  "before": {
+   "as_expected": true,
+   "behavior": {},
+   "behavior_delta": {},
+   "conformance": "conform",
+   "drop_count": 11183274,
+   "drop_count_delta": null,
+   "events_dropped": 0,
+   "expected": "conform",
+   "heartbeat": "2026-12-18T11:33:04Z",
+   "loss": false,
+   "sequence": 1,
+   "verifier": {
+    "authorized_and_compliant": true,
+    "completeness": "conformance=\"conform\" eventsDroppedSinceLastEvidence=0 dropCount=11183274",
+    "completeness_passed": true,
+    "rc": 0,
+    "valid": true
+   },
+   "verifier_as_expected": true,
+   "violation": false
+  },
+  "during": {
+   "as_expected": true,
+   "behavior": {
+    "execAllowed": 1,
+    "fileOpenAllowed": 1998531
+   },
+   "behavior_delta": {
+    "execAllowed": 1,
+    "fileOpenAllowed": 1998531
+   },
+   "conformance": "incomplete",
+   "drop_count": 11184750,
+   "drop_count_delta": 1476,
+   "events_dropped": 1476,
+   "expected": "incomplete",
+   "heartbeat": "2026-12-18T11:33:34Z",
+   "loss": true,
+   "sequence": 2,
+   "verifier": {
+    "authorized_and_compliant": false,
+    "completeness": "conformance=\"incomplete\" eventsDroppedSinceLastEvidence=1476 dropCount=11184750",
+    "completeness_passed": false,
+    "rc": 1,
+    "valid": false
+   },
+   "verifier_as_expected": true,
+   "violation": false
+  }
+ }
+}
