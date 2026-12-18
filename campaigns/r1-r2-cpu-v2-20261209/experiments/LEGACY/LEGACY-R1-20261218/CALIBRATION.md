@@ -9,3 +9,7 @@ The amendment extends confinement to the remaining guest management group and ve
 ## Recovery and second calibration
 
 Session 20261218T223309Z-solo began on a fresh boot. All five groups had empty configured masks and effective lists of 0–7 at baseline. The [hardware record](20261218T223309Z-solo-hardware.json) records the active kubelet configuration and the restricted lists. The four-Pod follow-up passed all 16 worker scans. The four application processes spanned the common window. All four policies activated and every UID had a verified report signed within that window under the stated timing assumptions. The two bracketing event counter reads showed no increments. There were 48 complete clock exchanges within the 40 s hold. Only then was the formal roster released.
+
+## Between E4 deployments 2 and 3
+
+The ledger size limit is unrelated to the number of free Pod slots. At 23:08:58 UTC on 18 December the supervisor found 1,008,785 value bytes already in the 1 MiB decision ledger, leaving less than the reserved allowance of 430 bytes for each of the next 100 identities. This occurred before any third E4 request. No deployment was truncated. The first 22 formal positions and their releases remained intact. The original template and all five 0–7 effective masks were independently checked before shutdown. The next segment repeats the excluded calibration. Admission may wait in 30 s increments for verified test records to expire. No operation shortens the 1,800 s decision lifetime or the 60 s margin. No trial clock includes this wait.

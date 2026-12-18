@@ -298,7 +298,20 @@ def attempt(row,pilot):
     check()
     setup_legacy.idle(workers)
     assert setup_legacy.agent(A)==read(out/'setup.json')['agent'],'agent identity'
-    retire.prepare(pub,private,out,row['slot'],row['pods'])
+    # A full ledger is an admission constraint. Wait for normal expiry
+    # between deployments, without touching live entries or a trial clock.
+    while True:
+        try:
+            retire.prepare(pub,private,out,row['slot'],row['pods'])
+            break
+        except ValueError as exc:
+            if str(exc)!='not enough space for new decisions':raise
+            check()
+            if time.time()+930>lease['start_cutoff']:raise
+            beat(row['slot']+' awaiting expired lab records')
+            time.sleep(30)
+            setup_legacy.idle(workers)
+            assert setup_legacy.agent(A)==read(out/'setup.json')['agent']
     prefix=secrets.token_hex(6)
     tag='rgs-lg-'+prefix
     ns='run-'+tag
