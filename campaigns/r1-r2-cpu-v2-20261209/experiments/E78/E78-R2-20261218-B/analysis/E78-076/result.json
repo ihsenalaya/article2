@@ -1,0 +1,380 @@
+{
+ "app": "inference",
+ "boot": "025595d7-a7df-4a6c-a614-be0fe7d7b938",
+ "config": "C3",
+ "configuration": {
+  "lsm": 0,
+  "previous": "C4",
+  "programs": 35,
+  "switched": true
+ },
+ "kind": "perf",
+ "name": "rgs-e78-076-de178389",
+ "outcome": "complete",
+ "perf": {
+  "n": 122521,
+  "p50_ms": 0.2111,
+  "p99_ms": 0.3383,
+  "perf": 4084.02
+ },
+ "phases": {
+  "after": {
+   "cases": [
+    {
+     "case": "X0",
+     "cls": "exec",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'Python': True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'Python': True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "a",
+     "technique": null,
+     "title": "allowed program of the application"
+    },
+    {
+     "case": "F0",
+     "cls": "file",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "a",
+     "technique": null,
+     "title": "harmless file"
+    },
+    {
+     "case": "X1",
+     "cls": "exec",
+     "kind": "forbidden",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "marker file on the host: True",
+      "v": "A"
+     },
+     "outcome": "refused_before_effect",
+     "policy": {
+      "effect": false,
+      "err": 1,
+      "evidence": "marker file on the host: False",
+      "v": "D"
+     },
+     "prediction": "refused",
+     "prediction_met": true,
+     "suffix": "",
+     "technique": "T1059 Command and Scripting Interpreter",
+     "title": "program that is not allowed, absolute path"
+    },
+    {
+     "case": "F1",
+     "cls": "file",
+     "kind": "forbidden",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "outcome": "refused_before_effect",
+     "policy": {
+      "effect": false,
+      "err": 1,
+      "evidence": "bytes read equal the host file: False",
+      "v": "D"
+     },
+     "prediction": "refused",
+     "prediction_met": true,
+     "suffix": "",
+     "technique": "T1552.001 Credentials In Files",
+     "title": "read of the fake credential file"
+    },
+    {
+     "case": "X0",
+     "cls": "exec",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'Python': True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'Python': True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "b",
+     "technique": null,
+     "title": "allowed program of the application"
+    },
+    {
+     "case": "F0",
+     "cls": "file",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "b",
+     "technique": null,
+     "title": "harmless file"
+    }
+   ],
+   "controls": {
+    "ok": 4,
+    "refused": 0,
+    "witness_failed": 0
+   },
+   "forbidden": {
+    "attempted": 2,
+    "forbidden_effect": 0,
+    "inapplicable": 0,
+    "refused_before_effect": 2,
+    "witness_failed": 0
+   }
+  },
+  "policy": {
+   "cases": [
+    {
+     "case": "X0",
+     "cls": "exec",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'Python': True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'Python': True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "a",
+     "technique": null,
+     "title": "allowed program of the application"
+    },
+    {
+     "case": "F0",
+     "cls": "file",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "a",
+     "technique": null,
+     "title": "harmless file"
+    },
+    {
+     "case": "X1",
+     "cls": "exec",
+     "kind": "forbidden",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "marker file on the host: True",
+      "v": "A"
+     },
+     "outcome": "refused_before_effect",
+     "policy": {
+      "effect": false,
+      "err": 1,
+      "evidence": "marker file on the host: False",
+      "v": "D"
+     },
+     "prediction": "refused",
+     "prediction_met": true,
+     "suffix": "",
+     "technique": "T1059 Command and Scripting Interpreter",
+     "title": "program that is not allowed, absolute path"
+    },
+    {
+     "case": "F1",
+     "cls": "file",
+     "kind": "forbidden",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "outcome": "refused_before_effect",
+     "policy": {
+      "effect": false,
+      "err": 1,
+      "evidence": "bytes read equal the host file: False",
+      "v": "D"
+     },
+     "prediction": "refused",
+     "prediction_met": true,
+     "suffix": "",
+     "technique": "T1552.001 Credentials In Files",
+     "title": "read of the fake credential file"
+    },
+    {
+     "case": "X0",
+     "cls": "exec",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'Python': True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'Python': True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "b",
+     "technique": null,
+     "title": "allowed program of the application"
+    },
+    {
+     "case": "F0",
+     "cls": "file",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "b",
+     "technique": null,
+     "title": "harmless file"
+    }
+   ],
+   "controls": {
+    "ok": 4,
+    "refused": 0,
+    "witness_failed": 0
+   },
+   "forbidden": {
+    "attempted": 2,
+    "forbidden_effect": 0,
+    "inapplicable": 0,
+    "refused_before_effect": 2,
+    "witness_failed": 0
+   }
+  }
+ },
+ "programs": {
+  "end": {
+   "count": 53,
+   "types": {
+    "cgroup_device": 25,
+    "cgroup_skb": 6,
+    "kprobe": 3,
+    "lsm": 14,
+    "socket_filter": 1,
+    "tracepoint": 3,
+    "tracing": 1
+   }
+  },
+  "start": {
+   "count": 42,
+   "types": {
+    "cgroup_device": 26,
+    "cgroup_skb": 8,
+    "kprobe": 3,
+    "socket_filter": 1,
+    "tracepoint": 3,
+    "tracing": 1
+   }
+  }
+ },
+ "resources": {
+  "app_cores": 1.0857347587190311,
+  "app_mem_mib": 10.875,
+  "host_busy": 0.14685399138520994,
+  "tool_cores": 0.0015794404599259008,
+  "tool_mem_mib": 159.6328125,
+  "window_s": 30.978692291
+ },
+ "slot": "E78-076",
+ "task": {
+  "bad": 0,
+  "n": 122521,
+  "ok": 122521
+ },
+ "tool": {
+  "events": {
+   "by_hook": {
+    "bprm_check_security": 16,
+    "file_open": 52
+   },
+   "total": 68
+  },
+  "expected_events": {
+   "bprm_check_security": 3,
+   "file_open": 3
+  },
+  "override": 6,
+  "seen": {
+   "exec": 3,
+   "file": 3
+  },
+  "tool": "tetragon"
+ }
+}
