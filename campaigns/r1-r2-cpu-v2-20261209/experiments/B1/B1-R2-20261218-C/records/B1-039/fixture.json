@@ -1,0 +1,84 @@
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "name": "rgs-b1-039-03caf449",
+    "namespace": "run-rgs-b1-039-03caf449"
+  },
+  "spec": {
+    "nodeName": "runtimeguard-worker-a",
+    "restartPolicy": "Never",
+    "automountServiceAccountToken": false,
+    "terminationGracePeriodSeconds": 1,
+    "activeDeadlineSeconds": 330,
+    "containers": [
+      {
+        "name": "app",
+        "image": "docker.io/library/redis@sha256:e4ee3e03ce8f75471f40937a7c6b2b0e500390b6812fcdf5cb32c01295ded446",
+        "imagePullPolicy": "Never",
+        "command": [
+          "/bin/sh",
+          "-c",
+          "gate=$1; shift; while [ ! -f \"$gate\" ]; do sleep 0.2; done; \"$0\" \"$@\"; sleep 100",
+          "/rgr/b1/rategen",
+          "/rgr/g/rgs-b1-039-03caf449",
+          "/etc/hostname",
+          "100",
+          "10",
+          "1"
+        ],
+        "securityContext": {
+          "runAsUser": 65532,
+          "runAsGroup": 65532,
+          "runAsNonRoot": true,
+          "allowPrivilegeEscalation": false,
+          "capabilities": {
+            "drop": [
+              "ALL"
+            ]
+          }
+        },
+        "volumeMounts": [
+          {
+            "name": "b1",
+            "mountPath": "/rgr/b1",
+            "readOnly": true
+          },
+          {
+            "name": "c",
+            "mountPath": "/rgr/c",
+            "readOnly": true
+          },
+          {
+            "name": "g",
+            "mountPath": "/rgr/g",
+            "readOnly": false
+          }
+        ]
+      }
+    ],
+    "volumes": [
+      {
+        "name": "b1",
+        "hostPath": {
+          "path": "/var/tmp/rgp-b1-20261218-c/b1",
+          "type": "Directory"
+        }
+      },
+      {
+        "name": "c",
+        "hostPath": {
+          "path": "/var/tmp/rgp-b1-20261218-c/c",
+          "type": "Directory"
+        }
+      },
+      {
+        "name": "g",
+        "hostPath": {
+          "path": "/var/tmp/rgp-b1-20261218-c/g",
+          "type": "Directory"
+        }
+      }
+    ]
+  }
+}

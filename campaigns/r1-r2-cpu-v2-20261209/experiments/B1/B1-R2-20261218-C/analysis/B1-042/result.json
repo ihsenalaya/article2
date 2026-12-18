@@ -1,0 +1,189 @@
+{
+ "accounting": {
+  "attempted": 1000,
+  "counted_off_target": 8,
+  "counted_opens": 1008,
+  "node_dropped": 0,
+  "node_emitted": 1018,
+  "node_generated": 1018,
+  "report_drop_count_delta": null,
+  "report_events_dropped": 0,
+  "report_processed": 1129,
+  "trace_generator_equals_attempted": true,
+  "trace_off_target": 19
+ },
+ "agent": {
+  "agent_cores": 0.053180849373622906,
+  "agent_mem_mib": 90.2421875,
+  "agent_system_cores": 0.011588540154722184,
+  "agent_user_cores": 0.041592386530468595,
+  "host_busy": 0.01193132214569792,
+  "window_s": 12.934674946
+ },
+ "arm": "revision",
+ "bench": {
+  "agent_image": "localhost/runtimeguard-r-agent@sha256:9010d6c379bb18328447072243e474c70f1ed20b94589e438ddb7bced9dba3b4",
+  "cpus": {
+   "node": {
+    "allocatable": "8",
+    "capacity": "8"
+   },
+   "nproc": 2,
+   "online": "0-7",
+   "siblings": "0-1",
+   "slices": {
+    "init.scope": "0-1",
+    "kubepods.slice": "0-1",
+    "system.slice": "0-1",
+    "user.slice": "0-1"
+   },
+   "tasks": 53,
+   "unconfined": [
+    "0-1",
+    "0-7"
+   ]
+  },
+  "programs": 26,
+  "ring": {
+   "event_counters": {
+    "id": 68,
+    "max_entries": 4,
+    "type": "percpu_array"
+   },
+   "events": {
+    "id": 69,
+    "max_entries": 1048576,
+    "type": "ringbuf"
+   }
+  }
+ },
+ "boot": "c4e80180-0bc0-4d27-8702-afa9532fab23",
+ "config": "B1",
+ "counters": {
+  "absolute": {
+   "idle": {
+    "dropped": 19306946,
+    "emitted": 58664641,
+    "generated": 77971587,
+    "lsm_hook_entered": 80219469
+   },
+   "settled": {
+    "dropped": 19306946,
+    "emitted": 58665673,
+    "generated": 77972619,
+    "lsm_hook_entered": 80231322
+   }
+  },
+  "at_end_of_load": {
+   "dropped": 0,
+   "emitted": 1018,
+   "generated": 1018,
+   "lsm_hook_entered": 6806
+  },
+  "identity_holds": true,
+  "identity_holds_at_end": true,
+  "load": {
+   "dropped": 0,
+   "emitted": 1018,
+   "generated": 1018,
+   "lsm_hook_entered": 8586
+  },
+  "loss_fraction": 0.0
+ },
+ "findings": [],
+ "kind": "attribution",
+ "level": "A2",
+ "load": {
+  "achieved_rate": 99.99749782261048,
+  "attempted": 1000,
+  "device": "wrapper",
+  "elapsed_s": 10.000250224,
+  "failed": 0,
+  "first_errno": 0,
+  "iterations": 1000,
+  "offered_opens": 1000,
+  "offered_rate": 100,
+  "processes": 1,
+  "trigger": "exec"
+ },
+ "mode": "enforce",
+ "name": "rgs-b1-042-6f98cc81",
+ "offered_rate": 100,
+ "outcome": "complete",
+ "slot": "B1-042",
+ "trace": {
+  "by_thread": {
+   "rategen": 1000,
+   "runc:[2:INIT]": 18,
+   "touch": 1
+  },
+  "generator_opens": 1000,
+  "node_rows": 24189,
+  "other_opens": 19,
+  "total": 1019,
+  "unparsed_lines": 0,
+  "version": "perf version 6.8.12"
+ },
+ "windows": {
+  "after": {
+   "as_expected": true,
+   "behavior": {
+    "execAllowed": 28,
+    "execDenied": 93,
+    "fileOpenAllowed": 1008
+   },
+   "behavior_delta": {
+    "execAllowed": 0,
+    "execDenied": 0,
+    "fileOpenAllowed": 0
+   },
+   "conformance": "violation",
+   "drop_count": 19306946,
+   "drop_count_delta": 0,
+   "events_dropped": 0,
+   "expected": "violation",
+   "heartbeat": "2026-12-18T12:03:04Z",
+   "loss": false,
+   "sequence": 2,
+   "verifier": {
+    "authorized_and_compliant": false,
+    "completeness": "conformance=\"violation\" eventsDroppedSinceLastEvidence=0 dropCount=19306946",
+    "completeness_passed": true,
+    "rc": 0,
+    "valid": true
+   },
+   "verifier_as_expected": true,
+   "violation": true
+  },
+  "during": {
+   "as_expected": true,
+   "behavior": {
+    "execAllowed": 28,
+    "execDenied": 93,
+    "fileOpenAllowed": 1008
+   },
+   "behavior_delta": {
+    "execAllowed": 28,
+    "execDenied": 93,
+    "fileOpenAllowed": 1008
+   },
+   "conformance": "violation",
+   "drop_count": 19306946,
+   "drop_count_delta": null,
+   "events_dropped": 0,
+   "expected": "violation",
+   "heartbeat": "2026-12-18T12:02:34Z",
+   "loss": false,
+   "sequence": 1,
+   "verifier": {
+    "authorized_and_compliant": false,
+    "completeness": "conformance=\"violation\" eventsDroppedSinceLastEvidence=0 dropCount=19306946",
+    "completeness_passed": true,
+    "rc": 0,
+    "valid": true
+   },
+   "verifier_as_expected": true,
+   "violation": true
+  }
+ }
+}
