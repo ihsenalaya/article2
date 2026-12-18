@@ -1,0 +1,54 @@
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "name": "rgs-e78-019-94db87db-load",
+    "namespace": "run-rgs-e78-019-94db87db",
+    "labels": {}
+  },
+  "spec": {
+    "nodeName": "runtimeguard-worker-a",
+    "restartPolicy": "Never",
+    "automountServiceAccountToken": false,
+    "terminationGracePeriodSeconds": 1,
+    "activeDeadlineSeconds": 330,
+    "containers": [
+      {
+        "name": "app",
+        "image": "localhost/rg-e5-wrk@sha256:1d216e4948308f93f6efcdfce613717437228cf4b9659231773874dcd581ad7c",
+        "imagePullPolicy": "Never",
+        "command": [
+          "/bin/sleep",
+          "320"
+        ],
+        "securityContext": {
+          "runAsUser": 65532,
+          "runAsGroup": 65532,
+          "runAsNonRoot": true,
+          "allowPrivilegeEscalation": false,
+          "capabilities": {
+            "drop": [
+              "ALL"
+            ]
+          }
+        },
+        "volumeMounts": [
+          {
+            "name": "e5",
+            "mountPath": "/rgr/e5",
+            "readOnly": true
+          }
+        ]
+      }
+    ],
+    "volumes": [
+      {
+        "name": "e5",
+        "hostPath": {
+          "path": "/var/tmp/rgp-e78-20261218-a/e5",
+          "type": "Directory"
+        }
+      }
+    ]
+  }
+}
