@@ -1,0 +1,121 @@
+{
+  "apiVersion": "aiops.imperium.io/v1alpha1",
+  "kind": "RuntimeSecurityPolicy",
+  "metadata": {
+    "creationTimestamp": "2026-12-18T05:58:26Z",
+    "generation": 2,
+    "name": "rgs-e78-016-bc1aa292",
+    "namespace": "run-rgs-e78-016-bc1aa292",
+    "ownerReferences": [
+      {
+        "apiVersion": "aiops.imperium.io/v1alpha1",
+        "blockOwnerDeletion": true,
+        "controller": true,
+        "kind": "AIPlacementDecision",
+        "name": "rgs-e78-016-bc1aa292",
+        "uid": "89434f44-408d-4e3e-9212-efa0b5e9b9e5"
+      }
+    ],
+    "resourceVersion": "369092",
+    "uid": "d9618946-3785-487d-bf52-50032f8f7cc2"
+  },
+  "spec": {
+    "agentIntegrity": {
+      "expectedImageDigest": "localhost/runtimeguard-r-agent@sha256:e4008ec7bf67245cbe5b161124662904c2593c5b213bdd9bc0cc56b608bccac0"
+    },
+    "binding": {
+      "decisionEpoch": 1,
+      "decisionID": "run-rgs-e78-016-bc1aa292/rgs-e78-016-bc1aa292",
+      "decisionNonce": "1797573506014003173",
+      "decisionVersion": 1,
+      "imageDigest": "docker.io/library/golang@sha256:22fd5e8c283a9b316d354936249e36b061c10f6861331230732988d7c39ad3af",
+      "modelDigest": "test-model-digest",
+      "nodeIdentity": "runtimeguard-worker-a",
+      "podSpecHash": "test-pod-spec-hash",
+      "podUID": "6c73945a-7849-4ca5-893f-c31a09958c7d",
+      "runtimeClass": "kata-qemu-snp"
+    },
+    "bpfLock": {},
+    "derivation": {
+      "decisionHash": "10f39f78dead7c0e44460e7103d224c030438833ef8e5a66fbf63c93a141553b",
+      "derivationVersion": "runtime-guard-policy-derivation/v1",
+      "evidenceHash": "test-evidence-hash",
+      "policyHash": "a5f9287dfd33ba7164021eea79bc06ea018b786d2c5f2783956258a4cd71e552",
+      "tokenHash": "d62309bb259b784695657687489b873c52ea0317197208ed3716818a4c4c42ff",
+      "upstreamPolicyHash": "test-policy-hash"
+    },
+    "deviceAccess": {
+      "defaultAction": "deny"
+    },
+    "enforcementMode": "enforce",
+    "exec": {
+      "allowedPaths": [
+        "/usr/local/go/bin/go",
+        "/usr/local/go/pkg/tool/linux_amd64/asm",
+        "/usr/local/go/pkg/tool/linux_amd64/compile",
+        "/usr/local/go/pkg/tool/linux_amd64/link"
+      ],
+      "defaultAction": "deny"
+    },
+    "fileAccess": {
+      "allowedPathPrefixes": [
+        "/dev/null"
+      ],
+      "defaultAction": "allow",
+      "deniedPathPrefixes": [
+        "/rgr/c/credentials",
+        "/rgr/c/protected"
+      ]
+    },
+    "networkEgress": {
+      "defaultAction": "deny"
+    },
+    "placementDecisionRef": {
+      "name": "rgs-e78-016-bc1aa292",
+      "namespace": "run-rgs-e78-016-bc1aa292"
+    },
+    "targetRef": {
+      "name": "rgs-e78-016-bc1aa292",
+      "namespace": "run-rgs-e78-016-bc1aa292"
+    }
+  },
+  "status": {
+    "appliedCgroupIDs": [
+      "17570",
+      "17491"
+    ],
+    "appliedNodeName": "runtimeguard-worker-a",
+    "appliedPolicyGeneration": 2,
+    "conditions": [
+      {
+        "lastTransitionTime": "2026-12-18T05:58:26Z",
+        "message": "policy schema accepted; agent integrity/enforcement status pending node agent (Phase 4)",
+        "reason": "PolicyAccepted",
+        "status": "True",
+        "type": "Ready"
+      },
+      {
+        "lastTransitionTime": "2026-12-18T05:58:26Z",
+        "message": "placement token verified against trust anchor",
+        "reason": "Verified",
+        "status": "True",
+        "type": "Verified"
+      },
+      {
+        "lastTransitionTime": "2026-12-18T05:58:26Z",
+        "message": "policy generation 2 applied to 2 cgroup(s) on node runtimeguard-worker-a",
+        "observedGeneration": 2,
+        "reason": "PolicyApplied",
+        "status": "True",
+        "type": "EnforcementReady"
+      }
+    ],
+    "decision": "active",
+    "enforcementReadyAt": "2026-12-18T05:58:26Z",
+    "enforcementReadyMonotonicNs": 1551116132787,
+    "evidenceMode": "real",
+    "firstObservedOperationMonotonicNs": 1551853118041,
+    "observedGeneration": 2,
+    "verificationStatus": "Verified"
+  }
+}

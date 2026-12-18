@@ -1,0 +1,10 @@
+{"kind":"helper","mono":1965403089198,"utc":1797573920052013893,"ready":{"ready":1,"ip6":1,"n0":0,"uid":999,"pid":7}}
+{"kind":"policy_active","generation":2,"mono":1967416413743,"utc":1797573922065339007,"cgroups":["19412","19333"]}
+{"kind":"armed","config":"C1","attempts":2,"seconds":1.369838124,"mono":1967420700623,"utc":1797573922069623687}
+{"kind":"server","n":1,"label":"start","pod":"rgs-e78-020-r2-eb11e8e4","argv":["/usr/local/bin/redis-server","--port","6379","--bind","127.0.0.1","--save","","--appendonly","no","--dir","/tmp","--protected-mode","no"],"start_mono":1967986691644,"start_utc":1797573922636299015}
+{"kind":"cmd","n":2,"label":"warm","pod":"rgs-e78-020-r2-eb11e8e4","argv":["/usr/local/bin/redis-benchmark","-h","127.0.0.1","-p","6379","-c","30","-n","300000","-t","set,get,incr","-d","128","-r","10000","--seed","1","--csv"],"start_mono":1974103209595,"end_mono":1980223029094,"start_utc":1797573928752134567,"rc":0,"out_bytes":314,"err_bytes":0,"out_truncated":false}
+{"kind":"sample","label":"load-start","mono":1980852095699,"utc":1797573935501020862}
+{"kind":"cmd","n":3,"label":"load","pod":"rgs-e78-020-r2-eb11e8e4","argv":["/usr/local/bin/redis-benchmark","-h","127.0.0.1","-p","6379","-c","30","-n","1300000","-t","set,get,incr","-d","128","-r","10000","--seed","2","--csv"],"start_mono":1980852270944,"end_mono":2006705094621,"start_utc":1797573935501194010,"rc":0,"out_bytes":314,"err_bytes":0,"out_truncated":false}
+{"kind":"sample","label":"load-end","mono":2007193318244,"utc":1797573961842243566}
+{"kind":"task","app":"redis","config":"C1","success":true,"metrics":{"perf":151452.83666666667,"p50_ms":0.103,"p99_ms":0.24433333333333332,"n":3900000},"facts":{"tests":["SET","GET","INCR"],"rps":[152242.66,152242.66,149873.19],"errors":0},"mono":2007193691026,"utc":1797573961842614379}
+{"kind":"server_end","n":1,"rc":-15,"mono":2021426674406}
