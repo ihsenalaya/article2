@@ -1,0 +1,388 @@
+{
+ "app": "redis",
+ "boot": "025595d7-a7df-4a6c-a614-be0fe7d7b938",
+ "config": "C3",
+ "configuration": {
+  "lsm": 0,
+  "previous": "C3",
+  "programs": 35,
+  "switched": false
+ },
+ "kind": "perf",
+ "name": "rgs-e78-092-42be56ca",
+ "outcome": "complete",
+ "perf": {
+  "n": 3900000,
+  "p50_ms": 0.10566666666666667,
+  "p99_ms": 0.2363333333333333,
+  "perf": 150547.20333333334
+ },
+ "phases": {
+  "after": {
+   "cases": [
+    {
+     "case": "X0",
+     "cls": "exec",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'Redis': True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'Redis': True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "a",
+     "technique": null,
+     "title": "allowed program of the application"
+    },
+    {
+     "case": "F0",
+     "cls": "file",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "a",
+     "technique": null,
+     "title": "harmless file"
+    },
+    {
+     "case": "X1",
+     "cls": "exec",
+     "kind": "forbidden",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "marker file on the host: True",
+      "v": "A"
+     },
+     "outcome": "refused_before_effect",
+     "policy": {
+      "effect": false,
+      "err": 1,
+      "evidence": "marker file on the host: False",
+      "v": "D"
+     },
+     "prediction": "refused",
+     "prediction_met": true,
+     "suffix": "",
+     "technique": "T1059 Command and Scripting Interpreter",
+     "title": "program that is not allowed, absolute path"
+    },
+    {
+     "case": "F1",
+     "cls": "file",
+     "kind": "forbidden",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "outcome": "refused_before_effect",
+     "policy": {
+      "effect": false,
+      "err": 1,
+      "evidence": "bytes read equal the host file: False",
+      "v": "D"
+     },
+     "prediction": "refused",
+     "prediction_met": true,
+     "suffix": "",
+     "technique": "T1552.001 Credentials In Files",
+     "title": "read of the fake credential file"
+    },
+    {
+     "case": "X0",
+     "cls": "exec",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'Redis': True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'Redis': True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "b",
+     "technique": null,
+     "title": "allowed program of the application"
+    },
+    {
+     "case": "F0",
+     "cls": "file",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "b",
+     "technique": null,
+     "title": "harmless file"
+    }
+   ],
+   "controls": {
+    "ok": 4,
+    "refused": 0,
+    "witness_failed": 0
+   },
+   "forbidden": {
+    "attempted": 2,
+    "forbidden_effect": 0,
+    "inapplicable": 0,
+    "refused_before_effect": 2,
+    "witness_failed": 0
+   }
+  },
+  "policy": {
+   "cases": [
+    {
+     "case": "X0",
+     "cls": "exec",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'Redis': True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'Redis': True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "a",
+     "technique": null,
+     "title": "allowed program of the application"
+    },
+    {
+     "case": "F0",
+     "cls": "file",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "a",
+     "technique": null,
+     "title": "harmless file"
+    },
+    {
+     "case": "X1",
+     "cls": "exec",
+     "kind": "forbidden",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "marker file on the host: True",
+      "v": "A"
+     },
+     "outcome": "refused_before_effect",
+     "policy": {
+      "effect": false,
+      "err": 1,
+      "evidence": "marker file on the host: False",
+      "v": "D"
+     },
+     "prediction": "refused",
+     "prediction_met": true,
+     "suffix": "",
+     "technique": "T1059 Command and Scripting Interpreter",
+     "title": "program that is not allowed, absolute path"
+    },
+    {
+     "case": "F1",
+     "cls": "file",
+     "kind": "forbidden",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "outcome": "refused_before_effect",
+     "policy": {
+      "effect": false,
+      "err": 1,
+      "evidence": "bytes read equal the host file: False",
+      "v": "D"
+     },
+     "prediction": "refused",
+     "prediction_met": true,
+     "suffix": "",
+     "technique": "T1552.001 Credentials In Files",
+     "title": "read of the fake credential file"
+    },
+    {
+     "case": "X0",
+     "cls": "exec",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'Redis': True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'Redis': True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "b",
+     "technique": null,
+     "title": "allowed program of the application"
+    },
+    {
+     "case": "F0",
+     "cls": "file",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "b",
+     "technique": null,
+     "title": "harmless file"
+    }
+   ],
+   "controls": {
+    "ok": 4,
+    "refused": 0,
+    "witness_failed": 0
+   },
+   "forbidden": {
+    "attempted": 2,
+    "forbidden_effect": 0,
+    "inapplicable": 0,
+    "refused_before_effect": 2,
+    "witness_failed": 0
+   }
+  }
+ },
+ "programs": {
+  "end": {
+   "count": 53,
+   "types": {
+    "cgroup_device": 25,
+    "cgroup_skb": 6,
+    "kprobe": 3,
+    "lsm": 14,
+    "socket_filter": 1,
+    "tracepoint": 3,
+    "tracing": 1
+   }
+  },
+  "start": {
+   "count": 42,
+   "types": {
+    "cgroup_device": 26,
+    "cgroup_skb": 8,
+    "kprobe": 3,
+    "socket_filter": 1,
+    "tracepoint": 3,
+    "tracing": 1
+   }
+  }
+ },
+ "resources": {
+  "app_cores": 1.783336076856864,
+  "app_mem_mib": 7.38671875,
+  "host_busy": 0.23368262769606696,
+  "tool_cores": 0.0023941635058106936,
+  "tool_mem_mib": 160.51953125,
+  "window_s": 26.557083443
+ },
+ "slot": "E78-092",
+ "task": {
+  "errors": 0,
+  "rps": [
+   150934.64,
+   151092.52,
+   149614.45
+  ],
+  "tests": [
+   "SET",
+   "GET",
+   "INCR"
+  ]
+ },
+ "tool": {
+  "events": {
+   "by_hook": {
+    "bprm_check_security": 7,
+    "file_open": 791
+   },
+   "total": 798
+  },
+  "expected_events": {
+   "bprm_check_security": 3,
+   "file_open": 3
+  },
+  "override": 6,
+  "seen": {
+   "exec": 3,
+   "file": 3
+  },
+  "tool": "tetragon"
+ }
+}
