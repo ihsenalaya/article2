@@ -3,6 +3,8 @@ import base64
 from datetime import datetime, timezone, timedelta
 import hashlib
 import json
+import subprocess
+import sys
 from pathlib import Path
 import tempfile
 import unittest
@@ -58,14 +60,15 @@ class TestContrasts(unittest.TestCase):
             now+timedelta(days=1)).sign(cls.vcek,hashes.SHA384())
         cls.vcek_bytes = cert.public_bytes(serialization.Encoding.DER)
         cls.pods = [cls.build(i) for i in range(1,11)]
+        cls.q8 = [cls.build(i,"Q8") for i in range(1,11)]
 
     @classmethod
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
     @classmethod
-    def build(cls,k):
-        root = cls.base/str(k)
+    def build(cls,k,cohort="Q7"):
+        root = cls.base/cohort/str(k)
         def put(name,obj):
             f = root/name
             f.parent.mkdir(parents=True,exist_ok=True)
@@ -73,13 +76,15 @@ class TestContrasts(unittest.TestCase):
             f.write_bytes(data)
             return data
         def h(label):
-            return v.sha((str(k)+"."+label).encode())
+            return v.sha((cohort+"."+str(k)+"."+label).encode())
         prover = rsa.generate_private_key(public_exponent=65537,key_size=3072)
         recipient = derkey(prover)
         rows = [dict(lot=i,arm="guard") for i in range(1,11)]
-        spec = dict(uid_slot=f"D1-Q7-valid-{k:02d}",parent=f"D1-F-valid-{k:02d}",phase="functional",
+        spec = dict(uid_slot=f"D1-{cohort}-valid-{k:02d}",parent=f"D1-F-valid-{k:02d}",phase="functional",
                     engine="vllm",rows=rows)
-        uid = f"abcd1234-2222-1234-1234-{k:012d}"
+        if cohort=="Q8":
+            spec["previous_epoch"] = f"D1-Q7-valid-{k:02d}"
+        uid = f"abcd1234-2222-1234-1234-{k+(100 if cohort=='Q8' else 0):012d}"
         mapping = dict(Node="lab",GPU="GPU-12345678-2222-3333-4444-123456789012",UID=uid,
                      Cgroup=str(200+k),Image=h("image"),Model=h("model"),VM="test-vm",UEID="unit")
         area = b"unit\0\x20"+cls.point[1:33]+b"\0\x20"+cls.point[33:]
@@ -197,6 +202,7 @@ class TestContrasts(unittest.TestCase):
 
     def test_ten_contexts(self):
         result = c.run(self.pods,self.base/"out")
+        self.assertEqual(result["schema"],"rg-e10-q7-contrasts/v1")
         self.assertEqual(result["totals"],{"rejected":170,"unsupported":10})
         self.assertEqual(result["distinct_positive_pods"],10)
         self.assertEqual(result["live_hardware_denials"],0)
@@ -212,6 +218,60 @@ class TestContrasts(unittest.TestCase):
             c.run(self.pods[:-1],self.base/"wrong")
         with self.assertRaises(ValueError):
             c.run([self.pods[0],self.pods[0]],self.base/"duplicate",partial=True)
+
+    def test_q8_cli_and_order(self):
+        destination = self.base/"q8-out"
+        result = subprocess.run([sys.executable,"-B",str(c.HERE/"compare.py"),"--cohort","Q8",
+                                 "--out",str(destination),*[str(p) for p in reversed(self.q8)]],
+                                capture_output=True,timeout=60)
+        self.assertEqual(result.returncode,0,result.stderr)
+        summary = v.strict((destination/"summary.json").read_bytes())
+        self.assertEqual(summary["schema"],"rg-e10-q8-contrasts/v1")
+        self.assertTrue(summary["complete_positive_cohort"])
+        self.assertEqual(summary["totals"],{"rejected":170,"unsupported":10})
+        self.assertEqual(summary["new_hardware_runs"],0)
+        for f in destination.iterdir():
+            self.assertNotIn(b"Q8-valid",f.read_bytes())
+            self.assertNotIn(b"Q7-valid",f.read_bytes())
+
+    def test_q8_wrong_or_missing_lineage(self):
+        file = self.q8[0]/"transaction/spec"
+        original = file.read_bytes()
+        try:
+            for key,wrong in [("previous_epoch",None),("previous_epoch","D1-Q7-valid-02"),
+                              ("previous_epoch","D1-Q8-valid-01"),("parent","D1-F-valid-02"),
+                              ("uid_slot","D1-Q8-valid-00"),("uid_slot","D1-Q8-valid-11")]:
+                with self.subTest(key=key,wrong=wrong):
+                    spec = v.strict(original)
+                    if wrong is None:
+                        del spec[key]
+                    else:
+                        spec[key] = wrong
+                    file.write_bytes(v.wire(spec))
+                    with self.assertRaises(ValueError):
+                        c.First(self.q8[0],cohort="Q8")
+        finally:
+            file.write_bytes(original)
+
+    def test_mixed_cohorts_and_default(self):
+        with self.assertRaises(ValueError):
+            c.First(self.q8[0])
+        for name,paths in [("Q7",[self.pods[0],self.q8[1]]),("Q8",[self.q8[0],self.pods[1]])]:
+            out = self.base/("mixed-"+name)
+            with self.assertRaises(ValueError):
+                c.run(paths,out,partial=True,cohort=name)
+            self.assertFalse(out.exists())
+        items = [c.First(self.pods[0]),c.First(self.q8[1],cohort="Q8")]
+        with self.assertRaises(ValueError):
+            c.cohort(items,partial=True)
+
+    def test_q8_partial_and_bad_cohort(self):
+        result = c.run(self.q8[:2],self.base/"q8-partial",partial=True,cohort="Q8")
+        self.assertFalse(result["complete_positive_cohort"])
+        self.assertEqual(result["distinct_positive_pods"],2)
+        self.assertEqual(result["schema"],"rg-e10-q8-contrasts/v1")
+        with self.assertRaises(ValueError):
+            c.run(self.q8,self.base/"unknown",cohort="Q9")
 
     def test_partial(self):
         result = c.run(self.pods[:2],self.base/"partial",partial=True)

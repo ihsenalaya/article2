@@ -1,4 +1,4 @@
-"""Non-granting Q7 contrasts on already closed, independently archived Pod copies.
+"""Non-granting Q7 or Q8 contrasts on closed, independently archived Pod copies.
 
 One authenticated initial platform context and the first signed broker
 challenge per positive Pod. No key material, identifiers, ciphertexts,
@@ -21,6 +21,7 @@ import verify as v
 from platform_check import validate as validate_platform, verify_gpu, decode, cryptographic_identity
 from native import assess, check_companion, validate_identity
 
+COHORTS = ("Q7","Q8")
 CASES = (
     "uncertified", "unapproved_boot", "stale_gpu", "cross_session", "wrong_d",
     "wrong_p", "wrong_generation", "wrong_uid", "wrong_node", "wrong_cgroup",
@@ -67,14 +68,17 @@ def different(value):
 
 class First:
     """Hold only initial assignment and first guarded challenge in memory."""
-    def __init__(self, path, pins=None):
+    def __init__(self, path, pins=None, cohort="Q7"):
+        v.check(cohort in COHORTS,"unknown cohort")
         src = v.Folder(path)
         spec = src.obj("transaction/spec")
-        match = re.fullmatch(r"D1-Q7-valid-(0[1-9]|10)",spec["uid_slot"])
+        match = re.fullmatch(r"D1-"+cohort+r"-valid-(0[1-9]|10)",spec["uid_slot"])
         v.check(match and spec["parent"]=="D1-F-valid-"+match[1] and
+                (cohort!="Q8" or spec.get("previous_epoch")=="D1-Q7-valid-"+match[1]) and
                 spec["phase"]=="functional" and spec["engine"]=="vllm" and
-                spec["rows"]==[dict(arm="guard",lot=i) for i in range(1,11)],
-                "not a complete Q7 positive design")
+                v.wire(spec["rows"])==v.wire([dict(arm="guard",lot=i) for i in range(1,11)]),
+                "inconsistent positive design or cohort lineage")
+        self.cohort = cohort
         self.number = int(match[1])
         cmdpin = enpin = None
         if pins is not None:
@@ -237,8 +241,11 @@ def evaluate(x,other):
     return results
 
 
-def cohort(items,partial=False):
+def aggregate(items,partial=False):
     v.check(2<=len(items)<=10 and (partial or len(items)==10),"need ten closed positive Pods")
+    names = {p.cohort for p in items}
+    v.check(len(names)==1 and names.issubset(COHORTS),"mixed or unknown cohort")
+    name = next(iter(names))
     nums = {p.number for p in items}
     v.check(len(nums)==len(items) and nums.issubset(set(range(1,11))), "overlap or unexpected slot")
     for getter in (lambda x:x.ctx["UID"],lambda x:x.en["challenge"],lambda x:x.ctx["Nonce"],
@@ -257,7 +264,7 @@ def cohort(items,partial=False):
             method=METHODS[case],comparisons=len(rows),rejected=counts["rejected"],
             unsupported=counts["unsupported"],unexpected=counts["unexpected"],
             cofailures=dict(co),with_cofailures=sum(bool(r[case]["cofailures"]) for r in rows)))
-    return dict(schema="rg-e10-q7-contrasts/v1",historical_only=True,may_release=False,
+    return dict(schema=f"rg-e10-{name.lower()}-contrasts/v1",historical_only=True,may_release=False,
                 planned_positive_pods=10,distinct_positive_pods=len(items),
                 complete_positive_cohort=(len(items)==10),initial_platform_contexts=len(items),
                 first_signed_guard_challenges=len(items),new_hardware_runs=0,live_hardware_denials=0,
@@ -265,13 +272,17 @@ def cohort(items,partial=False):
                 authenticated_incomplete_reports=0,observations=report,totals=dict(total))
 
 
-def run(paths,out,pin_file=None,partial=False):
+cohort = aggregate  # Retain the original Q7 Python entry point.
+
+
+def run(paths,out,pin_file=None,partial=False,cohort="Q7"):
+    v.check(cohort in COHORTS,"unknown cohort")
     v.check(2<=len(paths)<=10 and (partial or len(paths)==10),"invalid input count")
     v.check(all(out.resolve()!=p.resolve() and p.resolve() not in out.resolve().parents for p in paths),
             "output directory cannot be part of a capsule")
     pins = v.strict(pin_file.read_bytes()) if pin_file else None
-    pods = [First(path,pins) for path in paths]
-    summary = cohort(pods,partial)
+    pods = [First(path,pins,cohort) for path in paths]
+    summary = aggregate(pods,partial)
     summary["external_hash_pins_supplied"] = pins is not None
     summary["trust_basis"] = ("provided_command_and_enrollment_pins_and_archived_platform_signatures"
                                if pins is not None else "archived_platform_signatures_and_recorded_public_keys")
@@ -288,14 +299,15 @@ def run(paths,out,pin_file=None,partial=False):
 
 
 if __name__=="__main__":
-    cli = argparse.ArgumentParser(description="Aggregate Q7 offline cryptographic contrasts")
+    cli = argparse.ArgumentParser(description="Aggregate one cohort of offline cryptographic contrasts")
+    cli.add_argument("--cohort",choices=COHORTS,default="Q7")
     cli.add_argument("--out",required=True,type=Path)
     cli.add_argument("--pins",type=Path)
     cli.add_argument("--allow-partial",action="store_true")
     cli.add_argument("pods",nargs="+",type=Path)
     args = cli.parse_args()
     try:
-        result = run(args.pods,args.out,args.pins,args.allow_partial)
+        result = run(args.pods,args.out,args.pins,args.allow_partial,cohort=args.cohort)
     except Exception as exc:
         # Never print an archived path, identifier, signature or unsupported field value.
         print("Closed-capsule replay failed:",type(exc).__name__,file=sys.stderr)
