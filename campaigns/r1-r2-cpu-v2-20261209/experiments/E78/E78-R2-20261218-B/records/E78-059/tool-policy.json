@@ -1,0 +1,62 @@
+[
+  {
+    "apiVersion": "security.kubearmor.com/v1",
+    "kind": "KubeArmorPolicy",
+    "metadata": {
+      "name": "e78-allow",
+      "namespace": "run-rgs-e78-059-14cf60e1"
+    },
+    "spec": {
+      "selector": {
+        "matchLabels": {
+          "e78": "rgs-e78-059-14cf60e1"
+        }
+      },
+      "process": {
+        "matchPaths": [
+          {
+            "path": "/usr/local/bin/redis-benchmark"
+          },
+          {
+            "path": "/usr/local/bin/redis-server"
+          }
+        ]
+      },
+      "file": {
+        "matchDirectories": [
+          {
+            "dir": "/",
+            "recursive": true
+          }
+        ]
+      },
+      "action": "Allow"
+    }
+  },
+  {
+    "apiVersion": "security.kubearmor.com/v1",
+    "kind": "KubeArmorPolicy",
+    "metadata": {
+      "name": "e78-file",
+      "namespace": "run-rgs-e78-059-14cf60e1"
+    },
+    "spec": {
+      "selector": {
+        "matchLabels": {
+          "e78": "rgs-e78-059-14cf60e1"
+        }
+      },
+      "file": {
+        "matchPaths": [
+          {
+            "path": "/rgr/c/credentials"
+          },
+          {
+            "path": "/rgr/c/protected"
+          }
+        ]
+      },
+      "action": "Block"
+    }
+  }
+]
