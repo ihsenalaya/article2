@@ -1,0 +1,91 @@
+--- orig/ebpf-agent/cmd/agent/main.go	2026-12-18 06:36:35.170577851 +0100
++++ new/ebpf-agent/cmd/agent/main.go	2026-12-18 06:36:35.481652439 +0100
+@@ -1146,14 +1146,15 @@
+ 	if counters.ExecDenied > 0 || counters.FileOpenDenied > 0 || counters.ConnectDenied > 0 || counters.DeviceAccessDenied > 0 {
+ 		conformance = "violation"
+ 	}
+-	if eventsDroppedSinceLastEvidence > 0 {
++	if eventsDroppedSinceLastEvidence > 0 && conformance != "violation" {
+ 		// Task 05 B1, Q3: observation is known-incomplete for this emission
+ 		// cycle -- a violation could have gone unobserved just as easily as
+ 		// a conforming operation, so "conform" must never be reported here
+-		// regardless of what the (incomplete) Behavior counters show. This
+-		// overrides "violation" too: a violation MAY have been missed
+-		// entirely, but "incomplete" is the honest state either way since we
+-		// cannot know whether the true event stream contained more.
++		// regardless of what the (incomplete) Behavior counters show.
++		// A violation that WAS observed keeps priority (section 5.2): the
++		// loss only means that more violations may have been missed, and the
++		// loss itself stays visible in DropCount and
++		// EventsDroppedSinceLastEvidence of the signed payload.
+ 		conformance = "incomplete"
+ 	}
+ 
+--- orig/ebpf-agent/cmd/agent/evidence_emit_test.go	2026-12-18 06:36:35.182542258 +0100
++++ new/ebpf-agent/cmd/agent/evidence_emit_test.go	2026-12-18 06:36:35.481652439 +0100
+@@ -181,3 +181,65 @@
+ 		t.Fatalf("expected eventsDroppedSinceLastEvidence=5, got %d", got.Status.EventsDroppedSinceLastEvidence)
+ 	}
+ }
++
++func TestEmitEvidence_ViolationKeepsPriorityOverEventLoss(t *testing.T) {
++	scheme := runtime.NewScheme()
++	if err := aiopsv1alpha1.AddToScheme(scheme); err != nil {
++		t.Fatalf("register scheme: %v", err)
++	}
++	kubeClient := fake.NewClientBuilder().
++		WithScheme(scheme).
++		WithStatusSubresource(&aiopsv1alpha1.RuntimePlacementEvidence{}).
++		Build()
++	pub, priv, err := platformcrypto.GenerateEd25519KeyPair()
++	if err != nil {
++		t.Fatalf("generate key pair: %v", err)
++	}
++
++	info := trackedPod{
++		podUID:    "pod-uid-3",
++		targetRef: types.NamespacedName{Name: "guarded-pod", Namespace: "workloads"},
++		cgroupIDs: []uint64{789},
++	}
++	// One denied file open was observed in the same window in which events
++	// were lost: the observed violation keeps priority over "incomplete",
++	// and the loss is still carried in the signed payload.
++	acc := newAccumulator()
++	acc.byCID[789] = counters{FileOpenDenied: 1}
++	_, _, ok := emitEvidence(
++		context.Background(),
++		slog.New(slog.NewTextHandler(io.Discard, nil)),
++		kubeClient,
++		types.NamespacedName{Name: "mixed-policy", Namespace: "workloads"},
++		info,
++		acc,
++		priv,
++		"repo/agent@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++		"node-1",
++		"aiops-system",
++		aiopsv1alpha1.EvidenceModeSimulated,
++		"epoch-1",
++		"hookdigest-1",
++		time.Now().UTC(),
++		100, // cumulativeDropCount
++		5,   // eventsDroppedSinceLastEvidence
++	)
++	if !ok {
++		t.Fatal("expected evidence emission to succeed")
++	}
++
++	var got aiopsv1alpha1.RuntimePlacementEvidence
++	if err := kubeClient.Get(context.Background(), types.NamespacedName{Name: "mixed-policy", Namespace: "aiops-system"}, &got); err != nil {
++		t.Fatalf("get evidence: %v", err)
++	}
++	if got.Status.Conformance != "violation" {
++		t.Fatalf("expected conformance=violation when a violation was observed during event loss, got %q", got.Status.Conformance)
++	}
++	if got.Status.EventsDroppedSinceLastEvidence != 5 || got.Status.DropCount != 100 {
++		t.Fatalf("expected the loss to stay in the report (5 and 100), got %d and %d",
++			got.Status.EventsDroppedSinceLastEvidence, got.Status.DropCount)
++	}
++	if err := evidence.Verify(pub, evidence.PayloadFromObject(&got), evidence.SignatureFromObject(&got)); err != nil {
++		t.Fatalf("expected the signature of the mixed report to verify: %v", err)
++	}
++}

@@ -1,0 +1,19 @@
+--- a/ebpf-agent/cmd/agent/main.go
++++ b/ebpf-agent/cmd/agent/main.go
+@@ -182,6 +182,7 @@
+ 		logger.Error("get kubeconfig", "error", err)
+ 		os.Exit(1)
+ 	}
++	restConfig.Wrap(e9Wrap)
+ 	k8sClient, err := client.New(restConfig, client.Options{Scheme: scheme})
+ 	if err != nil {
+ 		logger.Error("create Kubernetes client", "error", err)
+@@ -682,6 +683,8 @@
+ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bpfAgent policyWriter,
+ 	tracker *podTracker, acc *accumulator, nodeName string, mode lsmdetect.Mode, trust trustConfig) {
++	ctx, finishE9 := e9Begin(ctx, os.Stdout)
++	defer finishE9()
+ 	var policies aiopsv1alpha1.RuntimeSecurityPolicyList
+ 	listFrom := startupMonoNs()
+ 	if err := c.List(ctx, &policies); err != nil {
+ 		logger.Error("list RuntimeSecurityPolicy", "error", err)
