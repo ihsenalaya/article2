@@ -1,8 +1,8 @@
 """Reproduce the E9 reviewer package from the published archives in a new directory."""
-import argparse, csv, gzip, json, statistics, sys
+import argparse, csv, json, sys
 from pathlib import Path
 from collections import Counter, defaultdict
-import audit_activity, e9_stats, figures, replay, time_audit, trends, verify_offline
+import audit_activity, e9_stats, figures, replay, time_audit, timing_association, trends, verify_offline
 from replay import check, get
 
 def table(path,rows):
@@ -142,6 +142,7 @@ def build(root,dest,pdf=True):
     state=replay.analyze(root,dest)
     audit_activity.audit(root,dest/'activity')
     time_audit.analyze(root,dest/'timing')
+    check(timing_association.analyze(dest,dest/'association')==state['evaluable_slots'],'association coverage')
     totals=supplement(root,dest,signature_audit(root,dest))
     figures.render(dest/'analysis',dest/'figures')
     if pdf:
