@@ -186,13 +186,17 @@ def run():
             rpc('arm',start_ns=start)
             assert mono()<start-slot['warmup_s']*N
             finish=start+slot['duration_s']*N
+            # Do not reuse the creation pool's idle HTTPS sessions after warm-up.
+            # The maximum offered update rate is 10/s. Keep one connection for
+            # low rates and assign independent workers only for sustained rates.
             pending=[]
-            for i,((n,uid,v),obj) in enumerate(zip(changes,docs)):
-                wait(start+int(i*N/rate))
-                health()
-                if mono()>=finish:break
-                pending.append(clients.submit(apply,n,v,obj))
-            for f in pending:f.result()
+            with cf.ThreadPoolExecutor(1 if rate<=1 else 4) as updates:
+                for i,((n,uid,v),obj) in enumerate(zip(changes,docs)):
+                    wait(start+int(i*N/rate))
+                    health()
+                    if mono()>=finish:break
+                    pending.append(updates.submit(apply,n,v,obj))
+                for f in pending:f.result()
             wait(finish+10*N)
             health()
             emit('end',finish=finish,utc=time.time_ns())

@@ -2,6 +2,7 @@
 """E9 node-local load control. Input and output are one JSON object per command."""
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,7 @@ import sys
 import time
 
 ROOT = Path("/var/tmp/rg-e9/run")
+CRI = Path("/var/log/pods")
 BOOT = Path("/proc/sys/kernel/random/boot_id")
 FIELDS = ("population", "rate", "start_ns", "warmup_s", "duration_s", "tail_s")
 
@@ -98,8 +100,52 @@ def planned(request, index):
     return plan
 
 
-def run(cmd, request, root=ROOT):
+def telemetry(pod, namespace, name, uid, cri):
+    """Only accept complete stdout records of the requested Pod and initial probe container."""
+    pod["seconds"] = []
+    require(isinstance(namespace, str) and
+            re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", namespace), "invalid namespace")
+    require(isinstance(uid, str) and
+            re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", uid), "invalid UID")
+    directory = cri / f"{namespace}_{name}_{uid}"
+    container = directory / "probe"
+    require(not directory.is_symlink() and not container.is_symlink(), "invalid CRI directory")
+    path = container / "0.log"
+    raw = read(path)
+    require(raw is not None, "missing probe/0.log")
+    pod["uid"] = uid
+    pod["cri"] = {"path": str(path.relative_to(cri)), "sha256": hashlib.sha256(raw.encode()).hexdigest(),
+                  "timestamps": []}
+    for i, line in enumerate(raw.splitlines(keepends=True), 1):
+        try:
+            stamp, stream, tag, prefix, body = line.split(" ", 4)
+            require(stream == "stdout" and tag == "F" and line.endswith("\n"), "partial or non-stdout")
+            require(re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,9})?(?:Z|[+-]\d\d:\d\d)",
+                                 stamp), "invalid CRI timestamp")
+            require(pod["done"] is None and prefix in ("E9SECOND", "E9DONE"), "unknown or late record")
+            data = json.loads(body)
+            require(isinstance(data, dict), "invalid telemetry object")
+            if prefix == "E9SECOND":
+                pod["seconds"].append(data)
+            else:
+                pod["done"] = data
+            pod["cri"]["timestamps"].append(stamp)
+        except ValueError as exc:
+            pod["errors"].append({"line": i, "raw": line, "error": str(exc)})
+    if any(p.name != "0.log" for p in container.glob("*.log*")):
+        pod["errors"].append("probe log rotated or restarted")
+    try:
+        require(pod["ready"] and pod["ready"].get("version") == 2, "wrong generator version")
+        validate(pod)
+    except (ValueError, KeyError, TypeError, AttributeError) as exc:
+        pod["errors"].append(str(exc))
+    if pod["errors"]:
+        pod["cri"]["raw"] = raw
+
+
+def run(cmd, request, root=ROOT, cri=CRI):
     roster = checked_bindings(request, root)
+    uids = {p["name"]: p.get("uid") for p in request["pods"]}
     result = {"ok": True, "mono_ns": time.monotonic_ns(), "utc_ns": time.time_ns(),
               "boot_id": BOOT.read_text().strip(), "pods": {}}
     if "boot_id" in request:
@@ -122,19 +168,13 @@ def run(cmd, request, root=ROOT):
                 unique_file(path / "plan.json", json.dumps(plans[name], separators=(",", ":")) + "\n")
             if cmd == "stop" and not (path / "stop").exists():
                 unique_file(path / "stop", "stop\n")
-            for key in ("ready", "plan", "armed", "done"):
+            for key in ("ready", "plan", "armed"):
                 raw = read(path / (key + ".json"))
                 pod[key] = json.loads(raw) if raw is not None else None
             if cmd != "stop" and (not pod["ready"] or (path / "stop").exists()):
                 pod["errors"].append("not ready or stopped")
             if cmd == "collect":
-                pod["seconds"] = []
-                for i, line in enumerate((read(path / "seconds.jsonl") or "").splitlines()):
-                    try:
-                        pod["seconds"].append(json.loads(line))
-                    except ValueError:
-                        pod["errors"].append({"line": i + 1, "raw": line})
-                validate(pod)
+                telemetry(pod, request.get("namespace"), name, uids[name], cri)
         except (OSError, ValueError, KeyError, TypeError) as exc:
             pod["errors"].append(str(exc))
         if pod["errors"]:

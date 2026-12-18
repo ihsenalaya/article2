@@ -60,7 +60,7 @@ int main(int argc, char **argv) {
     signal(SIGTERM, on_stop);
     signal(SIGINT, on_stop);
     FILE *f = new_file("ready.tmp");
-    fprintf(f, "{\"version\":1,\"pid\":%d,\"mono_ns\":%lld,\"utc_ns\":%lld}\n",
+    fprintf(f, "{\"version\":2,\"pid\":%d,\"mono_ns\":%lld,\"utc_ns\":%lld}\n",
             getpid(), mono(), now(CLOCK_REALTIME));
     seal(f, "ready.tmp", "ready.json");
 
@@ -79,7 +79,7 @@ int main(int argc, char **argv) {
         tail < 0 || tail > 3600 || start < warmup * NS || start > 9000000000000000000LL)
         return 3;
     ns origin = start - warmup * NS;
-    FILE *seconds = new_file("seconds.jsonl");
+    FILE *seconds = stdout;
     FILE *armed = new_file("armed.tmp");
     ns armed_at = mono();
     fprintf(armed, "{\"mono_ns\":%lld,\"origin_ns\":%lld,\"index\":%d}\n", armed_at, origin, index);
@@ -122,7 +122,7 @@ int main(int argc, char **argv) {
         errors += failed;
         close_errors += close_failed;
         skipped += offered - attempts;
-        fprintf(seconds, "{\"phase\":\"%s\",\"second\":%d,\"start_ns\":%lld,\"end_ns\":%lld,"
+        fprintf(seconds, "E9SECOND {\"phase\":\"%s\",\"second\":%d,\"start_ns\":%lld,\"end_ns\":%lld,"
                 "\"entered_ns\":%lld,\"first_ns\":%lld,\"last_ns\":%lld,\"last_return_ns\":%lld,"
                 "\"max_lag_ns\":%lld,\"offered\":%d,\"attempted\":%d,\"failed\":%d,"
                 "\"missed\":%d,\"first_errno\":%d,\"close_failed\":%d,\"errno_counts\":{",
@@ -134,19 +134,17 @@ int main(int argc, char **argv) {
             for (int i = 0; i < 4096; i++)
                 if (errno_counts[i]) fprintf(seconds, "%s\"%d\":%d", comma++ ? "," : "", i, errno_counts[i]);
         }
-        if (fputs("}}\n", seconds) < 0 || ferror(seconds) || fflush(seconds)) fatal("seconds.jsonl");
+        if (fputs("}}\n", seconds) < 0 || ferror(seconds) || fflush(seconds)) fatal("E9SECOND");
         if (stopped) break;
         completed++;
     }
     ns end = start + (duration + tail) * NS;
     if (completed == warmup + duration + tail && mono() < end) wait_until(end);
-    if (fclose(seconds)) fatal("seconds.jsonl");
-    f = new_file("done.tmp");
-    fprintf(f, "{\"mono_ns\":%lld,\"utc_ns\":%lld,\"completed_s\":%d,\"attempted\":%lld,"
+    fprintf(stdout, "E9DONE {\"mono_ns\":%lld,\"utc_ns\":%lld,\"completed_s\":%d,\"attempted\":%lld,"
             "\"failed\":%lld,\"missed\":%lld,\"close_failed\":%lld,\"interrupted\":%s}\n",
             mono(), now(CLOCK_REALTIME), completed, issued, errors, skipped, close_errors,
             stopped || completed != warmup + duration + tail ? "true" : "false");
-    seal(f, "done.tmp", "done.json");
+    if (ferror(stdout) || fflush(stdout)) fatal("E9DONE");
     while (!stopped && !exists("stop")) wait_until(mono() + NS);
     return 0;
 }

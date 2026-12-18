@@ -1,0 +1,13 @@
+# E9 · Collection amendment 1, before the first evaluable trial
+
+The first reservation (20261218T144411Z-solo, [collection source](https://github.com/ihsenalaya/article2/tree/d5a2a271a46157cde77d0c0e60a163571c33f66f/campaigns/r1-r2-cpu-v2-20261209/experiments/E9/E9-R1-20261218)) ended with one successful short calibration and one technically incomplete attempt. Its two-Pod pilot included 52 measured seconds. It saw 519,948 successful opens, 52 missed generator slots and zero dropped kernel events. Its counts are excluded from formal summaries.
+
+## R100-01-9b78952c7611
+
+The [attempt](sessions/20261218T144411Z-solo/slot-R100-01-9b78952c7611/) retained UID, policy and report watches, verdicts, generator rows and available clock samples. The eight HTTP clients used to create 50 Pods were idle through warm-up. Only requests 9–18 have recorded update responses. Reading a PATCH response raised RemoteDisconnected. Absence of a response alone does not establish a server-side outcome. The controller terminated before the closing clock exchange. The [supplement](sessions/20261218T144411Z-solo/slot-R100-01-9b78952c7611/recovered.json.gz) holds the exception and the separately retrieved 246 resource readings and agent cycles. The final evidence export is outside the measurement window. The [restoration](sessions/20261218T144411Z-solo/restored.json) and [deallocation](sessions/20261218T144411Z-solo/power.jsonl) cover this reservation.
+
+The last four updated generators (indices 14–17) have 200, 210, 220 and 230 second records instead of 245. The watch records process exits with status 2. That status can be raised by an instrumentation error. The REXT-B agent can deny regular file writes during policy changes. The timing is consistent with that possibility. No captured errno identifies the cause of those exits. These rows remain available for diagnosis.
+
+## Changes and inclusion rule
+
+Use separate HTTP clients for timed updates. The second generator sends its per-second accounting and final record to the standard container output stream. Match the record to the UID and container on its worker. Retain all return codes and missed slots on the same target, /etc/hostname. Do not retry an individual denied operation. The binary SHA-256 is `c503a16bc7a04a9fbd8741d2ba8cfa06427c19587a5f10b08c3ab47d02dafa54`. The policy, worker configuration, measured factors and 48 registered positions are unchanged. The excluded calibration uses four Pods and the full 60-second warm-up. Require a complete journal and appraisal, all scheduled update attempts and cycle coverage across both window boundaries. A retry of R100-01 uses a fresh namespace, UID and attempt identifier. No observation from the earlier build contributes to the new series.

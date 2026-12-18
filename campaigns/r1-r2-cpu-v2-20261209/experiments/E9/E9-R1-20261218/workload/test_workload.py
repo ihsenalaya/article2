@@ -8,6 +8,7 @@ import subprocess as sp
 import tempfile
 import time
 import unittest
+import uuid
 from unittest.mock import patch
 
 import worker_load as load
@@ -97,12 +98,16 @@ class WorkloadTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=GEN.parent) as tmp:
             root = Path(tmp)
             req = dict(pods=[dict(name=f"pod-{i}", index=i) for i in range(n)])
+            ids = [dict(p, uid=str(uuid.uuid4())) for p in req["pods"]]
+            request = dict(pods=ids, namespace="e9-test")
+            cri = root / "logs"
+            files = []
             jobs = []
             try:
                 for p in req["pods"]:
                     directory = root / p["name"]
                     directory.mkdir()
-                    jobs.append(sp.Popen([str(GEN), str(directory)]))
+                    jobs.append(sp.Popen([str(GEN), str(directory)], stdout=sp.PIPE, text=True))
                 until = time.monotonic() + 10
                 while not load.run("ready", req, root)["ok"]:
                     self.assertLess(time.monotonic(), until)
@@ -113,12 +118,19 @@ class WorkloadTests(unittest.TestCase):
                 self.assertTrue(load.run("prepare", req, root)["ok"])
                 with self.assertRaises(ValueError):
                     load.run("prepare", dict(req, rate=42), root)
-                self.assertFalse(load.run("collect", req, root)["ok"])
-                until = time.monotonic() + 15
-                while not all(p["done"] for p in load.run("ready", req, root)["pods"].values()):
-                    self.assertLess(time.monotonic(), until)
-                    time.sleep(.1)
-                data = load.run("collect", req, root)
+                self.assertFalse(load.run("collect", request, root, cri)["ok"])
+                for p, job in zip(ids, jobs):
+                    path = cri / ("e9-test_" + p["name"] + "_" + p["uid"]) / "probe" / "0.log"
+                    path.parent.mkdir(parents=True)
+                    files.append(path)
+                    with path.open("x") as journal:
+                        for k in range(5):
+                            line = job.stdout.readline()
+                            self.assertTrue(line.startswith("E9SECOND " if k < 4 else "E9DONE "))
+                            journal.write("2026-12-18T15:00:00.001234567Z stdout F " + line)
+                    self.assertFalse((root / p["name"] / "seconds.jsonl").exists())
+                    self.assertFalse((root / p["name"] / "done.json").exists())
+                data = load.run("collect", request, root, cri)
                 self.assertTrue(data["ok"], [p["errors"] for p in data["pods"].values() if p["errors"]])
                 for i in range(4):
                     records = [p["seconds"][i] for p in data["pods"].values()]
@@ -127,9 +139,15 @@ class WorkloadTests(unittest.TestCase):
                     self.assertTrue(all(r["attempted"] > 0 for r in records))
                 print("Local only:", n, "processes, total offered 40000, attempted",
                       sum(p["done"]["attempted"] for p in data["pods"].values()))
-                with (root / "pod-0" / "seconds.jsonl").open("a") as out:
-                    out.write('{"corrupt":')
-                self.assertFalse(load.run("collect", req, root)["ok"])
+                bad = dict(request, pods=[dict(ids[0],uid=str(uuid.uuid4()))])
+                self.assertFalse(load.run("collect", bad, root, cri)["ok"])
+                lines = files[0].read_text()
+                for text in [lines + lines.splitlines(True)[-1],
+                             lines.replace("stdout F", "stdout P", 1), lines[:-1], lines+'{"corrupt":']:
+                    files[0].write_text(text)
+                    broken = load.run("collect", dict(request, pods=ids[:1]), root, cri)
+                    self.assertFalse(broken["ok"])
+                    self.assertEqual(broken["pods"]["pod-0"]["cri"]["raw"], text)
                 self.assertTrue(load.run("stop", req, root)["ok"])
                 for job in jobs:
                     self.assertEqual(job.wait(timeout=3), 0)
@@ -138,6 +156,7 @@ class WorkloadTests(unittest.TestCase):
                     if job.poll() is None:
                         job.terminate()
                         job.wait(timeout=5)
+                    job.stdout.close()
 
 
 if __name__ == "__main__":

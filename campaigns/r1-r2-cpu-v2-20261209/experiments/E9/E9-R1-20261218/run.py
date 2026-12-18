@@ -46,6 +46,7 @@ def online(host):
             time.sleep(3)
 def stage():
     check()
+    assert hashlib.sha256((BUILD/'generator-v2').read_bytes()).hexdigest()=='c503a16bc7a04a9fbd8741d2ba8cfa06427c19587a5f10b08c3ab47d02dafa54'
     beat('waiting for SSH and time sync')
     hosts=[PILOT,CP,*workers]
     verified=multi(online,hosts)
@@ -60,6 +61,8 @@ def stage():
     assert not kub('get runtimesecuritypolicies -A -oname').strip()
     assert not kub('get ns -oname | grep ^namespace/run-rgs- || true').strip()
     pre=dict(hosts=verified,nodes=ok,source=lastpush()['sha'],app=decisions.IMAGE,
+             generator_sha256=hashlib.sha256((BUILD/'generator-v2').read_bytes()).hexdigest(),
+             verifier_sha256=hashlib.sha256((LAB/'s-r2-offline-20261216/all/bin/revision-verify-evidence').read_bytes()).hexdigest(),
              scheduler_public=json.loads((LAB/'scheduler.keys.json').read_bytes())['PUBLIC_KEY_HEX'])
     save(out/'preflight.json',pre)
     beat('staging measurements')
@@ -71,7 +74,7 @@ def stage():
     send(PILOT,HERE/'pins.json',bin+'/pins.json')
     send(PILOT,LAB/'s-r2-offline-20261216/all/bin/revision-verify-evidence',bin+'/verify-evidence')
     for w in workers:
-        send(w,BUILD/'generator',bin+'/generator')
+        send(w,BUILD/'generator-v2',bin+'/generator')
         for f in ('worker_load.py','worker_stats.py'):send(w,HERE/'workload'/f,bin+'/'+f)
     clocks_e9.install(workers)
     save(out/'clock-check.json',clocks_e9.sample(workers,out,'admission'))
@@ -179,11 +182,14 @@ def attempt(row,pilot):
     mx=threading.Lock()
     pool=cf.ThreadPoolExecutor(6)
     stats=[]
+    uids={}
     clock_task=None
     closed=False
+    def request(n):
+        return dict(namespace=ns,pods=[dict(p,uid=uids.get(p['name'])) for p in targets[n]])
     def collect(n):
         k=n[-1]
-        js=load(n,'collect',dict(pods=targets[n]))
+        js=load(n,'collect',request(n))
         save(folder/(k+'-load.json'),js)
         data=gzip.decompress(ssh(n,'sudo -n gzip -1c '+nsdir+'/'+tag+'.jsonl'))
         save(folder/(k+'-stats.jsonl'),data)
@@ -221,6 +227,7 @@ def attempt(row,pilot):
                 msg=unpack(raw)
                 if msg['kind']!='request':
                     write(msg)
+                    if msg['kind']=='created':uids[msg['name']]=msg['uid']
                     if msg['kind']=='closed':closed=True
                     if msg['kind']=='waiting' and not int(time.time())%10:beat(name+' pending '+str(msg['count']))
                     continue
@@ -257,7 +264,10 @@ def attempt(row,pilot):
             stop.set()
             if clock_task:clock_task.result()
             err=ch.makefile_stderr('rb').read()
-            if err:save(private/(name+'.stderr'),err)
+            if err:
+                save(private/(name+'.stderr'),err)
+                safe(err)
+                save(folder/'pilot.stderr',err)
             assert ch.recv_exit_status()==0 and closed,'pilot interrupted'
             clocks('after')
         for f in stats:f.result()
@@ -269,6 +279,8 @@ def attempt(row,pilot):
         save(folder/'metrics.json',metrics)
         beat(name+' metrics '+str([metrics[k] for k in ('active_pods','signed_pods','verified_reports','policy_mismatch_rows','missing_verdicts','updates_applied','dropped')]))
         assert not metrics['policy_mismatch_rows'] and not metrics['missing_verdicts'] and not metrics['unbracketed_window_events'],'association audit'
+        assert metrics['updates_attempted']==metrics['updates_expected'],'update count'
+        assert metrics['workers_with_cycle_brackets']==len(workers),'incomplete cycle export'
         if pilot:assert len(signed)==len(names) and metrics['positive_reports']>=len(names),'calibration failed'
         result['status']='ok'
     except Exception as exc:
@@ -280,7 +292,7 @@ def attempt(row,pilot):
         pool.shutdown(wait=True)
         for w in workers:
             if not (folder/(w[-1]+'-load.json')).exists():
-                try:save(folder/(w[-1]+'-load.json'),load(w,'collect',dict(pods=targets[w])))
+                try:collect(w)
                 except Exception:traceback.print_exc()
         archive(folder,d)
         save(d/'result.json',result)
@@ -307,8 +319,8 @@ def collect_segment():
     stage()
     limit=rows[0]['maxpods']
     setup_e9.limit(workers,limit,private,out)
-    pilot=dict(slot='cal',condition='cal',repeat=0,pods=2,maxpods=limit,placement=rows[0]['placement'],
-               updates=.1,rate=10000,rules=10,warmup_s=12,duration_s=52)
+    pilot=dict(slot='cal',condition='cal',repeat=0,pods=4,maxpods=limit,placement=rows[0]['placement'],
+               updates=.2,rate=10000,rules=10,warmup_s=60,duration_s=55)
     attempt(pilot,True)
     check()
     beat('calibrated')
