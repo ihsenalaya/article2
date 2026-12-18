@@ -229,6 +229,23 @@ def build(root,dest):
     stats.write_csv(dest/'timestamps.csv',[r for x,rows,_ in attempts if x['eligible'] for r in rows])
     summary=stats.write_metrics(formal,dest)
     figure.write_figure(dest)
+    m=[r['metrics'] for r in formal]
+    bursts=[c for v in m for c in v['clocks']]
+    holds=[v for v in m if 'e4' in v]
+    signed=[a['signed_ns'][1]-a['signed_ns'][0] for v in holds for a in v['audit'] if a['valid']]
+    summary.update(e1_ready=sum(v['ready'] for v in m if 'e4' not in v),
+                   e1_activated=sum(v['active'] for v in m if 'e4' not in v),
+                   e4_running=sum(v['e4']['running'] for v in holds),
+                   e4_covered_trial=sum(v['e4']['verified_trial'] for v in holds),
+                   e4_covered_window=sum(v['e4']['verified_window'] for v in holds),
+                   e4_joint_window=sum(v['e4']['running_and_verified_window'] for v in holds),
+                   e4_positive_window=sum(v['e4']['positive_window'] for v in holds),
+                   e4_drops_during_holds=sum(v['e4']['node_counter_delta']['dropped'] for v in holds),
+                   formal_node_drops=sum(v['node_counters']['dropped'] for v in m),
+                   clock_groups=len(bursts),expected_clock_exchanges=24*len(bursts),
+                   completed_clock_exchanges=sum(t['observed'] for t in bursts),
+                   max_anchor_width_ns=max(t['width_ns'] for t in bursts),
+                   max_valid_signing_interval_width_ns=max(signed,default=None))
     summary.update(complete=True,missing_slots=[],excluded_attempts=[x['attempt'] for x,_,_ in attempts if not x['eligible']],
                    reservations=len(booked),estimate_usd=sum(r['estimate_usd'] for r in booked),
                    formal_load_observed=sum(bool(x['clocks_during_pilot']) for x,_,_ in attempts if x['eligible']))

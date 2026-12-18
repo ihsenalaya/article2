@@ -73,6 +73,8 @@ def verify(folder,metrics):
         known={k:v for k,v in values.items() if k in evidence.BEHAVIOR}
         samples.append(dict(slot=slot['slot'],attempt=slot['attempt'],pilot=slot['pilot'],
                       uid=status.get('podUID'),name=obj['metadata']['name'],rv=obj['metadata']['resourceVersion'],
+                      conformance=status.get('conformance'),authorization=status.get('authorizationState'),
+                      sequence=status.get('evidenceSequence'),payload_digest=facts['payload_digest'],
                       signature_verified=facts['ed25519'] and facts['digest_match'],
                       observed_behavior=known,fields_present=len(known),
                       recorded_events=sum(known.values()),drop_count=status.get('dropCount'),
@@ -81,6 +83,7 @@ def verify(folder,metrics):
     check(final['signed']==len(samples),'signed snapshot count')
     summary.update(signed_snapshot=len(samples),signed_distinct=len({s['uid'] for s in samples}),
                    authenticated=sum(s['signature_verified'] for s in samples),
+                   violation_snapshot=sum(s['conformance']=='violation' for s in samples),
                    nonzero_behavior=sum(s['recorded_events']>0 for s in samples),
                    recorded_events=sum(s['recorded_events'] for s in samples),
                    explicit_drop_count=sum(s['drop_count'] is not None for s in samples),

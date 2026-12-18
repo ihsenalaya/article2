@@ -27,7 +27,7 @@ function Publish-Checkpoint {
   }
   $other=git diff --cached --name-only | Where-Object {!$_.StartsWith("$area/")}
   if ($other){throw 'staged path outside LEGACY'}
-  git -c gc.auto=0 commit -q -m "LEGACY checkpoint $($stamp.ToString('u')) Â· $count/25 evaluable slots"
+  git -c gc.auto=0 commit -q -m "LEGACY checkpoint $($stamp.ToString('u')) - $count/25 evaluable slots"
   if ($LASTEXITCODE){throw 'commit failed'}
   $head=git rev-parse HEAD
   git -c credential.helper= -c "credential.helper=!gh auth git-credential" push origin "HEAD:refs/heads/$branch"
