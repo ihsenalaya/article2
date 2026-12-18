@@ -162,7 +162,11 @@ def run():
                 batch=list(names)[i:i+8]
                 ids.update(dict(zip(batch,clients.map(create,batch))))
                 docs=rpc('sign',items=[[n,ids[n],1] for n in batch])
-                list(clients.map(lambda pair:apply(pair[0],1,pair[1]),zip(batch,docs)))
+                # Only pre-load grants. Separate consecutive ledger updates
+                # before the workload is armed. Never resubmit a rejection.
+                for n,obj in zip(batch,docs):
+                    apply(n,1,obj)
+                    time.sleep(.125)
                 health()
             until=mono()+240*N
             while True:
