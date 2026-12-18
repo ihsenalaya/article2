@@ -10,6 +10,9 @@ action,session=sys.argv[1:]
 assert re.fullmatch(r'\d{8}T\d{6}Z-(solo|split)',session)
 private=Path(os.environ['LEGACY_PRIVATE'])
 pub=Path(os.environ['LEGACY_PUB'])
+followup=pub.name=='followup'
+if followup:
+    assert pub.parent.name=='LEGACY-R1-20261218'
 out=pub/'sessions'/session
 lease=json.loads((private/'lease.json').read_bytes())
 workers=[A];assert session.endswith('-solo')
@@ -302,7 +305,7 @@ def attempt(row,pilot):
     # between deployments, without touching live entries or a trial clock.
     while True:
         try:
-            retire.prepare(pub,private,out,row['slot'],row['pods'])
+            retire.prepare(pub.parent if followup else pub,private,out,row['slot'],row['pods'])
             break
         except ValueError as exc:
             if str(exc)!='not enough space for new decisions':raise
@@ -350,7 +353,10 @@ def attempt(row,pilot):
 def remaining():
     import assess
     done=assess.complete(pub)
-    for row in plan.plan():
+    if followup:
+        assert assess.complete(pub.parent)=={r['slot'] for r in plan.plan()}
+        assert done.issubset({plan.extra()['slot']})
+    for row in ([plan.extra()] if followup else plan.plan()):
         if row['slot'] in done:continue
         if time.time()+900>lease['start_cutoff']:
             beat('segment boundary');break

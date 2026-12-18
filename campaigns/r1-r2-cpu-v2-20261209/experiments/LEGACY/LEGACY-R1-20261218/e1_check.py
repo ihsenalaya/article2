@@ -6,7 +6,7 @@ from statistics import mean, median
 import sys
 
 import activation
-from plan import plan
+from plan import validation_rows
 
 NS = 10**9
 PERIOD = NS // 2
@@ -45,7 +45,7 @@ def single(rows, label):
 
 
 def validate(slot, before):
-    ref = single([r for r in plan() if r["slot"] == slot["slot"]], "plan entry")
+    ref = single([r for r in validation_rows() if r["slot"] == slot["slot"]], "plan entry")
     require(type(slot["pilot"]) is bool and slot["attempt"] and slot["namespace"], "trial identity")
     if slot["pilot"] and slot["pods"] == 4:
         ref.update(pods=4, concurrency=4, converge_timeout_s=90)

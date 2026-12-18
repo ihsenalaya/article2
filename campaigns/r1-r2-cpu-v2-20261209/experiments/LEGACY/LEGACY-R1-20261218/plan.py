@@ -17,6 +17,17 @@ def plan():
                            command='sleep 3600', status='planned')
 
 
+def extra():
+    """Single requested follow-up. Never returned by the primary plan."""
+    row = next(r for r in plan() if r['slot'] == 'LEGACY-E1-N050-01')
+    return dict(row, slot='LEGACY-E1-N050-06', repetition=6)
+
+
+def validation_rows():
+    yield from plan()
+    yield extra()
+
+
 if __name__ == '__main__':
     rows = list(plan())
     writer = csv.DictWriter(sys.stdout, fieldnames=list(rows[0]), lineterminator='\n')

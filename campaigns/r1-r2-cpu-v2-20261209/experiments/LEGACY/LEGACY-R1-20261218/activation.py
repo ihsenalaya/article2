@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 from statistics import mean, median
-from plan import plan
+from plan import validation_rows
 
 STAGES = ('assigned', 'running', 'ready', 'decision', 'active')
 
@@ -18,7 +18,7 @@ def stamp(x):
 
 
 def summarize(run):
-    slot = next((r for r in plan() if r['slot'] == run['slot'] and r['series'] == 'E1'), None)
+    slot = next((r for r in validation_rows() if r['slot'] == run['slot'] and r['series'] == 'E1'), None)
     check(slot and run['attempt'] and run['pilot_boot_id'] and run['clock'] == 'CLOCK_MONOTONIC', 'origin')
     check(run['previous_absent'] is True and run['stream_complete'] is True, 'uncertain history')
     check(stamp(run['system_pods']) and stamp(run['other_pods']) and
