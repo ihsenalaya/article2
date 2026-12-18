@@ -1,0 +1,75 @@
+{
+  "boot": "025595d7-a7df-4a6c-a614-be0fe7d7b938",
+  "bpf": {
+    "rc": 0,
+    "count": 35,
+    "types": {
+      "tracing": 1,
+      "cgroup_device": 21,
+      "cgroup_skb": 6,
+      "kprobe": 3,
+      "tracepoint": 3,
+      "socket_filter": 1
+    },
+    "named": [
+      {
+        "id": 2,
+        "type": "tracing",
+        "name": "hid_tail_call"
+      },
+      {
+        "id": 229,
+        "type": "kprobe",
+        "name": "event_exit_acct_process"
+      },
+      {
+        "id": 231,
+        "type": "kprobe",
+        "name": "event_wake_up_new_task"
+      },
+      {
+        "id": 232,
+        "type": "tracepoint",
+        "name": "event_execve"
+      },
+      {
+        "id": 233,
+        "type": "tracepoint",
+        "name": "execve_rate"
+      },
+      {
+        "id": 234,
+        "type": "tracepoint",
+        "name": "execve_send"
+      },
+      {
+        "id": 235,
+        "type": "kprobe",
+        "name": "tg_kp_bprm_committing_creds"
+      }
+    ],
+    "pins": [
+      "calico",
+      "tetragon"
+    ],
+    "err": "",
+    "lsm": "lockdown,capability,landlock,yama,apparmor,bpf",
+    "boot": "025595d7-a7df-4a6c-a614-be0fe7d7b938"
+  },
+  "pods": [
+    [
+      "kube-system",
+      "runtimeguard-r1r2-tetragon-j4vnq",
+      "Running",
+      true,
+      0
+    ],
+    [
+      "kube-system",
+      "runtimeguard-r1r2-tetragon-rthooks-72dxh",
+      "Running",
+      true,
+      0
+    ]
+  ]
+}

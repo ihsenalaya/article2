@@ -1,0 +1,184 @@
+{
+  "boot": "025595d7-a7df-4a6c-a614-be0fe7d7b938",
+  "bpf": {
+    "rc": 0,
+    "count": 26,
+    "types": {
+      "tracing": 1,
+      "cgroup_device": 15,
+      "cgroup_skb": 6,
+      "lsm": 4
+    },
+    "named": [
+      {
+        "id": 2,
+        "type": "tracing",
+        "name": "hid_tail_call"
+      },
+      {
+        "id": 160,
+        "type": "lsm",
+        "name": "lsm_exec"
+      },
+      {
+        "id": 161,
+        "type": "lsm",
+        "name": "lsm_file_open"
+      },
+      {
+        "id": 162,
+        "type": "lsm",
+        "name": "lsm_connect"
+      },
+      {
+        "id": 163,
+        "type": "lsm",
+        "name": "lsm_bpf_lock"
+      }
+    ],
+    "pins": [
+      "calico"
+    ],
+    "err": "",
+    "lsm": "lockdown,capability,landlock,yama,apparmor,bpf",
+    "boot": "025595d7-a7df-4a6c-a614-be0fe7d7b938"
+  },
+  "maps": {
+    "start": 534686106120,
+    "end": 534702461018,
+    "maps": {
+      "cgroup_configs": 69,
+      "exec_rules": 72,
+      "file_rules": 73,
+      "net_rules": 74
+    },
+    "data": {
+      "exec_rules": [],
+      "file_rules": [],
+      "net_rules": [],
+      "configs": {},
+      "all_configs": [
+        {
+          "key": [
+            "0xba",
+            "0x24",
+            "0x00",
+            "0x00",
+            "0x00",
+            "0x00",
+            "0x00",
+            "0x00"
+          ],
+          "value": [
+            "0x01",
+            "0x00",
+            "0x00",
+            "0x00",
+            "0x00",
+            "0x00",
+            "0x01",
+            "0x00"
+          ],
+          "formatted": {
+            "key": 9402,
+            "value": {
+              "enforcement_mode": 1,
+              "exec_default_allow": 0,
+              "file_default_allow": 0,
+              "net_default_allow": 0,
+              "device_default_allow": 0,
+              "benchmark_mode": 0,
+              "deny_override": 1,
+              "_pad": 0
+            }
+          }
+        },
+        {
+          "key": [
+            "0x09",
+            "0x25",
+            "0x00",
+            "0x00",
+            "0x00",
+            "0x00",
+            "0x00",
+            "0x00"
+          ],
+          "value": [
+            "0x01",
+            "0x00",
+            "0x00",
+            "0x00",
+            "0x00",
+            "0x00",
+            "0x01",
+            "0x00"
+          ],
+          "formatted": {
+            "key": 9481,
+            "value": {
+              "enforcement_mode": 1,
+              "exec_default_allow": 0,
+              "file_default_allow": 0,
+              "net_default_allow": 0,
+              "device_default_allow": 0,
+              "benchmark_mode": 0,
+              "deny_override": 1,
+              "_pad": 0
+            }
+          }
+        },
+        {
+          "key": [
+            "0x6b",
+            "0x24",
+            "0x00",
+            "0x00",
+            "0x00",
+            "0x00",
+            "0x00",
+            "0x00"
+          ],
+          "value": [
+            "0x01",
+            "0x00",
+            "0x00",
+            "0x00",
+            "0x00",
+            "0x00",
+            "0x01",
+            "0x00"
+          ],
+          "formatted": {
+            "key": 9323,
+            "value": {
+              "enforcement_mode": 1,
+              "exec_default_allow": 0,
+              "file_default_allow": 0,
+              "net_default_allow": 0,
+              "device_default_allow": 0,
+              "benchmark_mode": 0,
+              "deny_override": 1,
+              "_pad": 0
+            }
+          }
+        }
+      ]
+    },
+    "hooks": {
+      "lsm_exec": 160,
+      "lsm_file_open": 161,
+      "lsm_connect": 162
+    },
+    "boot": "025595d7-a7df-4a6c-a614-be0fe7d7b938"
+  },
+  "pods": [
+    [
+      "runtime-guard-agent-system",
+      "runtime-guard-agent-a-l4tgp",
+      "Running",
+      true,
+      0
+    ]
+  ]
+}
