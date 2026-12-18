@@ -5,11 +5,11 @@ from datetime import datetime
 from policy_s import ID,require,get,Path
 import clock_source as clocks
 
-LIMIT=36000
-START_LIMIT=34200
+LIMIT=21600
+START_LIMIT=19800
 RELEASE_RESERVE=1800
 BLOCK_SECONDS=300
-MAX_USD=Decimal("11.00")
+MAX_USD=Decimal('6.50')
 ROLES={'runtimeguard-pilot':'Standard_D4s_v7','runtimeguard-control-plane':'Standard_D4s_v7','runtimeguard-worker-a':'Standard_D8s_v7'}
 def current_boot():return clocks.kernel_boot()
 def uptime():return clocks.stamp()[0]

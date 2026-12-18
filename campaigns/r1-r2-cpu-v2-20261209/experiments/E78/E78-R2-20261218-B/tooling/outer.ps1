@@ -58,8 +58,8 @@ while(!(Test-Path -LiteralPath $enrollment)){
     Start-Sleep -Milliseconds 400
 }
 $t=Get-Content -LiteralPath $enrollment -Raw|ConvertFrom-Json
-if($t.id -ne $info.id -or $t.lease -notmatch '^[a-f0-9]{32}$' -or $t.deadline_ms -gt [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()+36000000 -or
-   $t.cutoff_tick -gt [Environment]::TickCount64+36000000 -or (Test-Expiry ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) ([Environment]::TickCount64) $t)){throw 'invalid ticket'}
+if($t.id -ne $info.id -or $t.lease -notmatch '^[a-f0-9]{32}$' -or $t.deadline_ms -gt [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()+21600000 -or
+   $t.cutoff_tick -gt [Environment]::TickCount64+21600000 -or (Test-Expiry ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) ([Environment]::TickCount64) $t)){throw 'invalid ticket'}
 foreach($role in $roles){if($t.identities.$role -ne $info.identities.$role){throw 'foreign lease'}}
 $ack=Join-Path $Directory 'outer-bound'
 [IO.File]::WriteAllText("$ack.tmp",(@{lease=$t.lease;pid=$PID}|ConvertTo-Json -Compress))
