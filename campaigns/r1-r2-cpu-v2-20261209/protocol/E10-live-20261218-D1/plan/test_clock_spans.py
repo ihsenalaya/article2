@@ -32,5 +32,26 @@ class Clock(unittest.TestCase):
             with self.assertRaises(ValueError):
                 c.bounds(b"".join(lines[1:]))
 
+    def test_resumed(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            stages = ["after-D1-Q8-valid-03", "requalification-03-1",
+                      "requalification-03-2", "requalification-03-3",
+                      "after-D1-Q8-valid-04", "after-D1-F-revoke-01", "after-D1-F-gpu_deny-01"]
+            for i, stage in enumerate(stages):
+                probes = [probe(4*i+j, 250000000) for j in range(4)]
+                if not i:
+                    probes[0]["span_ns"] -= 14577490
+                (p/(stage+"-clock.json")).write_bytes(c.dump(probes))
+            r = c.export(p, p/"public")
+            self.assertEqual(c.replay(p/"public"), r)
+            self.assertEqual(r["probes"], 28)
+            self.assertEqual([x["stage"] for x in r["results"]], stages)
+            self.assertEqual([x["valid_sample_set"] for x in r["results"]], [False]+6*[True])
+            self.assertTrue(all(not x["within_50ms_at_best_probe"] for x in r["results"]))
+            (p/"unassigned-clock.json").write_bytes(b"[]")
+            with self.assertRaises(ValueError):
+                c.export(p, p/"discarded")
+
 if __name__=="__main__":
     unittest.main(verbosity=2)

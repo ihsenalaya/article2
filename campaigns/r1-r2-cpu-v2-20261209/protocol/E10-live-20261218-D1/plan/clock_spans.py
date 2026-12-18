@@ -8,8 +8,23 @@ import collect as c
 from collect import need,dump,read,sha
 
 FILES=("samples.jsonl","bounds.json")
-STAGES=["before","protected","after-D1-F-valid-01"]+[f"after-cost-{i:02}" for i in range(8)]+[
-    f"after-D1-F-valid-{i:02}" for i in range(2,11)]
+# Stages describe the physical order, including failed sets and follow-up checks.
+# Ordered output is not evidence that a planned start occurred.
+def order():
+    yield from ("before", "protected", "after-D1-F-valid-01", "after-D1-Q6-valid-01")
+    yield from ("after-cost-%02d" % i for i in range(8))
+    yield from ("after-D1-F-valid-%02d" % i for i in range(2, 11))
+    yield "after-D1-Q7-valid-01"
+    yield from ("after-D1-Q7-cost-%02d" % i for i in range(8))
+    yield from ("after-D1-Q7-valid-%02d" % i for i in range(2, 11))
+    for i in range(1, 11):
+        yield "after-D1-Q8-valid-%02d" % i
+        if i == 3:
+            yield from ("requalification-03-%d" % j for j in range(1, 4))
+    yield from ("after-D1-F-revoke-%02d" % i for i in range(1, 11))
+    yield from ("after-D1-F-gpu_deny-%02d" % i for i in range(1, 11))
+
+STAGES=list(order())
 
 def derive(stage,index,r,commit):
     lower,upper,remote=r["lower_ns"],r["upper_ns"],r["remote_utc"]
@@ -69,6 +84,8 @@ def replay(out):
 def export(source,out):
     need(not out.exists() and not out.is_symlink(),"new export path required")
     parts=[]
+    found = {p.name for p in source.glob("*-clock.json")}
+    need(found <= {s+"-clock.json" for s in STAGES}, "unclassified clock record")
     for stage in STAGES:
         file=stage+"-clock.json"
         if not (source/file).exists():

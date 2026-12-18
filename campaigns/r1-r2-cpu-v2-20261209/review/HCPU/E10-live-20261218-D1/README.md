@@ -79,3 +79,40 @@ The controller creates a fresh session-scoped, non-exportable Ed25519 Transit de
 The [Q8 reservation plan](../../experiments/HCPU/E10-live-20261218-D1/q8/freeze.json) contains ten new positive starts under one new decision issuer. The verified model image, host boot, controller profile, agent instance, BPF table identities and enforce rules are unchanged. The issuer changed, so Q7 and Q8 positive sessions are independent inventories. A corresponding Q7 plan coordinate does not imply the old start succeeded. Every valid-NN directory is a cumulative prefix, never an incremental sample.
 
 In the [new device qualification](../../experiments/HCPU/E10-live-20261218-D1/q8/controls.json), the allowed open succeeded. The withheld permission produced an attributed denial on the same major and minor device and EPERM. The signed reports changed from compliant to a violation only in the second control. Both controls ended with signed revocation and two empty reads. These are fresh qualification samples. A targeted device-open result alone does not demonstrate inference or interruption of computation.
+
+## Clock observations and resumption
+
+The third Q8 Pod terminated, its signed report chain was archived and the four model checks completed before a four-sample clock check failed. The controller's UTC duration minus its monotonic duration was 14,577,490 ns for the first sample, above the 5,000,000 ns limit. The subsequent three differences in the same set were −1,057, −1,607 and −1,167 ns. All four samples remain in the failed set. The brackets cannot identify the cause of the discontinuity.
+
+The owner stopped new starts. It confirmed the initial agent, boot and table identity, the absence of pending Pods and the unchanged signed profile and issuer. Three separately recorded sets of four checks passed the original threshold before Q8 start 04. Their maximum absolute controller discrepancies were 1,266, 1,113 and 1,251 ns. The schedule resumed at the next unused identifier under the original shutdown deadline. The third session remains a functional observation. Its post-session clock set is unusable for timing. No estimate subtracts monotonic readings across hosts.
+
+The [clock replay](../../protocol/E10-live-20261218-D1/plan/clock_spans.py) retains both the failed and repeated checks. A small difference between two controller durations says nothing about network transit uncertainty. Even the best sampled round trip in each of the three recovery sets implied a UTC half-width greater than 119 ms. Event ordering between hosts at a 50 ms resolution is unproven.
+
+The [142-test replay](../../experiments/HCPU/E10-live-20261218-D1/offline-142.json) reran the original suites and the additional network collector tests from commit 00e48d8d4859c257163fe80f2374ed875902d292. No test was skipped. The verifier reproduced the Q7 cost figures byte for byte and replayed the two available Q8 prefixes. Synthetic witness inputs do not establish a denial on the hardware.
+
+## Event identity and evidence scope
+
+The [linkage audit](../../protocol/E10-live-20261218-D1/plan/q8_linkage.py) distinguishes the shared boot label from the fresh signed enrollment for each Pod. The C2 broker records a unique enrollment digest and enforces separate uniqueness constraints on Pod UID, recipient, assignment, nonce, challenge and binding. A separate challenge is consumed for every lot. The vTPM object and the boot label are intentionally reused. A boot label alone is insufficient to identify a request.
+
+For a private replay, run the commands below from the D1 protocol directory with an immutable snapshot of the acquisition root and the corresponding public results directory. The enrollment check hashes the canonical enrollment, verifies the issuer pin, links the observed PID, container, cgroup, GPU, node and generation, and compares the SHA-256 of every report with the retirement ledger. The separate cryptographic replay resolves the command, recipient, companion and native signatures. Artifacts published as hashes cannot, by themselves, authenticate a private key origin.
+
+```sh
+python3 -B plan/q8_linkage.py "$archive" "$results/q8" --count 8
+python3 -B negative/d1/verify.py "$closed_pod" --platform
+```
+
+The [public inventory](../../protocol/E10-live-20261218-D1/plan/coverage_d1.py) keeps the 24 functional conditions in the design. The pilot, 300 paired documents and 1,000 signatures retain separate denominators. A functional record may support only a component of a condition. For instance, a targeted device-open probe records an operating-system effect without testing inference. A single post-withdrawal request cannot measure the onset of a sustained refusal. Retrospective comparisons, partial earlier cohorts and synthetic tests leave the corresponding physical cells unfilled.
+
+## D1 shut down with an incomplete functional inventory
+
+The [eight verified Q8 Pods](../../experiments/HCPU/E10-live-20261218-D1/q8/linkage.json) contributed 80 distinct lot challenges, 80 test-key releases and 800 classifications. The [cryptographic replay](../../experiments/HCPU/E10-live-20261218-D1/q8/valid-replay.json) checked 549 native signatures, 80 signed companions and 80 proofs of possession. The [product check](../../experiments/HCPU/E10-live-20261218-D1/q8/products-valid-08.json) recorded 712 matches in 800 predictions, with the same eleven disagreements on each pass through 100 documents. The [analysis](../../experiments/HCPU/E10-live-20261218-D1/q8/analysis/) represents Q8 only. Cost is reported independently in Q7.
+
+The [ninth reservation](../../experiments/HCPU/E10-live-20261218-D1/q8/hold-09.json) reached a verified result fence at report 72 after ten deliveries. The lease guard closed during cleanup. The signed output boundary and ten recorded batch outcomes were retained. No exit-stream verification, final settled chain, final model comparison or pair of empty table reads supports counting that reservation. The tenth slot was never reserved. There is no physical withdrawal, violation, recreation or functional permission pair in this lease.
+
+Two clock checks must be distinguished. The [108 command probes](../../experiments/HCPU/E10-live-20261218-D1/clocks/) compare elapsed times within individual commands. One four-sample set failed and none established 50 ms cross-site resolution. The separate lease supervisor compared elapsed UTC and elapsed controller boot time since reservation. The latter gap exceeded 5 s. A diagnostic read shortly after interruption measured about 5.027 s. A later reading gave 5.196 s. These sparse observations cannot distinguish all adjustments, drift or scheduling effects. A short check returning to normal could not restore the accumulated margin. No clock or threshold was reset.
+
+The guard blocked the commands that would normally restore the temporary runtime configuration and verify the terminal tables. The [lease receipt](../../experiments/HCPU/E10-live-20261218-D1/lease-summary.json) confirms deallocation. It cannot certify restoration. A future acquisition must first identify and retire only the previous owned workload and verify restoration against the recorded template under an independent shutdown guard.
+
+The [retrospective contrasts](../../experiments/HCPU/E10-live-20261218-D1/q8/contrasts/) cover 144 comparisons clustered in eight Pods. All 128 binding comparisons and eight expired-time comparisons were rejected. Eight incomplete-report comparisons are unsupported because changing a signed status would invalidate the signature. These are replay checks with correlated failures. They contribute zero separate live negative sessions.
+
+Recompute the [inventory](../../experiments/HCPU/E10-live-20261218-D1/coverage.json) from the D1 protocol directory with `python3 -B plan/coverage_d1.py`. Eight of 240 functional trials have closed positive-session evidence. The 232 other planned cells include the held attempt. These denominators exclude the paired and signature supplements.
