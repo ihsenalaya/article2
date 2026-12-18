@@ -1,0 +1,116 @@
+{
+  "D8_preserved": [
+    {
+      "slot": "D3-F-valid-01",
+      "verified_sha256": "6cf76f892ae1d117fe8ad46d6d6f13b3e7ebf727bfb93b6939538d6f8cdf8434"
+    },
+    {
+      "slot": "D3-F-valid-02",
+      "verified_sha256": "e347fa3167da240c9b83746b838cad8ba70de17a5e65cc68fbda145aa780a6fe"
+    },
+    {
+      "slot": "D3-F-valid-03",
+      "verified_sha256": "515451d5284a591f560902e5e8f714f7b6d77539ea28f1336b7fb7186c2b2cd1"
+    },
+    {
+      "slot": "D3-F-valid-04",
+      "verified_sha256": "8d58d5ee5049a6486dc049b480004cccdb7150927c69b05203dd01b813f2c115"
+    },
+    {
+      "slot": "D3-F-valid-05",
+      "verified_sha256": "5f5dc102e8997522889abdcd4dbad57e65ea85200c6548282a4fb0622eb50d5a"
+    }
+  ],
+  "D9_incident_sha256": "da0782ab9cb94028379830f085f3dcb7523c4d8c6b7dd1ec6cbb790ce171b6d1",
+  "D9_plan_sha256": "10e9d20e97d2df7489b91a541bef287ed223240b44c34916302d1e869cfce557",
+  "accounting": "The first five completed sessions in D8 and these five slots form distinct acquisition segments. Retain the D8 incident outside the verified count. Preserve identical model, workload, operator and verifier, and report the changed observation timing and boot. D4 follows all five verified D10 slots.",
+  "assets_sha256": "799389254ad233b1da7ae2a144c6e1d1f518badc160645405982a117a9c2f78e",
+  "autostop_utc": "UTC minute floor of expiry minus 900 seconds, verified before VM start",
+  "clock_guard_s": 5,
+  "cohorts": [
+    {
+      "ordered_slots": [
+        "D3-F-valid-06-R1",
+        "D3-F-valid-07",
+        "D3-F-valid-08",
+        "D3-F-valid-09",
+        "D3-F-valid-10"
+      ],
+      "plan": "E10-valid-20261218-D3",
+      "proactive_hold_s": 4,
+      "sha256": "d1c675d3a6c1698a280d7b453dfcc6548b83ebce4171de0bb27d0f780d18abb8",
+      "standalone_assets_superseded": "b9dfe6de141995e9798764b2b73e0e5348dad47d00e9b911454f63420ee13070"
+    },
+    {
+      "ordered_slots": [
+        "D4-F-revoke-01",
+        "D4-F-revoke-02",
+        "D4-F-revoke-03",
+        "D4-F-revoke-04",
+        "D4-F-revoke-05",
+        "D4-F-revoke-06",
+        "D4-F-revoke-07",
+        "D4-F-revoke-08",
+        "D4-F-revoke-09",
+        "D4-F-revoke-10"
+      ],
+      "plan": "E10-revoke-20261218-D4",
+      "proactive_hold_s": 4,
+      "sha256": "f7b4ac99543d21a82f1c6ecf3a67e91d71407e348eec048de01164b4267dbbea",
+      "standalone_assets_superseded": "4c982028d399f600424df9991d0aec582bf5e8a37fd46060fa3bd17f3db8990a"
+    }
+  ],
+  "collector_sha256": "de406bab8a1d50adf172ae1f889d607abb4b65e8a2050e6c421774ed0567d989",
+  "compute_usd": 9.89,
+  "controller_clock": "Elapsed raw monotonic plus nonnegative increase of BOOTTIME minus MONOTONIC. Earliest expiry across UTC, BOOTTIME and corrected raw elapsed time. No change to report freshness or scientific clocks.",
+  "design_sha256": "7a0d2b2639cc3889435ca2f0e1043c2305127c79d07d0756e882bc68ced7399c",
+  "device_observer_sha256": "8085c0378e702b4da48927ee8b37eccf1ba972251b8a0fbd312d7794576657be",
+  "duration_max_s": 5100,
+  "enrollment": "One owner and a fresh reservation. Two excluded device controls on this boot. No reuse of observations across generations. Hold on missing mandatory evidence.",
+  "handler_pins": {
+    "dispatchD3.py": "bb778ca34febd2a2a7478b9614a5021bf7d8619eef79fdac0b97fa9f71435abf",
+    "entry_stateD3.py": "45131be19a3bfc81026e3181494eaca86edb6b29c2b744e1c1e49a11d958a073",
+    "handlerD3.py": "6c18d2b7088113addfdb95082388ddca484316587b62801355906dea9689cbd0"
+  },
+  "latest_off_utc": "Earlier of reservation start + 5100 seconds and 2026-12-18T18:54:00Z",
+  "operator_images": {
+    "candidate": {
+      "archive_sha256": "f870560a36511f0d2a49df0e523ebd96d953edba1853af03d1a46cb5175937d1",
+      "binary_sha256": "247045e558d9bfda1f90f090f1b8805de3341b2c90c4633c6a119967acf783db",
+      "image": "runtimeguard.invalid/h0/manager@sha256:3c6333f49499c63422245af318b010b4fa979d16405629c205069295a6cdfaac"
+    },
+    "original": {
+      "archive_sha256": "045bafd243b18a86654c53797a7a2a647b71c1a176f1594e8e70fb3e6bbe759a",
+      "binary_sha256": "91f7044c88760ecc1977bec666eee9d3ed5d399df15cbea9b1b7038ab5996cc2",
+      "image": "runtimeguard.invalid/h0/manager@sha256:f61da3554fd3d9f87f49334984265873824232dff3291bc14bde5b27a613b3d8"
+    }
+  },
+  "operator_patch_sha256": "3d829443f0971e55c8b33a9a1da9d5684216f30756f935f5dba77fa02dd9deee",
+  "pending": "A signed publication or a simulation alone cannot qualify a session. New qualification controls and post-result retirement in positive sessions use an explicit revoked status, signed evidence and removal, in this order. A report with unknown authorization is not accepted. The experimental withdrawal after three lots still uses direct deletion. The two new device controls are qualification only. No D2C observation enters either series.",
+  "per_hour_usd": 6.98,
+  "policy_receipts_sha256": "7ba2ae0b91e289c58c691d3bdebcea797a13feba021be6ccd0513a8c5f2ab0f7",
+  "preflight_clock": "Use all consecutive local samples already collected on this boot. Require at least seven fresh ten-second readings spanning about one minute, last sample less than 20 s old, corrected peak below 2.5 s. Preserve the complete prelaunch prefix separately from ongoing monitoring. No projection from a short window. Absolute five-second guard, earliest deadline and independent shutdown unchanged.",
+  "previous_guard": 1797618480,
+  "prior_plan_sha256": "80ef00abb03a496380a849581b33f200254bd58d0055f8f03612b57846d0765d",
+  "profile_sha256": "617660781a8c34b9a7b7a69b2ff9f544ae2b18b4714f490a6ad187260c42f914",
+  "receipt_time_sha256": "86098a1a933d3c70b27a083787bb12a5f7dc438eda9bb0b8669c1903fda6e420",
+  "recovery": {
+    "D3-F-valid-06-R1": {
+      "attempt_sha256": "87e1c2022a24bc280f566f24d91088b94a24aae43546e573289fa7552fdeee28",
+      "incident_sha256": "b6702c141bf5a380618f80c7797bd9c472f84a9374a6c8fb36461f73e1b812ce",
+      "parent": "D8/D3-F-valid-06",
+      "status": "held"
+    }
+  },
+  "retirement": "For the two excluded controls and D3, read back withdrawal, unchanged signed policy spec and generation, rejected policy status, revoked signed evidence and two empty table reads. Restore and verify the prior operator executable at closure. For D4 keep direct deletion after lot 3.",
+  "revocation_build_manifest_sha256": "e99d98cad41c0e18654e087b83b98a292fe54fda90a7db7a4daaff5d48271075",
+  "rollback_sha256": "376b21439c87014245e36d04729e5d65b6c8229d4ac7a2f4edf3584f4633318e",
+  "runtime": "Before model launch, verify all three D8 helper digests. Overlay only the two session-specific path changes during the reservation under the armed rollback timer. Recheck all three originals at exit. No D9 model started. All D9 slots remained unreserved.",
+  "schedule": "The two plans fix scientific criteria and order. The combined reservation replaces their standalone asset and lease metadata. The revocation-only stack is checked separately before use.",
+  "schema": "E10-D10/v1",
+  "series": "E10-chain-20261218-D10",
+  "session_sha256": "f936f02b93316984455e095745ea99c96345e9ac8d5ab5c81be157b2467bbbd2",
+  "shutdown_reserve_s": 900,
+  "timing": "Do not call the live verifier on an apparently future report. For a lead of up to one second, wait at most 1.1 s for actual UTC. Otherwise hold. The original verifier receives no synthetic time in live use. Store the timing and failed checks separately.",
+  "verifier_reader_sha256": "6965b1a0031f97c8330da913aaea0cf981376bc6e6455064e304df5c8abb8610"
+}

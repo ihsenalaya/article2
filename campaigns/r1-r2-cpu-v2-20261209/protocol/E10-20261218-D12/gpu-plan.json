@@ -1,0 +1,157 @@
+{
+  "acquisition": "Do not infer model execution or key release from a device open. A held slot remains recorded. Do not reissue it.",
+  "changes": [
+    "New boot and qualified controller cohort",
+    "Operator preserving the authenticated policy generation on explicit withdrawal",
+    "Bounded receipt timing and policy readback on retirement"
+  ],
+  "clock_guard_seconds": 5,
+  "device": "/dev/nvidia0",
+  "excluded": "Previous controls, all D2C attempts, Q8 starts and offline checks are outside the D2D numerator.",
+  "first_pair_qualification_required": true,
+  "historical_inventory_sha256": "2ec76bec5461ecbfc1d6091f5ae055eb8b956ee8e11209201fc7dfd4a6678c62",
+  "local_gap_limit_ms": 5,
+  "mode": "enforce",
+  "opens": 20,
+  "outcome": "Attributed EPERM requires the same cgroup and PID/TID at the open, event decision 1, enforce hook, return errno 1 and valid noncompliant T.",
+  "parent_sha256": "7a0d2b2639cc3889435ca2f0e1043c2305127c79d07d0756e882bc68ced7399c",
+  "previous_attempt_sha256": "a4bcec99f5163e6670a1540f39a25168cf943c9de48be8b51747a9309f058f88",
+  "prior": "E10-device-20261218-D2C",
+  "prospective_hold_seconds": 2.5,
+  "qualification": [
+    "D2D-control-grant",
+    "D2D-control-withhold"
+  ],
+  "required": "same boot, agent, maps, driver, GPU and control image. Fresh Pod and process for each open.",
+  "retirement": "Preserve both the targeted open and its post-open evidence before changing the decision. Set the decision status to revoked and read it back for the same UID. Check the signed revocation on the original leaf before exit, the policy identity and generation, and the rejected state on readback. Only then remove the decision. Keep terminal API and spool records, and both table reads. An unknown terminal state has no verified revocation.",
+  "schema": "E10-D2D-plan/v1",
+  "scope": "Device-open subtest only. Does not establish model inference under the same authorization.",
+  "series": "E10-device-20261218-D2D",
+  "series_boundary": "Twenty new Pods in ten ordered pairs on one boot. Preserve all D2C observations including the held seventh attempt separately. No D2C or earlier qualifying Pod is reused.",
+  "slot_reissue": false,
+  "slots": [
+    {
+      "arm": "grant",
+      "pair": 1,
+      "parent": "D1-F-gpu_allow-01",
+      "slot": "D2D-F-gpu_allow-01"
+    },
+    {
+      "arm": "withhold",
+      "pair": 1,
+      "parent": "D1-F-gpu_deny-01",
+      "slot": "D2D-F-gpu_deny-01"
+    },
+    {
+      "arm": "grant",
+      "pair": 2,
+      "parent": "D1-F-gpu_allow-02",
+      "slot": "D2D-F-gpu_allow-02"
+    },
+    {
+      "arm": "withhold",
+      "pair": 2,
+      "parent": "D1-F-gpu_deny-02",
+      "slot": "D2D-F-gpu_deny-02"
+    },
+    {
+      "arm": "grant",
+      "pair": 3,
+      "parent": "D1-F-gpu_allow-03",
+      "slot": "D2D-F-gpu_allow-03"
+    },
+    {
+      "arm": "withhold",
+      "pair": 3,
+      "parent": "D1-F-gpu_deny-03",
+      "slot": "D2D-F-gpu_deny-03"
+    },
+    {
+      "arm": "grant",
+      "pair": 4,
+      "parent": "D1-F-gpu_allow-04",
+      "slot": "D2D-F-gpu_allow-04"
+    },
+    {
+      "arm": "withhold",
+      "pair": 4,
+      "parent": "D1-F-gpu_deny-04",
+      "slot": "D2D-F-gpu_deny-04"
+    },
+    {
+      "arm": "grant",
+      "pair": 5,
+      "parent": "D1-F-gpu_allow-05",
+      "slot": "D2D-F-gpu_allow-05"
+    },
+    {
+      "arm": "withhold",
+      "pair": 5,
+      "parent": "D1-F-gpu_deny-05",
+      "slot": "D2D-F-gpu_deny-05"
+    },
+    {
+      "arm": "grant",
+      "pair": 6,
+      "parent": "D1-F-gpu_allow-06",
+      "slot": "D2D-F-gpu_allow-06"
+    },
+    {
+      "arm": "withhold",
+      "pair": 6,
+      "parent": "D1-F-gpu_deny-06",
+      "slot": "D2D-F-gpu_deny-06"
+    },
+    {
+      "arm": "grant",
+      "pair": 7,
+      "parent": "D1-F-gpu_allow-07",
+      "slot": "D2D-F-gpu_allow-07"
+    },
+    {
+      "arm": "withhold",
+      "pair": 7,
+      "parent": "D1-F-gpu_deny-07",
+      "slot": "D2D-F-gpu_deny-07"
+    },
+    {
+      "arm": "grant",
+      "pair": 8,
+      "parent": "D1-F-gpu_allow-08",
+      "slot": "D2D-F-gpu_allow-08"
+    },
+    {
+      "arm": "withhold",
+      "pair": 8,
+      "parent": "D1-F-gpu_deny-08",
+      "slot": "D2D-F-gpu_deny-08"
+    },
+    {
+      "arm": "grant",
+      "pair": 9,
+      "parent": "D1-F-gpu_allow-09",
+      "slot": "D2D-F-gpu_allow-09"
+    },
+    {
+      "arm": "withhold",
+      "pair": 9,
+      "parent": "D1-F-gpu_deny-09",
+      "slot": "D2D-F-gpu_deny-09"
+    },
+    {
+      "arm": "grant",
+      "pair": 10,
+      "parent": "D1-F-gpu_allow-10",
+      "slot": "D2D-F-gpu_allow-10"
+    },
+    {
+      "arm": "withhold",
+      "pair": 10,
+      "parent": "D1-F-gpu_deny-10",
+      "slot": "D2D-F-gpu_deny-10"
+    }
+  ],
+  "source_plan_sha256": "69dcdafbaeec73ef4356303a735a37386d40aa75b0cf1ac77a58767d274119b4",
+  "stimuli": "one targeted open per process. Preserve the observed effect and errno.",
+  "verification": "Preserve the independent live signature and freshness checks and keep valid separate from authorized_and_compliant. For reports ahead by at most one second, wait for real UTC up to 1.1 s before verification. Do not shift the verifier clock. Preserve failed checks, technical holds and adverse observations independently."
+}

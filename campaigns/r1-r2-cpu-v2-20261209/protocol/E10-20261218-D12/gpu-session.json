@@ -1,0 +1,171 @@
+{
+  "assets_sha256": "418d3fc1802e0ba6b4a35a0c0095a33507eaf716fca7c419cbe5c9f5d8c6adf7",
+  "autostop_utc": "UTC minute floor of reservation start + 2700 seconds. Read back before VM start.",
+  "clock_guard_s": 5,
+  "collector_sha256": "de406bab8a1d50adf172ae1f889d607abb4b65e8a2050e6c421774ed0567d989",
+  "compute_usd": 6.98,
+  "controller_clock": "Elapsed raw monotonic plus nonnegative increase of BOOTTIME minus MONOTONIC. Earliest expiry across UTC, BOOTTIME and corrected raw elapsed time. No change to report freshness or scientific clocks.",
+  "controller_sha256": "a3b7b9b78ea16008c980d54f6b43318f0d1db3a4d20223a132243ddabcb22793",
+  "design_sha256": "7a0d2b2639cc3889435ca2f0e1043c2305127c79d07d0756e882bc68ced7399c",
+  "device_observer_sha256": "8085c0378e702b4da48927ee8b37eccf1ba972251b8a0fbd312d7794576657be",
+  "device_plan_sha256": "1af08bbf25e621e39747e4e3867ff3f81ae26d5979cb3c837bccef6375b436f3",
+  "duration_max_s": 3600,
+  "latest_off_utc": "Reservation start + 3600 seconds",
+  "operator_images": {
+    "candidate": {
+      "archive_sha256": "f870560a36511f0d2a49df0e523ebd96d953edba1853af03d1a46cb5175937d1",
+      "binary_sha256": "247045e558d9bfda1f90f090f1b8805de3341b2c90c4633c6a119967acf783db",
+      "image": "runtimeguard.invalid/h0/manager@sha256:3c6333f49499c63422245af318b010b4fa979d16405629c205069295a6cdfaac"
+    },
+    "original": {
+      "archive_sha256": "045bafd243b18a86654c53797a7a2a647b71c1a176f1594e8e70fb3e6bbe759a",
+      "binary_sha256": "91f7044c88760ecc1977bec666eee9d3ed5d399df15cbea9b1b7038ab5996cc2",
+      "image": "runtimeguard.invalid/h0/manager@sha256:f61da3554fd3d9f87f49334984265873824232dff3291bc14bde5b27a613b3d8"
+    }
+  },
+  "operator_patch_sha256": "3d829443f0971e55c8b33a9a1da9d5684216f30756f935f5dba77fa02dd9deee",
+  "per_hour_usd": 6.98,
+  "policy_receipts_sha256": "7ba2ae0b91e289c58c691d3bdebcea797a13feba021be6ccd0513a8c5f2ab0f7",
+  "predicate_sha256": "8c7dada5c89ae7bf2fc77e60569330448106fe3c479cfd9961582326c3f4a014",
+  "preflight_clock": "Use all consecutive local samples already collected on this boot. Require at least seven fresh ten-second readings spanning about one minute, last sample less than 20 s old, corrected peak below 2.5 s. Preserve the complete prelaunch prefix separately from ongoing monitoring. No projection from a short window. Absolute five-second guard, earliest deadline and independent shutdown unchanged.",
+  "previous": "D10",
+  "previous_guard": 1797619140,
+  "previous_lease_sha256": "469203c7350dc3c4094f960b205427f66c79faa2a0540ced572199973c19ae30",
+  "procedure": "Two excluded opening controls then ten grant/withhold pairs on a single boot. One fresh Pod per open. No model or experimental revocation. Keep event, effect, signed counts, policy and lossless signed retirement. A complete contrary observation is retained. The six D2C opens and the seventh held attempt remain historical.",
+  "profile_sha256": "617660781a8c34b9a7b7a69b2ff9f544ae2b18b4714f490a6ad187260c42f914",
+  "readback_sha256": "e617b296d8b01ae7e5ba51c4a16d49d250b404721dab28e8c229e0ac2ac60258",
+  "receipt_time_sha256": "86098a1a933d3c70b27a083787bb12a5f7dc438eda9bb0b8669c1903fda6e420",
+  "rollback_sha256": "3237e61c182a2647b0917245b5fa58b4fe08d4d1483db91e6b1860c228e865cf",
+  "schema": "E10-D12/v1",
+  "series": "E10-chain-20261218-D12",
+  "shutdown_reserve_s": 900,
+  "slots": [
+    {
+      "arm": "grant",
+      "pair": 1,
+      "parent": "D1-F-gpu_allow-01",
+      "slot": "D2D-F-gpu_allow-01"
+    },
+    {
+      "arm": "withhold",
+      "pair": 1,
+      "parent": "D1-F-gpu_deny-01",
+      "slot": "D2D-F-gpu_deny-01"
+    },
+    {
+      "arm": "grant",
+      "pair": 2,
+      "parent": "D1-F-gpu_allow-02",
+      "slot": "D2D-F-gpu_allow-02"
+    },
+    {
+      "arm": "withhold",
+      "pair": 2,
+      "parent": "D1-F-gpu_deny-02",
+      "slot": "D2D-F-gpu_deny-02"
+    },
+    {
+      "arm": "grant",
+      "pair": 3,
+      "parent": "D1-F-gpu_allow-03",
+      "slot": "D2D-F-gpu_allow-03"
+    },
+    {
+      "arm": "withhold",
+      "pair": 3,
+      "parent": "D1-F-gpu_deny-03",
+      "slot": "D2D-F-gpu_deny-03"
+    },
+    {
+      "arm": "grant",
+      "pair": 4,
+      "parent": "D1-F-gpu_allow-04",
+      "slot": "D2D-F-gpu_allow-04"
+    },
+    {
+      "arm": "withhold",
+      "pair": 4,
+      "parent": "D1-F-gpu_deny-04",
+      "slot": "D2D-F-gpu_deny-04"
+    },
+    {
+      "arm": "grant",
+      "pair": 5,
+      "parent": "D1-F-gpu_allow-05",
+      "slot": "D2D-F-gpu_allow-05"
+    },
+    {
+      "arm": "withhold",
+      "pair": 5,
+      "parent": "D1-F-gpu_deny-05",
+      "slot": "D2D-F-gpu_deny-05"
+    },
+    {
+      "arm": "grant",
+      "pair": 6,
+      "parent": "D1-F-gpu_allow-06",
+      "slot": "D2D-F-gpu_allow-06"
+    },
+    {
+      "arm": "withhold",
+      "pair": 6,
+      "parent": "D1-F-gpu_deny-06",
+      "slot": "D2D-F-gpu_deny-06"
+    },
+    {
+      "arm": "grant",
+      "pair": 7,
+      "parent": "D1-F-gpu_allow-07",
+      "slot": "D2D-F-gpu_allow-07"
+    },
+    {
+      "arm": "withhold",
+      "pair": 7,
+      "parent": "D1-F-gpu_deny-07",
+      "slot": "D2D-F-gpu_deny-07"
+    },
+    {
+      "arm": "grant",
+      "pair": 8,
+      "parent": "D1-F-gpu_allow-08",
+      "slot": "D2D-F-gpu_allow-08"
+    },
+    {
+      "arm": "withhold",
+      "pair": 8,
+      "parent": "D1-F-gpu_deny-08",
+      "slot": "D2D-F-gpu_deny-08"
+    },
+    {
+      "arm": "grant",
+      "pair": 9,
+      "parent": "D1-F-gpu_allow-09",
+      "slot": "D2D-F-gpu_allow-09"
+    },
+    {
+      "arm": "withhold",
+      "pair": 9,
+      "parent": "D1-F-gpu_deny-09",
+      "slot": "D2D-F-gpu_deny-09"
+    },
+    {
+      "arm": "grant",
+      "pair": 10,
+      "parent": "D1-F-gpu_allow-10",
+      "slot": "D2D-F-gpu_allow-10"
+    },
+    {
+      "arm": "withhold",
+      "pair": 10,
+      "parent": "D1-F-gpu_deny-10",
+      "slot": "D2D-F-gpu_deny-10"
+    }
+  ],
+  "timing": "Do not call the live verifier on an apparently future report. For a lead of up to one second, wait at most 1.1 s for actual UTC. Otherwise hold. The original verifier receives no synthetic time in live use. Store the timing and failed checks separately.",
+  "verifier_reader_sha256": "6965b1a0031f97c8330da913aaea0cf981376bc6e6455064e304df5c8abb8610",
+  "window_pins": {
+    "control12.py": "490cf897f8bc2a9c214beb3fd964af58cd80eda477bff898cd226577d813952c",
+    "gateway.py": "a6f6101a06ca77cb2b93fb054fb2dee286d76ffb74c6b5545374572f57746b97",
+    "windowstransport.py": "d546c4b70ee85856b4e6763a3552df36bb5aa6f8bf2ec4375e99892f5307ab40"
+  }
+}
