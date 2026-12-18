@@ -132,5 +132,55 @@ the same file access throughout. File default allow accommodates the
 runtime's startup operations, so the file entries measure rule costs
 without demonstrating an exclusive file allowlist.
 
-Run all analysis and private issuer unit controls with synthetic inputs
-using `python3 -B -m unittest test_e9_stats test_decisions test_summary`.
+## Pilot receipts and activation
+
+`evidence.assess(folder, active_names)` takes the generator names returned
+by `summary.resources`. It reads `slot.json` and the decompressed
+`pilot.jsonl` stream, writes `uid.csv` and `events.csv`, and returns both
+the trial metrics and the subset of active names with a verified signed
+report. Replaying a closed trial requires byte-identical CSV files if
+these already exist.
+
+An active Pod has successful generator activity in every measured second,
+the planned node and image, the same running and ready probe container
+and UID throughout the observed window, no restarts and an applied initial
+policy observed by the start with no observed revocation in the window.
+Newer generations are evaluated independently. A version is counted as
+applied when the pilot sees the exact decision binding, requested rules,
+policy hash and a verified active policy with EnforcementReady, a matching
+applied generation, worker and reported cgroups. A delayed or missed update
+does not imply that a previously active policy ceased enforcing. The
+receipt sequence alone cannot exclude a gap between observations.
+
+Report coverage uses the half-open pilot receipt window. Match each report
+resource version to its verifier output. The signed subset requires a
+passing signature check and matching UID, node, policy generation, hashes
+and reported cgroup. The valid subset additionally requires the full
+verifier result, and the compliant subset also requires
+`authorized_and_compliant`. These counts use at least one such report
+per active Pod. Per-revision results remain visible, including rejections.
+Missing verdicts and policy mismatches require separate investigation.
+
+The update table distinguishes scheduled, attempted and accepted requests,
+versions seen in policy specifications, observed applied versions and
+versions with a verified signed receipt. A missed version means no matching
+application was seen by collection close. The applied rate includes only
+updates submitted and confirmed in the measurement window. A late
+confirmation remains in the total applied count.
+
+Every reported receipt delay starts at the pilot's request for the
+corresponding decision version. Activation ends at the first matching
+applied-policy receipt. Publication ends at the first matching signed
+report receipt, including any report-cycle wait, API processing and watch
+delivery. These delays are observed pilot-clock durations. For the actual
+remote event, `events.csv` gives the conservative causal interval from
+zero to the receipt delay. The API acknowledgement is recorded separately
+because it can follow the relevant effect. The worker's activation mark
+uses CLOCK_MONOTONIC_RAW. The measured offsets use CLOCK_MONOTONIC,
+so no direct subtraction is valid. Adjacent offset intervals in the CSV
+describe those two calibration instants only. They are never extrapolated
+to tighten the causal bounds. Appraisal delay runs from report receipt
+to verifier completion, including queueing.
+
+Run the analysis and private issuer controls with synthetic inputs using
+`python3 -B -m unittest test_e9_stats test_decisions test_summary test_evidence`.

@@ -1,0 +1,335 @@
+"""Controller for an exclusive E9 segment. Launch through power.py only."""
+import os,sys,time,json,threading,traceback,hashlib,tarfile,shutil,base64,zlib,secrets,re,gzip
+import concurrent.futures as cf
+from pathlib import Path
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from transport import *
+import setup_e9,clocks_e9,decisions,evidence,summary,roster
+if not __debug__:raise RuntimeError('checks required')
+action,session=sys.argv[1:]
+assert re.fullmatch(r'\d{8}T\d{6}Z-(solo|split)',session)
+private=Path(os.environ['E9_PRIVATE'])
+pub=Path(os.environ['E9_PUB'])
+out=pub/'sessions'/session
+lease=json.loads((private/'lease.json').read_bytes())
+workers=[A,B] if session.endswith('split') else [A]
+assert set(lease['roles'])==set([CP,PILOT,*workers])
+nsdir='/var/tmp/rg-e9'
+bin=nsdir+'/bin'
+NS=10**9
+def beat(msg):
+    (private/'progress').touch()
+    print(time.strftime('%H:%M:%S'),msg,flush=True)
+    save(out/'progress.json',dict(utc=time.time(),step=msg))
+def save(p,v):
+    tmp=p.with_suffix('.partial')
+    tmp.write_bytes(v if isinstance(v,bytes) else json.dumps(v,indent=2,allow_nan=False).encode()+b'\n')
+    tmp.replace(p)
+def lastpush():
+    return json.loads((private.parent/'confirmed.jsonl').read_text().splitlines()[-1])
+def check():
+    assert time.time()-lastpush()['epoch']<1750,'publication overdue'
+    assert shutil.disk_usage(out).free>370*2**20,'insufficient spool space'
+    last=json.loads((LAB/'rgcc01-local/allocations.jsonl').read_text().splitlines()[-1])
+    assert last==lease and last['event']=='open'
+def multi(fn,items):
+    with cf.ThreadPoolExecutor(5) as pool:return list(pool.map(fn,items))
+def online(host):
+    for i in range(60):
+        try:
+            raw=ssh(host,"hostname; uname -r; nproc; cat /proc/sys/kernel/random/boot_id; timedatectl show -p NTPSynchronized --value; df -B1 --output=avail /var/tmp | tail -1",timeout=12).decode().splitlines()
+            assert raw[0]==host and raw[2]==('8' if host in workers else '4') and raw[4]=='yes' and int(raw[5])>2**30
+            assert raw[1] in {'6.8.0-1064-azure','6.8.0-1074-azure','6.8.0-1077-azure'}
+            return raw
+        except Exception:
+            if i>=59:raise
+            time.sleep(3)
+def stage():
+    check()
+    beat('waiting for SSH and time sync')
+    hosts=[PILOT,CP,*workers]
+    verified=multi(online,hosts)
+    for i in range(80):
+        try:
+            nodes=json.loads(kub('get nodes -o json'))['items']
+            ok=[v['metadata']['name'] for v in nodes if any(c['type']=='Ready' and c['status']=='True' for c in v['status']['conditions'])]
+            if set(ok)==set([CP,*workers]):break
+        except Exception:pass
+        time.sleep(3)
+    else:raise RuntimeError('cluster readiness')
+    assert not kub('get runtimesecuritypolicies -A -oname').strip()
+    assert not kub('get ns -oname | grep ^namespace/run-rgs- || true').strip()
+    pre=dict(hosts=verified,nodes=ok,source=lastpush()['sha'],app=decisions.IMAGE,
+             scheduler_public=json.loads((LAB/'scheduler.keys.json').read_bytes())['PUBLIC_KEY_HEX'])
+    save(out/'preflight.json',pre)
+    beat('staging measurements')
+    (private/'staging').touch()
+    for h in [PILOT,*workers]:
+        ssh(h,f'mkdir -m755 {nsdir} && echo {session} > {nsdir}/owner && mkdir -m755 {bin} {nsdir}/run')
+        (private/(h+'.dir')).touch()
+    send(PILOT,HERE/'pilot.py',bin+'/pilot.py')
+    send(PILOT,HERE/'pins.json',bin+'/pins.json')
+    send(PILOT,LAB/'s-r2-offline-20261216/all/bin/revision-verify-evidence',bin+'/verify-evidence')
+    for w in workers:
+        send(w,BUILD/'generator',bin+'/generator')
+        for f in ('worker_load.py','worker_stats.py'):send(w,HERE/'workload'/f,bin+'/'+f)
+    clocks_e9.install(workers)
+    save(out/'clock-check.json',clocks_e9.sample(workers,out,'admission'))
+    beat('installing measured configuration')
+    (private/'instrument').touch()
+    setup_e9.setup(workers,private,out)
+    for w in workers:
+        probe=json.loads(ssh(w,f'sudo -n python3 -B {bin}/worker_stats.py --probe'))
+        save(out/(w+'-probe.json'),probe)
+        assert not probe['errors'] and probe['n_cpu']==8, 'sensor check'
+    beat('setup ready')
+
+def clear(ns):
+    assert re.fullmatch('run-rgs-e9-[a-f0-9]{12}',ns)
+    obj=kub(f'get namespace {ns} -ojson --ignore-not-found')
+    if not obj:return
+    assert json.loads(obj)['metadata']['labels']['e9-owner']==session
+    kub('delete namespace '+ns+' --wait=true --timeout=150s',timeout=170)
+    for i in range(60):
+        ev=json.loads(kub('get runtimeplacementevidences -n aiops-system -o json'))['items']
+        remnants=[v for v in ev if v.get('spec',{}).get('targetRef',{}).get('namespace')==ns]
+        if not remnants and not kub('get runtimesecuritypolicies -A -oname').strip():return
+        time.sleep(1)
+    raise RuntimeError('residual resources')
+def restore():
+    beat('restoration')
+    errors=[]
+    for f in private.glob('run-rgs-e9-*'):
+        try:clear(f.name);f.unlink()
+        except Exception as e:errors.append(str(e))
+    if (private/'instrument').exists():
+        try:setup_e9.restore(workers,private,out)
+        except Exception:
+            traceback.print_exc()
+            errors.append('restore')
+    for h in [*workers,PILOT]:
+        if (private/(h+'.dir')).exists():
+            try:
+                ssh(h,f"test ! -L {nsdir} && test \"$(cat {nsdir}/owner)\" = {session} && sudo -n python3 -c 'import shutil;shutil.rmtree(\"{nsdir}\")'")
+            except Exception as e:errors.append(str(e))
+    assert not errors,errors
+    beat('restored')
+def unpack(line):
+    if line.startswith(b'Z'):line=zlib.decompress(base64.b64decode(line[1:]))
+    return json.loads(line)
+
+def safe(data):
+    for token in [b'placement-token',b'PRIVATE KEY',b'privateKeyHex',b'Bearer ',b'client-key-data',b'PRIVATE_KEY_HEX',b'AGENT_SIGNING_KEY_HEX']:
+        if token in data:raise ValueError('unsuitable for public export')
+
+def archive(folder,d):
+    members={}
+    with tarfile.open(d/'observation.partial','w:gz',compresslevel=6) as tar:
+        for p in sorted(folder.rglob('*')):
+            if p.is_file():
+                raw=p.read_bytes()
+                safe(raw)
+                rel=p.relative_to(folder).as_posix()
+                members[rel]=hashlib.sha256(raw).hexdigest()
+                tar.add(p,arcname=rel)
+    path=d/'raw.tar.gz'
+    (d/'observation.partial').replace(path)
+    with tarfile.open(path,'r:gz') as f:
+        assert members=={m.name:hashlib.sha256(f.extractfile(m).read()).hexdigest() for m in f}
+    save(d/'manifest.json',dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(),members=members))
+    for f in ('events.csv','uid.csv'):
+        if (folder/f).exists():shutil.copyfile(folder/f,d/f)
+    assert folder.parent==private and folder.name.startswith('data-')
+    shutil.rmtree(folder)
+
+def prepare_node(node,items):
+    assert all(re.fullmatch('rgs-e9-[0-9a-f]{12}-[0-9]{3}',p['name']) for p in items)
+    paths=' '.join(nsdir+'/run/'+item['name'] for item in items)
+    ssh(node,'sudo -n install -o 65532 -g 65532 -m 755 -d '+paths)
+
+def load(node,command,plan):
+    raw=ssh(node,f'sudo -n python3 -B {bin}/worker_load.py {command} | gzip -1',json.dumps(plan).encode(),timeout=100)
+    return json.loads(gzip.decompress(raw))
+def attempt(row,pilot):
+    check()
+    prefix=secrets.token_hex(6)
+    tag='rgs-e9-'+prefix
+    ns='run-'+tag
+    name=('pilot-' if pilot else 'slot-')+row['slot']+'-'+prefix
+    beat(name+' setup')
+    d=out/name;d.mkdir()
+    folder=private/('data-'+name);folder.mkdir()
+    names={f'{tag}-{i:03d}':workers[i%len(workers)] for i in range(row['pods'])}
+    slot=dict(**row,names=names,namespace=ns,image=decisions.IMAGE,attempt=name,pilot=pilot)
+    save(d/'slot.json',slot)
+    save(folder/'slot.json',slot)
+    targets={n:[dict(index=i,name=x) for i,x in enumerate(names) if names[x]==n] for n in workers}
+    metrics={}
+    result=dict(slot=row['slot'],attempt=name,pilot=pilot,status='invalid',metrics=metrics)
+    ch=None
+    stop=threading.Event()
+    mx=threading.Lock()
+    pool=cf.ThreadPoolExecutor(6)
+    stats=[]
+    clock_task=None
+    closed=False
+    def collect(n):
+        k=n[-1]
+        js=load(n,'collect',dict(pods=targets[n]))
+        save(folder/(k+'-load.json'),js)
+        data=gzip.decompress(ssh(n,'sudo -n gzip -1c '+nsdir+'/'+tag+'.jsonl'))
+        save(folder/(k+'-stats.jsonl'),data)
+        logs=kub(f"-n runtime-guard-agent-system logs daemonset/runtime-guard-agent-{k} --tail=-1 | grep E9CYCLE")
+        lines=[l.split(b'E9CYCLE ',1)[1] for l in logs.splitlines() if b'E9CYCLE ' in l]
+        assert lines,'no cycles'
+        save(folder/(k+'-cycles.jsonl'),b'\n'.join(lines)+b'\n')
+    try:
+        for w in workers:prepare_node(w,targets[w])
+        (private/ns).touch()
+        kub('create -f -',json.dumps(dict(kind='Namespace',apiVersion='v1',metadata=dict(name=ns,labels={'e9-owner':session}))).encode())
+        vault=AESGCM((private/'archive.key').read_bytes())
+        with (folder/'pilot.jsonl').open('xb') as journal:
+            def write(data):
+                raw=json.dumps(data,separators=(',',':')).encode()
+                safe(raw)
+                with mx:journal.write(raw+b'\n');journal.flush()
+            def clocks(label):
+                spans=clocks_e9.sample(workers,folder,label)
+                for n,(lo,hi,t) in spans.items():write(dict(kind='offset',mono_ns=t,node=n,lo_ns=lo,hi_ns=hi,label=label))
+                return spans
+            def during():
+                i=0
+                while not stop.wait(36):
+                    i+=1
+                    clocks('during'+str(i))
+                    beat(name+' sample '+str(i))
+            def sampler(n,plan):
+                cmd=f"sudo -n python3 -B {bin}/worker_stats.py --start-ns {plan['start_ns']} --warmup-s {plan['warmup_s']} --duration-s {plan['duration_s']} --tail-s {plan['tail_s']} --output {nsdir}/{tag}.jsonl"
+                data=ssh(n,cmd,timeout=plan['duration_s']+plan['warmup_s']+80)
+                save(folder/(n[-1]+'-summary.json'),json.loads(data))
+            clocks('before')
+            ch=channel(PILOT,'timeout 1060 python3 -Bu '+bin+'/pilot.py',timeout=460)
+            stream=ch.makefile('rb',65536)
+            for raw in stream:
+                msg=unpack(raw)
+                if msg['kind']!='request':
+                    write(msg)
+                    if msg['kind']=='closed':closed=True
+                    if msg['kind']=='waiting' and not int(time.time())%10:beat(name+' pending '+str(msg['count']))
+                    continue
+                op=msg['op']
+                val=True
+                if op=='slot':val=slot
+                elif op=='sign':
+                    val=[decisions.issue(ns,n,uid,names[n],v,row['rules'],LAB/'scheduler.keys.json') for n,uid,v in msg['items']]
+                    nonce=secrets.token_bytes(12)
+                    enc=nonce+vault.encrypt(nonce,json.dumps(val).encode(),name.encode())
+                    sha=hashlib.sha256(enc).hexdigest()
+                    save(private/(sha+'.gcm'),enc)
+                    write(dict(kind='batch',sha256=sha,items=msg['items']))
+                elif op=='ready':
+                    for w in workers:
+                        for i in range(20):
+                            if load(w,'ready',dict(pods=targets[w]))['ok']:break
+                            time.sleep(.5)
+                        else:raise ValueError('generator handshake')
+                    spans=clocks('ready')
+                elif op=='arm':
+                    for w in workers:
+                        lo,hi,_=spans[w]
+                        assert hi-lo<=50000000
+                        plan=dict(start_ns=msg['start_ns']+(lo+hi)//2,population=len(names),rate=row['rate'],pods=targets[w],
+                                  warmup_s=row['warmup_s'],duration_s=row['duration_s'],tail_s=5)
+                        save(folder/(w[-1]+'-plan.json'),plan)
+                        stats.append(pool.submit(sampler,w,plan))
+                        assert load(w,'prepare',plan)['ok']
+                    beat(name+' armed')
+                    clock_task=pool.submit(during)
+                else:raise ValueError(op)
+                ch.sendall(json.dumps(val,separators=(',',':')).encode()+b'\n')
+            stop.set()
+            if clock_task:clock_task.result()
+            err=ch.makefile_stderr('rb').read()
+            if err:save(private/(name+'.stderr'),err)
+            assert ch.recv_exit_status()==0 and closed,'pilot interrupted'
+            clocks('after')
+        for f in stats:f.result()
+        multi(collect,workers)
+        values,active=summary.resources(folder,[w[-1] for w in workers],row['duration_s'])
+        metrics.update(values)
+        values,signed=evidence.assess(folder,active)
+        metrics.update(values)
+        save(folder/'metrics.json',metrics)
+        beat(name+' metrics '+str([metrics[k] for k in ('active_pods','signed_pods','verified_reports','policy_mismatch_rows','missing_verdicts','updates_applied','dropped')]))
+        assert not metrics['policy_mismatch_rows'] and not metrics['missing_verdicts'] and not metrics['unbracketed_window_events'],'association audit'
+        if pilot:assert len(signed)==len(names) and metrics['positive_reports']>=len(names),'calibration failed'
+        result['status']='ok'
+    except Exception as exc:
+        traceback.print_exc()
+        result['reason']=type(exc).__name__+' during '+str(traceback.extract_tb(exc.__traceback__)[-1].name)
+    finally:
+        stop.set()
+        if ch:ch.close()
+        pool.shutdown(wait=True)
+        for w in workers:
+            if not (folder/(w[-1]+'-load.json')).exists():
+                try:save(folder/(w[-1]+'-load.json'),load(w,'collect',dict(pods=targets[w])))
+                except Exception:traceback.print_exc()
+        archive(folder,d)
+        save(d/'result.json',result)
+        for w in workers:load(w,'stop',dict(pods=targets[w]))
+        clear(ns)
+        (private/ns).unlink()
+        save(d/'release.json',dict(namespace=ns,verified_absent=True,utc=time.time()))
+    if result['status']!='ok':raise RuntimeError('technical hold '+name)
+    beat(name+' closed')
+
+def complete():
+    ids=set()
+    for path in (pub/'sessions').glob('*/*/result.json'):
+        result=json.loads(path.read_bytes())
+        if result['status']=='ok' and not result['pilot']:
+            assert result['slot'] not in ids and (path.parent/'release.json').exists()
+            ids.add(result['slot'])
+    return ids
+
+def collect_segment():
+    rows=[r for r in roster.roster() if (r['placement']=='AB')==(B in workers) and r['slot'] not in complete()]
+    assert rows
+    (private/'archive.key').write_bytes(AESGCM.generate_key(256))
+    stage()
+    limit=rows[0]['maxpods']
+    setup_e9.limit(workers,limit,private,out)
+    pilot=dict(slot='cal',condition='cal',repeat=0,pods=2,maxpods=limit,placement=rows[0]['placement'],
+               updates=.1,rate=10000,rules=10,warmup_s=12,duration_s=52)
+    attempt(pilot,True)
+    check()
+    beat('calibrated')
+    # Wait for the independent review of the excluded pilot before collecting formal data.
+    deadline=time.monotonic()+360
+    while not (private/'pilot-reviewed').exists():
+        if time.monotonic()>deadline:raise TimeoutError('calibration review')
+        time.sleep(2)
+    for row in rows:
+        if time.time()+1050>lease['start_cutoff']:
+            beat('segment boundary')
+            break
+        if limit!=row['maxpods']:
+            setup_e9.limit(workers,row['maxpods'],private,out)
+            limit=row['maxpods']
+        for w in workers:
+            assert setup_e9.node(w,limit)
+            assert setup_e9.agent(w)['uid']==json.loads((out/'setup.json').read_bytes())['agents'][w]['uid']
+            assert setup_e9.hooks(w,True)
+        attempt(row,False)
+    beat('segment finished')
+
+try:
+    if action=='collect':collect_segment()
+    elif action=='restore':restore()
+    else:raise ValueError('action')
+except Exception as exc:
+    save(out/'hold.json',dict(action=action,utc=time.time(),reason=type(exc).__name__,step=traceback.extract_tb(exc.__traceback__)[-1].name))
+    raise
+finally:
+    close()

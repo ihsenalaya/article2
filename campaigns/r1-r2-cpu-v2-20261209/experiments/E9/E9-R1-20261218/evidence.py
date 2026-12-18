@@ -16,6 +16,15 @@ from decisions import IMAGE, requests
 from summary import NS, check, describe
 
 
+COUNTS = (
+    "initial_accepted", "report_revisions", "distinct_signed_reports", "missing_verdicts",
+    "unbound_reports", "bad_signatures", "signature_verified_reports", "verified_reports",
+    "positive_reports", "policy_mismatch_rows", "updates_attempted", "updates_accepted",
+    "updates_in_window", "updates_observed", "updates_applied", "updates_applied_in_window",
+    "updates_missed", "updates_not_observed", "updates_not_published", "unsigned_revisions",
+)
+
+
 def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
@@ -103,7 +112,7 @@ def verdict_view(row):
 def read_pilot(folder, slot):
     schedule = None
     offsets = defaultdict(list)
-    data = {n: dict(pods=[], policies=defaultdict(list), reports={}, verdicts={}, requests={})
+    data = {n: dict(pods=[], policies=defaultdict(list), reports={}, verdicts={}, requests={}, unsigned=[])
             for n in slot["names"]}
     with (folder/"pilot.jsonl").open(encoding="utf-8-sig") as stream:
         for line, raw in enumerate(stream, 1):
@@ -117,7 +126,7 @@ def read_pilot(folder, slot):
                 check(item["lo_ns"] <= item["hi_ns"], f"invalid offset at {line}")
                 offsets[worker(item["node"])].append((item["mono_ns"], item["lo_ns"], item["hi_ns"]))
                 continue
-            if kind not in ("initial", "update", "verdict", "pod", "policy", "report"):
+            if kind not in ("initial", "update", "verdict", "pod", "policy", "report", "created"):
                 continue
             obj = item.get("obj")
             name = obj["metadata"]["name"] if obj else item["name"]
@@ -128,25 +137,34 @@ def read_pilot(folder, slot):
             at = item["mono_ns"]
             if kind in ("pod", "policy") and obj["metadata"]["namespace"] != target["namespace"]:
                 continue
-            if kind in ("initial", "update"):
+            if kind == "created":
+                check("created" not in info, f"duplicate creation at line {line}")
+                info["created"] = item
+            elif kind in ("initial", "update"):
                 version = item["version"]
                 check(version not in info["requests"] and (version == 1) == (kind == "initial")
                       and item["begin_ns"] <= at and re.fullmatch("[0-9a-f]{64}", item["token_sha256"]),
                       f"invalid or duplicate decision at line {line}")
                 info["requests"][version] = item
             elif kind == "pod":
-                info["pods"].append((at, pod_view(obj, node)))
+                state = pod_view(obj, node)
+                state["identity"] = state["identity"] and item.get("event") != "DELETED"
+                info["pods"].append((at, state))
             elif kind == "policy":
                 view = policy_view(obj, at, node, target, int(slot["rules"]))
                 if view:
                     info["policies"][view["generation"]].append(view)
             elif kind == "report":
+                if item.get("event") == "DELETED":
+                    continue
                 rv = str(obj["metadata"]["resourceVersion"])
                 view = report_view(obj, at, node, target)
                 if view:
                     previous = info["reports"].setdefault(rv, view)
                     check(previous["signature"] == view["signature"], "conflicting report revision")
                     previous["at"] = min(previous["at"], at)
+                else:
+                    info["unsigned"].append(at)
             elif kind == "verdict":
                 rv = str(item["rv"])
                 check(rv not in info["verdicts"], f"duplicate appraisal at line {line}")
@@ -171,13 +189,16 @@ def summarize_pod(name, node, info, start, end, anchors, generator_active, event
     pods = sorted(info["pods"], key=lambda pair: pair[0])
     check(pods and pods[0][0] <= start, f"{name}: no initial Pod observation")
     uid = pods[0][1]["uid"]
+    if "created" in info:
+        check(uid == info["created"]["uid"], f"{name}: created UID differs from watch")
     before = [p for at,p in pods if at <= start]
     window = before[-1:] + [p for at,p in pods if start < at < end]
     ready = all(p["running"] for p in window)
     restarts = max(p["restarts"] for p in window)
     stable = (all(p["uid"] == uid and p["identity"] and p["cid"] for p in window)
               and len({p["cid"] for p in window}) == 1 and restarts == 0)
-    counters = Counter()
+    counters = Counter(dict.fromkeys(COUNTS, 0))
+    counters["unsigned_revisions"] = sum(start <= at < end for at in info["unsigned"])
     requests_by_version = info["requests"]
     check(1 in requests_by_version, f"{name}: missing initial decision request")
     applied, known, invalidations = {}, {}, []
@@ -202,6 +223,7 @@ def summarize_pod(name, node, info, start, end, anchors, generator_active, event
     identity = dict(name=name, uid=uid, node=node)
     first_receipt = {}
     counted = set()
+    receipts = []
     for rv, report in sorted(info["reports"].items(), key=lambda pair: pair[1]["at"]):
         at = report["at"]
         p = known.get(report["generation"])
@@ -227,14 +249,22 @@ def summarize_pod(name, node, info, start, end, anchors, generator_active, event
                 check(verdict["at"] >= at, "verdict before pilot receipt")
                 samples["appraisal_ms"].append((verdict["at"]-at)/1e6)
             if signed:
+                if report["signature"] not in counted:
+                    receipts.append(at)
                 counted.add(report["signature"])
         if signed:
             first_receipt.setdefault(version, at)
+        issue = requests_by_version[version]["begin_ns"] if version is not None else None
         events.append(dict(**identity, event="report", at_ns=at, in_window=int(in_window),
                            version=version, generation=report["generation"], rv=rv,
                            sequence=report["sequence"], bound=int(bound), signature_verified=int(signed),
-                           valid=int(valid), positive=int(compliant), verdict_ns=verdict["at"] if verdict else None,
+                           evaluated=int(evaluated), valid=int(valid), positive=int(compliant),
+                           verdict_ns=verdict["at"] if verdict else None,
+                           request_ns=issue, publication_low_ns=0 if signed else None,
+                           publication_high_ns=(at-issue) if signed else None,
                            **offset_context(anchors, at)))
+    for left, right in zip(receipts, receipts[1:]):
+        samples["signed_receipt_gap_ms"].append((right-left)/1e6)
     counters["distinct_signed_reports"] = len(counted)
     for version, req in sorted(requests_by_version.items()):
         begin, ack = req["begin_ns"], req["mono_ns"]
@@ -268,7 +298,9 @@ def summarize_pod(name, node, info, start, end, anchors, generator_active, event
                 event[kind+"_high_ns"] = stop - begin
                 samples[label+"_"+kind+"_receipt_ms"].append((stop - begin)/1e6)
         events.append(event)
-    return dict(**identity, ready=int(ready), stable=int(stable), restarts=restarts,
+    return dict(**identity, container_id=before[-1]["cid"], ready=int(ready), stable=int(stable), restarts=restarts,
+                first_signed_receipt_ns=receipts[0] if receipts else None,
+                last_signed_receipt_ns=receipts[-1] if receipts else None,
                 policy_at_start=int(activated), successful_each_second=int(generator_active),
                 active=int(active), signed=int(active and bool(counted)),
                 valid=int(active and counters["verified_reports"] > 0),
@@ -308,15 +340,12 @@ def assess(folder, active_names):
     check(len({u["uid"] for u in uids}) == len(data), "duplicate Pod UID")
     save_table(folder/"uid.csv", uids)
     save_table(folder/"events.csv", events)
-    metrics = {k: totals[k] for k in (
-        "initial_accepted", "report_revisions", "distinct_signed_reports", "missing_verdicts",
-        "unbound_reports", "bad_signatures", "signature_verified_reports", "verified_reports",
-        "positive_reports", "policy_mismatch_rows", "updates_attempted", "updates_accepted",
-        "updates_in_window", "updates_observed", "updates_applied", "updates_applied_in_window",
-        "updates_missed", "updates_not_observed", "updates_not_published")}
+    metrics = {k: totals[k] for k in COUNTS}
     for field in ("ready", "stable", "active", "signed", "valid", "compliant"):
         metrics[field+"_pods"] = sum(row[field] for row in uids)
     metrics["updates_expected"] = round(float(schedule["updates"])*duration)
+    metrics["updates_not_submitted"] = metrics["updates_expected"]-metrics["updates_attempted"]
+    check(metrics["updates_not_submitted"] >= 0, "more updates than scheduled")
     metrics["applied_updates_s"] = metrics["updates_applied_in_window"]/duration
     metrics["submitted_updates_s"] = metrics["updates_in_window"]/duration
     metrics["offset_samples"] = sum(map(len, offsets.values()))
