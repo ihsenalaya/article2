@@ -12,7 +12,7 @@ POD_SECONDS=330             # the Pod lives at most this long (the slot ends wel
 HORIZON_S=18000             # approved seconds of the lease (5 h: one lease for the whole series)
 EXIT_MARGIN_S=1200          # time kept at the end to stop and verify the machines
 TOTAL_S=4800                # time the setup, the calibration and the first unit are allowed to need
-CAP_USD='5.00'              # compute cap of the lease
+CAP_USD='5.50'              # compute cap of the lease
 FORMAL_START_LIMIT_S=3900   # the first formal slot starts before this many seconds of the lease
 PILOT_BUDGET_S=2400         # time the calibration slots and the freeze are allowed to need
 # Statistics fixed before the data exist
