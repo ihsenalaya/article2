@@ -187,10 +187,9 @@ def attempt(row,pilot):
         save(folder/(k+'-load.json'),js)
         data=gzip.decompress(ssh(n,'sudo -n gzip -1c '+nsdir+'/'+tag+'.jsonl'))
         save(folder/(k+'-stats.jsonl'),data)
-        logs=kub(f"-n runtime-guard-agent-system logs daemonset/runtime-guard-agent-{k} --tail=-1 | grep E9CYCLE")
-        lines=[l.split(b'E9CYCLE ',1)[1] for l in logs.splitlines() if b'E9CYCLE ' in l]
-        assert lines,'no cycles'
-        save(folder/(k+'-cycles.jsonl'),b'\n'.join(lines)+b'\n')
+        import cycles_e9
+        logs=cycles_e9.cycles(n,json.loads((out/'setup.json').read_bytes())['agents'][n]['uid'])
+        save(folder/(k+'-cycles.jsonl'),logs)
     try:
         for w in workers:prepare_node(w,targets[w])
         (private/ns).touch()
