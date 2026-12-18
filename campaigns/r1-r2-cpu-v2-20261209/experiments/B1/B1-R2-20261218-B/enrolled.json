@@ -1,0 +1,110 @@
+{
+  "pilot": {
+    "kernel": "6.8.0-1077-azure",
+    "ntp": "yes",
+    "fs": "cgroup2fs",
+    "boot": "3b3da5ef-8787-4e61-a19b-128db551db93"
+  },
+  "control": {
+    "kernel": "6.8.0-1074-azure",
+    "ntp": "yes",
+    "fs": "cgroup2fs",
+    "boot": "d6b8fa3d-4a1e-4d4f-94cb-fb13558405bf",
+    "runtime": "containerd://2.2.1",
+    "kubelet": "v1.30.14"
+  },
+  "worker": {
+    "kernel": "6.8.0-1064-azure",
+    "ntp": "yes",
+    "fs": "cgroup2fs",
+    "boot": "6219612f-c867-42b0-9abc-1053db5fc0bb",
+    "runtime": "containerd://2.2.1",
+    "kubelet": "v1.30.14"
+  },
+  "containers": {
+    "agent": "localhost/runtimeguard-r-agent@sha256:9010d6c379bb18328447072243e474c70f1ed20b94589e438ddb7bced9dba3b4",
+    "manager": "ghcr.io/ihsenalaya/runtimeguard-qcpu-manager@sha256:b67dab515387968f62ba61e03c92bbbbfb2900c6780d578e15ac84e7623b835f"
+  },
+  "maps": {
+    "start": 178797965758,
+    "end": 178816225955,
+    "maps": {
+      "cgroup_configs": 39,
+      "exec_rules": 42,
+      "file_rules": 43,
+      "net_rules": 44
+    },
+    "data": {
+      "exec_rules": [],
+      "file_rules": [],
+      "net_rules": [],
+      "configs": {},
+      "all_configs": []
+    },
+    "hooks": {
+      "lsm_exec": 95,
+      "lsm_file_open": 96,
+      "lsm_connect": 97
+    },
+    "boot": "6219612f-c867-42b0-9abc-1053db5fc0bb"
+  },
+  "utc": 1797589679675928127,
+  "bench": {
+    "cpus": {
+      "online": "0-7",
+      "nproc": 2,
+      "siblings": "0-1",
+      "slices": {
+        "init.scope": "0-1",
+        "system.slice": "0-1",
+        "user.slice": "0-1",
+        "kubepods.slice": "0-1"
+      },
+      "tasks": 54,
+      "unconfined": [
+        "0-1",
+        "0-7"
+      ],
+      "node": {
+        "capacity": "8",
+        "allocatable": "8"
+      }
+    },
+    "agent": {
+      "uid": "3ed920fa-ea89-4920-aece-4b723bf156a8",
+      "image": "localhost/runtimeguard-r-agent@sha256:9010d6c379bb18328447072243e474c70f1ed20b94589e438ddb7bced9dba3b4",
+      "container": "containerd://c37c78afa67944defbfb837b9387326e3a64d30af5a14e39764363f5415ce688",
+      "ready": true,
+      "restarts": 0
+    },
+    "ring": {
+      "events": {
+        "type": "ringbuf",
+        "max_entries": 1048576,
+        "id": 41
+      },
+      "event_counters": {
+        "type": "percpu_array",
+        "max_entries": 4,
+        "id": 40
+      }
+    },
+    "programs": 29,
+    "types": {
+      "tracing": 1,
+      "cgroup_device": 16,
+      "cgroup_skb": 8,
+      "lsm": 4
+    },
+    "pods": [
+      [
+        "runtime-guard-agent-system",
+        "runtime-guard-agent-a-kb94b",
+        "Running",
+        true,
+        0
+      ]
+    ],
+    "utc": 1797589682404650301
+  }
+}
