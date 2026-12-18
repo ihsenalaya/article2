@@ -1,0 +1,123 @@
+{
+  "apiVersion": "aiops.imperium.io/v1alpha1",
+  "kind": "RuntimeSecurityPolicy",
+  "metadata": {
+    "creationTimestamp": "2026-12-18T08:13:59Z",
+    "generation": 2,
+    "name": "rgs-e78-111-0c0e982c",
+    "namespace": "run-rgs-e78-111-0c0e982c",
+    "ownerReferences": [
+      {
+        "apiVersion": "aiops.imperium.io/v1alpha1",
+        "blockOwnerDeletion": true,
+        "controller": true,
+        "kind": "AIPlacementDecision",
+        "name": "rgs-e78-111-0c0e982c",
+        "uid": "942338d6-ae28-474a-8a9b-d185502b3777"
+      }
+    ],
+    "resourceVersion": "390300",
+    "uid": "e52a820c-6fbe-4e30-a020-dd9e6988eb34"
+  },
+  "spec": {
+    "agentIntegrity": {
+      "expectedImageDigest": "localhost/runtimeguard-r-agent@sha256:e4008ec7bf67245cbe5b161124662904c2593c5b213bdd9bc0cc56b608bccac0"
+    },
+    "binding": {
+      "decisionEpoch": 1,
+      "decisionID": "run-rgs-e78-111-0c0e982c/rgs-e78-111-0c0e982c",
+      "decisionNonce": "1797581639557962091",
+      "decisionVersion": 1,
+      "imageDigest": "docker.io/library/postgres@sha256:a14efa697bb582f59212a4f2005ba9429e8d5d1211c0473420c5355b81413006",
+      "modelDigest": "test-model-digest",
+      "nodeIdentity": "runtimeguard-worker-a",
+      "podSpecHash": "test-pod-spec-hash",
+      "podUID": "8ec39cf3-bf47-4146-993c-f9384b631fa8",
+      "runtimeClass": "kata-qemu-snp"
+    },
+    "bpfLock": {},
+    "derivation": {
+      "decisionHash": "2fa5b1902e496a317fe19cf23304fabe7771d6fc77486c5cd32bd0ef9eaf66dc",
+      "derivationVersion": "runtime-guard-policy-derivation/v1",
+      "evidenceHash": "test-evidence-hash",
+      "policyHash": "2d3a03f4cf318c5e36d473665523bc84058ac2a48bfadcdd9858aa047ce5c268",
+      "tokenHash": "cb1a7b96071f0ebb760119db7c575e2bdb8df23e9881b990fa28ba3322971624",
+      "upstreamPolicyHash": "test-policy-hash"
+    },
+    "deviceAccess": {
+      "defaultAction": "deny"
+    },
+    "enforcementMode": "enforce",
+    "exec": {
+      "allowedPaths": [
+        "/usr/local/bin/createdb",
+        "/usr/local/bin/pgbench",
+        "/usr/local/bin/postgres"
+      ],
+      "defaultAction": "deny"
+    },
+    "fileAccess": {
+      "defaultAction": "allow",
+      "deniedPathPrefixes": [
+        "/rgr/c/credentials",
+        "/rgr/c/protected"
+      ]
+    },
+    "networkEgress": {
+      "allowedCIDRs": [
+        "127.0.0.1"
+      ],
+      "allowedPorts": [
+        5432
+      ],
+      "defaultAction": "deny"
+    },
+    "placementDecisionRef": {
+      "name": "rgs-e78-111-0c0e982c",
+      "namespace": "run-rgs-e78-111-0c0e982c"
+    },
+    "targetRef": {
+      "name": "rgs-e78-111-0c0e982c",
+      "namespace": "run-rgs-e78-111-0c0e982c"
+    }
+  },
+  "status": {
+    "appliedCgroupIDs": [
+      "56615",
+      "56536"
+    ],
+    "appliedNodeName": "runtimeguard-worker-a",
+    "appliedPolicyGeneration": 2,
+    "conditions": [
+      {
+        "lastTransitionTime": "2026-12-18T08:13:59Z",
+        "message": "placement token verified against trust anchor",
+        "reason": "Verified",
+        "status": "True",
+        "type": "Verified"
+      },
+      {
+        "lastTransitionTime": "2026-12-18T08:13:59Z",
+        "message": "policy schema accepted; agent integrity/enforcement status pending node agent (Phase 4)",
+        "reason": "PolicyAccepted",
+        "status": "True",
+        "type": "Ready"
+      },
+      {
+        "lastTransitionTime": "2026-12-18T08:14:00Z",
+        "message": "policy generation 2 applied to 2 cgroup(s) on node runtimeguard-worker-a",
+        "observedGeneration": 2,
+        "reason": "PolicyApplied",
+        "status": "True",
+        "type": "EnforcementReady"
+      }
+    ],
+    "decision": "active",
+    "enforcementReadyAt": "2026-12-18T08:14:00Z",
+    "enforcementReadyMonotonicNs": 9684678227278,
+    "evidenceMode": "real",
+    "firstObservedOperationMonotonicNs": 9685521913714,
+    "observedGeneration": 2,
+    "verificationStatus": "Verified"
+  }
+}
