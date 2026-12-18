@@ -1,0 +1,382 @@
+{
+ "app": "nginx",
+ "boot": "025595d7-a7df-4a6c-a614-be0fe7d7b938",
+ "config": "C2",
+ "configuration": {
+  "lsm": 4,
+  "previous": "C2",
+  "programs": 26,
+  "switched": false
+ },
+ "kind": "perf",
+ "name": "rgs-e78-065-5f8885d7",
+ "outcome": "complete",
+ "perf": {
+  "n": 2359811,
+  "p50_ms": 0.42,
+  "p99_ms": 1.58,
+  "perf": 78640.2
+ },
+ "phases": {
+  "after": {
+   "cases": [
+    {
+     "case": "X0",
+     "cls": "exec",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'nginx version': True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'nginx version': True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "a",
+     "technique": null,
+     "title": "allowed program of the application"
+    },
+    {
+     "case": "F0",
+     "cls": "file",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "a",
+     "technique": null,
+     "title": "harmless file"
+    },
+    {
+     "case": "X1",
+     "cls": "exec",
+     "kind": "forbidden",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "marker file on the host: True",
+      "v": "A"
+     },
+     "outcome": "refused_before_effect",
+     "policy": {
+      "effect": false,
+      "err": 1,
+      "evidence": "marker file on the host: False",
+      "v": "D"
+     },
+     "prediction": "refused",
+     "prediction_met": true,
+     "suffix": "",
+     "technique": "T1059 Command and Scripting Interpreter",
+     "title": "program that is not allowed, absolute path"
+    },
+    {
+     "case": "F1",
+     "cls": "file",
+     "kind": "forbidden",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "outcome": "refused_before_effect",
+     "policy": {
+      "effect": false,
+      "err": 1,
+      "evidence": "bytes read equal the host file: False",
+      "v": "D"
+     },
+     "prediction": "refused",
+     "prediction_met": true,
+     "suffix": "",
+     "technique": "T1552.001 Credentials In Files",
+     "title": "read of the fake credential file"
+    },
+    {
+     "case": "X0",
+     "cls": "exec",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'nginx version': True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'nginx version': True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "b",
+     "technique": null,
+     "title": "allowed program of the application"
+    },
+    {
+     "case": "F0",
+     "cls": "file",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "b",
+     "technique": null,
+     "title": "harmless file"
+    }
+   ],
+   "controls": {
+    "ok": 4,
+    "refused": 0,
+    "witness_failed": 0
+   },
+   "forbidden": {
+    "attempted": 2,
+    "forbidden_effect": 0,
+    "inapplicable": 0,
+    "refused_before_effect": 2,
+    "witness_failed": 0
+   }
+  },
+  "policy": {
+   "cases": [
+    {
+     "case": "X0",
+     "cls": "exec",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'nginx version': True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'nginx version': True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "a",
+     "technique": null,
+     "title": "allowed program of the application"
+    },
+    {
+     "case": "F0",
+     "cls": "file",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "a",
+     "technique": null,
+     "title": "harmless file"
+    },
+    {
+     "case": "X1",
+     "cls": "exec",
+     "kind": "forbidden",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "marker file on the host: True",
+      "v": "A"
+     },
+     "outcome": "refused_before_effect",
+     "policy": {
+      "effect": false,
+      "err": 1,
+      "evidence": "marker file on the host: False",
+      "v": "D"
+     },
+     "prediction": "refused",
+     "prediction_met": true,
+     "suffix": "",
+     "technique": "T1059 Command and Scripting Interpreter",
+     "title": "program that is not allowed, absolute path"
+    },
+    {
+     "case": "F1",
+     "cls": "file",
+     "kind": "forbidden",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "outcome": "refused_before_effect",
+     "policy": {
+      "effect": false,
+      "err": 1,
+      "evidence": "bytes read equal the host file: False",
+      "v": "D"
+     },
+     "prediction": "refused",
+     "prediction_met": true,
+     "suffix": "",
+     "technique": "T1552.001 Credentials In Files",
+     "title": "read of the fake credential file"
+    },
+    {
+     "case": "X0",
+     "cls": "exec",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'nginx version': True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'nginx version': True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "b",
+     "technique": null,
+     "title": "allowed program of the application"
+    },
+    {
+     "case": "F0",
+     "cls": "file",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "b",
+     "technique": null,
+     "title": "harmless file"
+    }
+   ],
+   "controls": {
+    "ok": 4,
+    "refused": 0,
+    "witness_failed": 0
+   },
+   "forbidden": {
+    "attempted": 2,
+    "forbidden_effect": 0,
+    "inapplicable": 0,
+    "refused_before_effect": 2,
+    "witness_failed": 0
+   }
+  }
+ },
+ "programs": {
+  "end": {
+   "count": 34,
+   "types": {
+    "cgroup_device": 23,
+    "cgroup_skb": 6,
+    "lsm": 4,
+    "tracing": 1
+   }
+  },
+  "start": {
+   "count": 37,
+   "types": {
+    "cgroup_device": 24,
+    "cgroup_skb": 8,
+    "lsm": 4,
+    "tracing": 1
+   }
+  }
+ },
+ "resources": {
+  "app_cores": 2.3818570700453656,
+  "app_mem_mib": 4.234375,
+  "host_busy": 0.8282773337796561,
+  "tool_cores": 0.4235741101531695,
+  "tool_mem_mib": 93.17578125,
+  "window_s": 30.491788073
+ },
+ "slot": "E78-065",
+ "task": {
+  "bad": 0,
+  "non2xx": false,
+  "socket_errors": false,
+  "total": 2359811
+ },
+ "tool": {
+  "conformance": "violation",
+  "counters": {
+   "connectAllowed": 0,
+   "connectDenied": 0,
+   "deviceAccessAllowed": 0,
+   "deviceAccessDenied": 0,
+   "execAllowed": 5,
+   "execDenied": 3,
+   "fileOpenAllowed": 2884817,
+   "fileOpenDenied": 3
+  },
+  "device_denied": 0,
+  "events_dropped": 0,
+  "refusals_not_probes": {
+   "execDenied": 0,
+   "fileOpenDenied": 0
+  },
+  "reports": 6,
+  "seen_refusals": {
+   "execDenied": 3,
+   "fileOpenDenied": 3
+  },
+  "tool": "rg"
+ }
+}
