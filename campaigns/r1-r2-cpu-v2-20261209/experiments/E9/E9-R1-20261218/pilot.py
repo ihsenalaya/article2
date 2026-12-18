@@ -167,6 +167,17 @@ def run():
                 for n,obj in zip(batch,docs):
                     apply(n,1,obj)
                     time.sleep(.125)
+                    # The API response alone does not establish that the
+                    # controller has finished persisting the previous grant.
+                    deadline=mono()+15*N
+                    while True:
+                        health()
+                        state=current.get(n,{}).get('status',{})
+                        if state.get('verificationStatus')=='Verified' and state.get('decision')=='active':
+                            break
+                        if state.get('decision')=='rejected' or mono()>=deadline:
+                            raise RuntimeError('initial grant not verified '+n)
+                        time.sleep(.01)
                 health()
             until=mono()+240*N
             while True:

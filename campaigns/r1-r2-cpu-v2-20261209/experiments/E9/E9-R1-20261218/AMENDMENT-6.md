@@ -1,0 +1,7 @@
+# E9 · Confirm the operator's initial decision before sending the next one
+
+On 18 December, [P200x-03-0a3c65fe0918](sessions/20261218T202017Z-solo/slot-P200x-03-0a3c65fe0918/) had 199 running application containers and one StartError. The policy for Pod 111 recorded an update conflict on the decision ledger. The API had accepted the initial requests. As in [amendment 5](AMENDMENT-5.md), the system failed during preparation, before the workload could start. Retain the failed deployment and its entire journal. An API response and a minimum 125 ms separation did not ensure that the operator had recorded each preceding grant.
+
+For the retry and all subsequent deployments, keep the same minimum spacing and wait for the watch to observe the previous initial policy as Verified and active. Reject or time out the preparation if the operator rejects a decision or fails to confirm it within 15 s after that spacing. Keep the existing separate readiness check on all Pods and applied generations before arming the load. Do not retry a rejected decision in place. Record a fresh attempt ID after a failed deployment.
+
+The pilot driver alone changes. The measured workload, controller, worker agent, signed update schedule, warm-up, window and outcome definitions are unchanged. Interpret startup latencies and placement comparisons with the submission order and preparation changes in view. This adjustment cannot erase the two observed conflicts or establish that arbitrary concurrent starts are reliable.
