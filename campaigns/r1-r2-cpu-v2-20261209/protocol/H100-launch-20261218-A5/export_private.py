@@ -1,0 +1,78 @@
+import json,hashlib,sys
+from pathlib import Path
+import re,datetime as dt
+def digest_bytes(b):return hashlib.sha256(b).hexdigest()
+def utc(seconds):
+ return dt.datetime.fromtimestamp(seconds,dt.timezone.utc).isoformat()
+def require(ok,stage):
+ if not ok: raise ValueError(stage)
+def build(d):
+ read=lambda p:json.loads(p.read_bytes())
+ events=list(map(json.loads,(d/'events.jsonl').read_text().splitlines()))
+ starts=[i for i,e in enumerate(events) if e['event'] in ['begin','begin-model']]
+ trials={item['trial']:item['reports'] for item in read(d/'review.json')}
+ require(len(trials)==len(starts)==len(list(d.glob('*/pod-record'))),'lost trial')
+ identity=read(d/'archive-opened-identity')
+ require(read(d/'archive-closed-identity')==identity,'changed boot or agent')
+ rows=[]
+ for pos,start in enumerate(starts):
+  events_this=events[start:starts[pos+1] if pos+1<len(starts) else len(events)]
+  record=events[start];name=record['name']
+  kind=name.split('-')[0]
+  require(re.fullmatch(r'(grant|withhold|transformers|vllm)-[0-9a-f]{6,8}',name),'unexpected ID')
+  w=d/name
+  ob=read(w/'observation')
+  uid=ob['UID']
+  require(uid==read(w/'pod-record')['uid'] and ob['Boot']==identity['boot'],'identity')
+  version=None if pos<2 else f'{pos-1:02d}' if pos<10 else f'{pos-2:02d}'
+  controller=d/f'controller-{version}.py';profile=d/f'policy-{version}.py'
+  r=trials[name]
+  for t in r:
+   published=w/'archive'/uid/f"{t['sequence']:020d}.published.json"
+   require(digest_bytes(published.read_bytes())==t['sha256'],'changed T')
+   t['authorization']=read(published)['status']['authorizationState']
+  result=read(w/'result') if (w/'result').is_file() else None
+  if kind in ('grant','withhold'):
+   event,=[e for e in events_this if e['event']=='device-result']
+   actual=read(w/'final-result.json')
+   require(actual['errno']==event['errno'] and event['matched'],'return disagreement')
+   verdict=read(w/'post-T-verdict')
+   result={k:event[k] for k in ('decision','mode','matched','errno')}
+   result.update({k:verdict[k] for k in ('valid','authorized_and_compliant')})
+  errors=set()
+  agent=w/('agent' if version else 'final-agent')
+  for line in agent.read_text(errors='replace').splitlines():
+   m=re.fullmatch(r'H0_DENY (\d+) (\d+) (\d+) (\d+) "(.*)"',line)
+   if m and m[2]==str(ob['Cgroup']):
+    path=m[5].replace(ob['ContainerID'],'<container>')
+    require(re.fullmatch(r'[/a-zA-Z0-9_.\[\]:<>+-]*',path) and len(path)<=256,'unexpected path')
+    errors.add((int(m[1]),int(m[3]),int(m[4]),path))
+  removals=sorted(w.glob('removed-*.json'))
+  require(len(removals)>=2 and all(set(read(f))==set(identity['maps']) and not any(read(f).values()) for f in removals[-2:]),'cleanup')
+  files=['pod-record','mapping','observation','manifest','hook','lifecycle','token','payload','decision','pin','bundle','verifier','external','checked-T','active','final-pod','logs','agent','events','error','post-T-verdict','final-agent','final-result.json','removed-00.json','removed-01.json','result']
+  commitments={n:digest_bytes((w/n).read_bytes()) for n in files if (w/n).is_file()}
+  timeline=[dict(at=e['at'],event=e['event']) for e in events_this if e['event'] in {'begin','begin-model','pod','observed','scheduled','held','D-P','attested','policy-applied','verified-before-exec','protected-launch','loading','sentinel','device-result','removed','archived','clean'}]
+  life=[json.loads(line) for line in (w/'lifecycle').read_text().splitlines()] if 'lifecycle' in commitments else []
+  transitions=[dict(at=x['utc'],state=x['status'],pid=x['pid']) for x in life if 'utc' in x and 'status' in x]
+  payload=read(w/'payload')
+  row=dict(id=name,engine=kind,profile=version,controller_sha256=digest_bytes(controller.read_bytes()) if version else None,
+    profile_sha256=digest_bytes(profile.read_bytes()) if version else None,
+    workload_uid_sha256=digest_bytes(uid.encode()),container_sha256=digest_bytes(ob['ContainerID'].encode()),gpu_sha256=digest_bytes(ob['GPU'].encode()),
+    pid=ob['PID'],leaf=int(ob['Cgroup']),generation=read(w/'pin')['leaf']['Generation'] if 'pin' in commitments else None,
+    public_policy_hash=payload['policy_hash'],lifecycle=transitions,timeline=timeline,commitments=commitments,
+    signatures=read(w/'checked-T') if 'checked-T' in commitments else None,
+    independent_reattestations=len(list(w.glob('reattest-*/external'))),
+    denied=[dict(monotonic_ns=t,pid=p,kind=k,path=n) for t,p,k,n in sorted(errors)],
+    reports=r,result=result,cleanup=True)
+  rows.append(row)
+ lease=read(d/'lease.json')
+ close,=[e for e in events if e['event']=='off']
+ host=read(d/'host-verified')
+ return dict(schema='H0-A5/1',created=utc(lease['start']),guard=utc(lease['deadline']),cap=utc(lease['expires']),
+   independent=read(d/'view.json'),off=close,restored=next(e['at'] for e in events if e['event']=='restored'),
+   loaded_agent_sha256=(d/'archive-closed-exe-agent.out').read_text().split()[0],
+   host_files=host['binaries'],map_ids=identity['maps'],identity_sha256=digest_bytes((d/'archive-opened-identity').read_bytes()),
+   rows=rows)
+
+if __name__=="__main__":
+ print(json.dumps(build(Path(sys.argv[1])),sort_keys=True,indent=2))
