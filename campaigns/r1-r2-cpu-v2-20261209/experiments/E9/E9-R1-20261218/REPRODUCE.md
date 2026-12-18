@@ -42,6 +42,8 @@ Report coverage of active Pods uses at least one bound, signature-verified repor
 
 ## Source lineage
 
+The first clean checkout of 767cafcfa found a line-ending mismatch between the acquisition workstation's CRLF copy of roster.csv and the LF blob already in Git. Its 49 lines differed only by carriage returns. The new package uses the Git blob digest for the file index and the coverage record. Recomputing the statistics produced identical trials.csv and stats.csv. No observation, exclusion or roster entry changed.
+
 The [agent build](agent/build.sh) specifies the frozen baseline, six-hook extension, revision, instrumented cycle counter, test suite and OCI packaging. See [workload](workload/README.md) for the generator. The registered design remains in [README.md](README.md) and [roster.csv](roster.csv). The estimates use the same generator v2 across all included trials.
 
 The sequence of operating changes is documented in [generator transport](AMENDMENT-1.md), [sandbox readiness](AMENDMENT-2.md), [clock collection](AMENDMENT-3.md), [workstation recovery](RECOVERY.md), [ledger space](AMENDMENT-4.md), [serial initial requests](AMENDMENT-5.md) and [waiting for initial verification](AMENDMENT-6.md). Each record links the affected attempts or gives their identifiers. The final pilot driver incorporates these changes. The measured update stream remains separate from the preparation phase.
