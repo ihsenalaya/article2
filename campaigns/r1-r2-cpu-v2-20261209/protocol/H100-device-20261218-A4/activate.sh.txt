@@ -1,0 +1,80 @@
+# Compose only with the prior verified A3 deployment.
+set -euo pipefail
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
+umask 077
+cd /var/lib/runtimeguard-h0/act4
+h=/opt/runtimeguard/h100
+k(){ k3s kubectl --request-timeout=12s "$@"; }
+ctr(){ k3s ctr --namespace k8s.io "$@"; }
+sha256sum --quiet -c SHA256SUMS
+for i in {1..70};do if systemctl is-active --quiet k3s && k get nodes -o json >nodes 2>/dev/null && grep -q 'nvidia.com/gpu' nodes;then break;fi;sleep 2;done
+test "$(uname -r)" = '7.0.0-1019-azure-fde'
+grep -Eq '(^|,)bpf(,|$)' /sys/kernel/security/lsm
+test -c /dev/tpmrm0
+nvidia-smi conf-compute -f |grep -Eq 'CC status: +ON$'
+nvidia-smi conf-compute -grs|grep -Eiq 'Ready state: +ready$'
+test -z "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader)"
+test -f "$h/enrolled-a2.json"
+test -f "$h/relay.key"
+test ! -e "$h/host.json"
+test ! -e /run/rg-h0-agent/permit.json
+test ! -e /run/rg-h0-agent/tpm.json
+cmp device "$h/device"
+cmp guest_device.py "$h/guest_device.py"
+k -n aiops-system get pods -o json >prepods.json
+test "$(k -n rg-h0 get pods -o name|wc -l)" = 0
+test "$(k -n rg-h0 get runtimesecuritypolicies -o name|wc -l)" = 0
+test "$(k -n rg-h0 get aiplacementdecisions -o name|wc -l)" = 0
+for key in 'deployment/h0-manager' 'ds/h0-agent' 'configmap/attestation-scheduler-public-key' 'configmap/h0-live-assignment';do
+ k -n aiops-system get "$key" -o json >"${key#*/}.before"
+done
+ctr images import --digests agent-retire4.oci.tar >import.out 2>&1
+tag=$(cat tag)
+want=$(cat image-agent)
+digest="${want#*@}"
+ctr images list >imported
+test "$(awk -v t="$tag" '$1==t{print $3}' imported)" = "$digest"
+if ! grep -Fq "$want " imported;then ctr images tag "$tag" "$want";fi
+ctr images list >aliased
+test "$(awk -v t="$want" '$1==t{print $3}' aliased)" = "$digest"
+python3 -IB - <<'PY'
+from pathlib import Path
+import json
+old=Path("prior-image").read_text().strip()
+new=Path("image-agent").read_text().strip()
+assert old!=new
+for name in ("h0-manager","h0-agent","attestation-scheduler-public-key","h0-live-assignment"):
+ obj=json.loads(Path(name+".before").read_bytes())
+ patch=[dict(op="test",path="/metadata/uid",value=obj["metadata"]["uid"])]
+ def setv(loc,before,after):
+  patch.extend([dict(op='test',path=loc,value=before),dict(op='replace',path=loc,value=after)])
+ if obj['kind']=="ConfigMap":
+  fresh=json.loads(Path("env.json").read_bytes()) if name=="h0-live-assignment" else dict(publicKeyHex=Path("decision.pub").read_text().strip())
+  assert set(obj["data"])==set(fresh)
+  prior=json.loads(Path('prior-config.json').read_bytes())
+  assert obj["data"]==prior[name]
+  setv('/data',obj["data"],fresh)
+ else:
+  c,=obj['spec']['template']['spec']['containers']
+  assert c['env'][0]==dict(name="AGENT_IMAGE_DIGEST",value=old)
+  setv('/spec/template/spec/containers/0/env/0/value',old,new)
+  if name=="h0-agent":
+   assert c['image']==old
+   setv('/spec/template/spec/containers/0/image',old,new)
+  else:assert c['image']==Path("image-manager").read_text().strip()
+ Path(name+'.patch').write_text(json.dumps(patch))
+PY
+install -m 600 decision.pub /run/rg-h0-agent/decision.pub
+for key in 'configmap/attestation-scheduler-public-key' 'configmap/h0-live-assignment' 'deployment/h0-manager' 'ds/h0-agent';do
+ k -n aiops-system patch "$key" --type=json --patch-file "${key#*/}.patch"
+done
+k -n aiops-system rollout status deployment/h0-manager --timeout=90s
+k -n aiops-system rollout status ds/h0-agent --timeout=90s
+k -n aiops-system get pods -o json >postpods.json
+k -n aiops-system logs ds/h0-agent --tail=80 >agent-start.log
+bpftool -j map show >maps.json
+bpftool -j link show >links.json
+bpftool -j prog show >prog.json
+grep 'determined enforcement mode' agent-start.log | grep 'mode=enforce'
+test "$(grep -c 'failed to load' agent-start.log)" = 0
+echo 'workloads up'
