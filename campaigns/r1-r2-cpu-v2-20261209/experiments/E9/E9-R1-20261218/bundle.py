@@ -89,6 +89,10 @@ def supplement(root,dest,signatures):
               ==int(r['pods'])+int(r['updates_expected']),'decision responses')
         check(int(r['initial_activation_receipt_ms_n'])==int(r['pods']),'initial activation')
         check(int(r['appraisal_ms_n'])==int(r['report_revisions']),'verifier coverage')
+        verifier_valid=int(a['report_revisions'])-int(a['invalid_results'])
+        check(int(r['report_revisions'])==int(a['report_revisions']) and not int(a['missing_verdicts'])
+              and 0<=int(r['positive_reports'])<=int(r['verified_reports'])<=verifier_valid<=int(r['report_revisions']),
+              'inconsistent in-window report counts')
         check(int(r['updates_accepted'])==int(h['updates_by_end'])+int(h['updates_late'])+int(h['updates_unconfirmed']),
               'update classification')
         check(int(r['updates_applied'])==int(r.get('update_activation_receipt_ms_n') or 0),'activation denominator')
@@ -116,6 +120,7 @@ def supplement(root,dest,signatures):
             unconfirmed=int(h['updates_unconfirmed']),publication_seen=int(h['updates_with_signed_receipt']),
             update_max_lateness_ms=float(h['max_lateness_ns'])/1e6 if h['max_lateness_ns'] else None,
             in_window_reports=int(r['report_revisions']),bound_signed=int(r['signature_verified_reports']),
+            verifier_valid_reports=verifier_valid,valid_outside_binding=verifier_valid-int(r['verified_reports']),
             accepted_reports=int(r['verified_reports']),compliant_reports=int(r['positive_reports']),
             generation_conflicts=v.get('in_window_hash_pair_other_generation',0),
             dropped_probes=sum(int(x['requested'])-int(x['observed']) for x in links),
@@ -134,6 +139,8 @@ def supplement(root,dest,signatures):
     return dict(conditions=dict(seen),uids=len(uids),slots=len(measures),success_any=sum(r['success_any'] for r in measures),
                 common_active=sum(r['common_active'] for r in measures),common_signed=sum(r['common_signed'] for r in measures),
                 success_all=sum(r['success_all'] for r in measures),accepted_reports=sum(r['accepted_reports'] for r in measures),
+                verifier_valid_reports=sum(r['verifier_valid_reports'] for r in measures),
+                compliant_reports=sum(r['compliant_reports'] for r in measures),
                 in_window_reports=sum(r['in_window_reports'] for r in measures))
 
 def build(root,dest,pdf=True):

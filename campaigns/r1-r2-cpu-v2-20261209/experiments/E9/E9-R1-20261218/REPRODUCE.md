@@ -25,6 +25,21 @@ The full bundle expects every session to have closed. The program fails on a par
 - `reservations.csv` uses each session's measured reservation time and registered hourly prices. This provides a conservative estimate, including allocation and release time. It is separate from billing.
 - `checkpoints/verified/` contains the contemporaneous verification receipts. Run `python3 -B check_trial.py . ../public-checks` for the public part alone. The extra `issuer_checks` fields were produced in a separate custodian check. [replay_decisions.py](replay_decisions.py) verified the encrypted private decision batches locally against their archive digests, public scheduler key, UID, version, policy requests and API response hashes. Only the counts are published. Public readers can check the policy derivation and signed reports but cannot independently inspect the withheld bearer material.
 
+## Report denominators
+
+The in-window denominator is the number of distinct signed report revisions received by the pilot during the 180 s window. See the [binding logic](evidence.py) and [independent replay](verify_offline.py).
+
+| Column in deployment.csv | Criterion |
+| --- | --- |
+| in_window_reports | All observed in-window revisions, with one verdict per revision |
+| verifier_valid_reports | Valid verdict from the external verifier, before the E9 join |
+| bound_signed | Signature passes and the applied generation, UID, policy, decision, cgroup and target match |
+| accepted_reports | Both a valid verifier verdict and the E9 signature and binding checks |
+| valid_outside_binding | Valid verifier verdicts outside that intersection |
+| compliant_reports | Accepted reports whose verdict is also authorized and compliant |
+
+Report coverage of active Pods uses at least one bound, signature-verified report for each eligible UID. A report revision and a distinct UID are different counting units. The all-phase cryptographic checks include preparation and follow-up. Watch receipts in the two streams can arrive in either order. The appraisal latency includes queueing and waiting for policy state as well as running the verifier.
+
 ## Source lineage
 
 The [agent build](agent/build.sh) specifies the frozen baseline, six-hook extension, revision, instrumented cycle counter, test suite and OCI packaging. See [workload](workload/README.md) for the generator. The registered design remains in [README.md](README.md) and [roster.csv](roster.csv). The estimates use the same generator v2 across all included trials.
