@@ -41,6 +41,13 @@ def verify(folder,metrics):
                  scans=len(clocks),user_thread_reads=sum(len(v['tasks']) for v in clocks),
                  max_scan_ns=max(v['read_ns'][1]-v['read_ns'][0] for v in clocks),
                  counters_verified=2)
+    if slot['series']=='E1':
+        appraisal=evidence.verify(folder,boot_id=journal[-1]['boot_id'],project=None,include_e1=True)['counts']
+    else:
+        appraisal=metrics['appraisals']
+    summary.update(revisions=appraisal['signed'],authentic_revisions=appraisal['signature_verified'],
+                   accepted_revisions=appraisal['valid'],refused_revisions=appraisal['rejected'],
+                   refused_without_binding=appraisal.get('unbound_revisions',0))
     if slot['series']=='E4':
         hold=list(assess.stream(folder/'hold.jsonl'))
         h=hold[-1]

@@ -284,7 +284,7 @@ def scan(folder, slot, counts):
     return created, policies, reports, receipts
 
 
-def verify(folder, *, boot_id, project, pins_path=None):
+def verify(folder, *, boot_id, project, pins_path=None, include_e1=False):
     """Return reports and evidence for overlap.py, plus per-revision audit and counts.
 
     project(issued_s, received_ns, uid) supplies inclusive signing bounds in
@@ -294,7 +294,7 @@ def verify(folder, *, boot_id, project, pins_path=None):
     path = Path(pins_path) if pins_path is not None else Path(__file__).with_name("pins.json")
     check(json.loads(path.read_bytes(), object_pairs_hook=unique) == PINS, "wrong enrollment pins")
     slot = json.loads((folder / "slot.json").read_bytes(), object_pairs_hook=unique)
-    check(slot["series"] == "E4", "only E4 uses this report join")
+    check(slot["series"] == "E4" or include_e1 and slot["series"] == "E1", "only E4 uses this report join")
     names = slot["names"]
     check(isinstance(names, dict) and len(names) == int(slot["pods"]) and
           set(names.values()) == {"runtimeguard-worker-a"}, "wrong E4 placement")
@@ -316,9 +316,10 @@ def verify(folder, *, boot_id, project, pins_path=None):
         policy_rv = str(receipt["policy_rv"])
         check((name, policy_rv) in policies, f"no recorded policy revision for {key}")
         policy_line, policy, policy_sha = policies[name, policy_rv]
+        unbound = not policy["binding"]
         check(policy["namespace"] == namespace and
               policy["target"]["name"] == name and policy["target"]["namespace"] == namespace and
-              policy["binding"].get("podUID") == uid and policy["binding"].get("nodeIdentity") == node,
+              (unbound or (policy["binding"].get("podUID") == uid and policy["binding"].get("nodeIdentity") == node)),
               f"policy outside deployment for {key}")
         check(obj["metadata"]["namespace"] == "aiops-system", f"wrong evidence namespace for {key}")
         matching = [(i, t) for i, t in report["notifications"] if t == receipt["received"]]
@@ -332,12 +333,24 @@ def verify(folder, *, boot_id, project, pins_path=None):
         check(not comparison["disagreements"], f"receipt disagreement for {key} {comparison['disagreements']}")
         row = dict(attempt=attempt, node=node, boot_id=boot_id, uid=uid, sha256=sha,
                    verdict=receipt["result"])
+        if unbound:
+            # A rejected policy can carry a target without a populated binding.
+            # The real verifier then omits both optional binding checks. Admit
+            # this observation only as a failure, never as verified coverage.
+            check(not comparison["valid"] and {"decision-id","decision-hash","policy-hash"}
+                  <= set(comparison["rejected_by"]) and p["pod_uid"]==uid and p["node_name"]==node
+                  and facts["ed25519"] and facts["digest_match"] and p["target_ref_name"]==name
+                  and p["target_ref_namespace"]==namespace, f"policy outside deployment for {key}")
+            row["unbound_rejection"]=True
+            comparison["unbound_rejection"]=True
+            counts["unbound_revisions"]+=1
         counts["signed"] += 1
         counts["signature_verified"] += int(facts["digest_match"] and facts["ed25519"])
         if comparison["valid"]:
-            lo, hi = project(p["issued_at"], received, uid)
-            check(ns(lo) <= ns(hi), "reversed signing interval")
-            row["signed_ns"] = [lo, hi]
+            if slot["series"]=="E4" or project is not None:
+                lo, hi = project(p["issued_at"], received, uid)
+                check(ns(lo) <= ns(hi), "reversed signing interval")
+                row["signed_ns"] = [lo, hi]
             counts["valid"] += 1
             counts["positive"] += int(comparison["authorized_and_compliant"])
         else:

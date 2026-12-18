@@ -88,3 +88,9 @@ observations, the creation event and causal receipt bounds. The signed issue
 second alone cannot locate the precise completion of the signature operation.
 The join retains boundary uncertainty. Rejected revisions need no signing
 interval and remain listed by digest.
+
+## Negative results exposed by the first 50-Pod E1 deployment
+
+A rejected policy may identify the correct target in its specification and leave the binding empty. In that case the existing verifier omits the optional Pod UID and node checks and fails the three decision ID, decision hash and policy hash checks. The independent replay retains this as an **invalid report** only when its signed UID, node, target and authentic signature independently match the deployment, the policy has an empty binding, the archived verdict fails all three checks and the check-by-check replay agrees. Such a revision contributes zero verified coverage. Missing receipts or altered identities still invalidate acquisition. Every successful revision still requires the complete set of binding checks.
+
+This diagnostic was introduced after observing the first E1 policy rejection and before E4. It does not change any observation, deadline, measured system or eligibility test for success. For E1 the supplementary replay checks all report revisions observed before closure. E1 has no 40 s hold and no report-coverage objective. Empty E1 streams are expected for short trials. The 45 s age test reproduces the configured verifier with its recorded wall clock and whole-second inputs. The separate timing analysis classifies signatures against the E4 interval.

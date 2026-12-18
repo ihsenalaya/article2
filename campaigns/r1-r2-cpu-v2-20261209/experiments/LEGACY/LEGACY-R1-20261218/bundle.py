@@ -166,6 +166,11 @@ def collect(base,output,corroboration=None):
                 readings,snapshots=verify(folder,computed)
                 corroboration[0].append(readings)
                 corroboration[1].extend(snapshots)
+                from policy_history import analyze
+                policies=analyze(folder,computed)
+                check(sum(r['reports_valid'] for r in policies)==readings['accepted_revisions'] and
+                      sum(r['reports_rejected'] for r in policies)==readings['refused_revisions'],'policy evidence reconciliation')
+                if not slot['pilot']:corroboration[2].extend(policies)
             item=assess.profiles(folder)
             profile['attempts'].append(item)
             if base.name==FIRST:
@@ -203,7 +208,7 @@ def build(root,dest):
     profiles.mkdir()
     booked=[]
     attempts=[]
-    checks=([],[])
+    checks=([],[],[])
     for s in sorted((root/'sessions').glob('*')):
         account=reservation(s)
         if booked:check(booked[-1]['released_epoch']<account['opened_epoch'],'overlapping reservations')
@@ -219,6 +224,7 @@ def build(root,dest):
     stats.write_csv(dest/'reservations.csv',booked)
     stats.write_csv(dest/'corroboration.csv',checks[0])
     stats.write_csv(dest/'signed_snapshot.csv',checks[1])
+    stats.write_csv(dest/'policy_history.csv',checks[2])
     stats.write_csv(dest/'attempts.csv',[row for row,_,_ in attempts])
     stats.write_csv(dest/'timestamps.csv',[r for x,rows,_ in attempts if x['eligible'] for r in rows])
     summary=stats.write_metrics(formal,dest)

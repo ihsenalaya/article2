@@ -101,14 +101,19 @@ def counter_deltas(data, window):
     return delta
 
 
-def check_verdict(verdict):
+def check_verdict(verdict, *, unbound_rejection=False):
     """Require the actual verifier decisions and named checks, including failed ones."""
     checks = {}
     for row in rows(verdict, "checks"):
         name = identifier(row["name"], "check")
         require(name not in checks and type(row["passed"]) is bool, f"invalid check {name}")
         checks[name] = row["passed"]
-    require(REQUIRED_CHECKS <= checks.keys(), "missing binding or signature check")
+    if unbound_rejection:
+        require(verdict["valid"] is False and REQUIRED_CHECKS-checks.keys()=={"pod-uid","node-identity"}
+                and checks["signature"] and all(checks[k] is False for k in ("decision-id","decision-hash","policy-hash")),
+                "unconfirmed unbound rejection")
+    else:
+        require(REQUIRED_CHECKS <= checks.keys(), "missing binding or signature check")
     require(verdict["valid"] is all(checks.values()), "inconsistent verification result")
     require(type(verdict["authorized_and_compliant"]) is bool, "missing compliance verdict")
     return verdict["valid"]
@@ -134,7 +139,7 @@ def report_coverage(data, trial, window, uids):
         require(digest in pending and pending[digest] == uid,
                 "missing, repeated or misbound report digest")
         del pending[digest]
-        if not check_verdict(row["verdict"]):
+        if not check_verdict(row["verdict"],unbound_rejection=row.get("unbound_rejection") is True):
             rejected.append(digest)
             continue
         lo, hi = bounds(row, "signed_ns")

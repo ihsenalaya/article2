@@ -145,6 +145,25 @@ class TestVerification(unittest.TestCase):
         self.assertEqual(joined, ({UID}, set(), {UID}, set(), []))
         self.assertEqual(result["audit"][0]["line"], 4)
 
+    def test_unbound_report_only_counts_as_rejection(self):
+        self.policy["obj"]["spec"].update(binding={},derivation={})
+        self.receipt["rc"]=1
+        r=self.receipt["result"]
+        r["valid"]=False
+        r["checks"]=[c for c in r["checks"] if c["name"] not in ("node-identity","pod-uid")]
+        for c in r["checks"]:
+            if c["name"] in ("policy-hash","decision-hash","decision-id"):c["passed"]=False
+        result=self.verify()
+        self.assertEqual(result["counts"]["unbound_revisions"],1)
+        self.assertEqual(result["counts"]["valid"],0)
+        self.assertTrue(result["reports"][0]["unbound_rejection"])
+        self.assertFalse(overlap.check_verdict(r,unbound_rejection=True))
+        with self.assertRaises(ValueError):overlap.check_verdict(r)
+        self.project.assert_not_called()
+        r["valid"]=True
+        with self.assertRaises(ValueError):overlap.check_verdict(r,unbound_rejection=True)
+        with self.assertRaises(ValueError):self.verify()
+
     def test_negative_verdict_preserved(self):
         self.policy["obj"]["spec"]["derivation"]["policyHash"] = "0"*64
         self.receipt["rc"] = 1
