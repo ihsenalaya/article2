@@ -1,0 +1,48 @@
+{
+  "archive_sha256": "d1ecfc32e7eccf4de298a4d4d65551bab84d715dc94c32056992f5d3a8d92af2",
+  "cases": [
+    {
+      "enter_warmup": true,
+      "flag": null,
+      "probe": [
+        [
+          "/usr/local/cuda/bin/nvcc",
+          "--version"
+        ]
+      ],
+      "warmup": "full"
+    },
+    {
+      "enter_warmup": false,
+      "flag": null,
+      "probe": [
+        [
+          "/usr/local/cuda/bin/nvcc",
+          "--version"
+        ]
+      ],
+      "warmup": "skip"
+    },
+    {
+      "enter_warmup": false,
+      "flag": "0",
+      "probe": [],
+      "warmup": "full"
+    },
+    {
+      "enter_warmup": false,
+      "flag": "0",
+      "probe": [],
+      "warmup": "skip"
+    }
+  ],
+  "files": {
+    "vllm/envs.py": "c0adcef9664b3777ca9f76888f6dfcf842cdab8e63e47a8f4f8f200800087b47",
+    "vllm/model_executor/warmup/kernel_warmup.py": "feb9c9c978fd44d91ada1058c91ed9403dd3f4bf3eb343bb83f3e5d62aede68d",
+    "vllm/platforms/cuda.py": "88507ba44e023609e21796df4136750b76356603385204040e709b6707cc519b",
+    "vllm/utils/deep_gemm.py": "d4ca6e384373ba194cc5be069f4f90392d2d2ab34ec41868a60f10936f1a10cd",
+    "vllm/utils/import_utils.py": "e089befee7eda0a5a8cf469cd86aef55345315068c35e8c45bdef568ab2edf68"
+  },
+  "hardware": false,
+  "simulation": true
+}
