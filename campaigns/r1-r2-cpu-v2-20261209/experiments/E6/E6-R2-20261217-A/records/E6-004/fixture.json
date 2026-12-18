@@ -1,0 +1,89 @@
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "name": "rgs-e6-004-120ec808",
+    "namespace": "run-rgs-e6-004-120ec808"
+  },
+  "spec": {
+    "nodeName": "runtimeguard-worker-a",
+    "restartPolicy": "Never",
+    "automountServiceAccountToken": false,
+    "terminationGracePeriodSeconds": 1,
+    "activeDeadlineSeconds": 330,
+    "containers": [
+      {
+        "name": "app",
+        "image": "localhost/rg-e5-cpu@sha256:1e57368c9ac1a8abf2f452785b160000d43d44cff61627dd98acb4cf79612ea0",
+        "imagePullPolicy": "Never",
+        "command": [
+          "/bin/sleep",
+          "320"
+        ],
+        "securityContext": {
+          "runAsUser": 65532,
+          "runAsGroup": 65532,
+          "runAsNonRoot": true,
+          "allowPrivilegeEscalation": false,
+          "capabilities": {
+            "drop": [
+              "ALL"
+            ]
+          }
+        },
+        "volumeMounts": [
+          {
+            "name": "x",
+            "mountPath": "/rgr/x",
+            "readOnly": true
+          },
+          {
+            "name": "c",
+            "mountPath": "/rgr/c",
+            "readOnly": false
+          },
+          {
+            "name": "m",
+            "mountPath": "/rgr/m",
+            "readOnly": false
+          },
+          {
+            "name": "e6",
+            "mountPath": "/rgr/e6/e6p",
+            "readOnly": true
+          }
+        ]
+      }
+    ],
+    "volumes": [
+      {
+        "name": "x",
+        "hostPath": {
+          "path": "/var/tmp/rgp-e6-20261217-a/x",
+          "type": "Directory"
+        }
+      },
+      {
+        "name": "c",
+        "hostPath": {
+          "path": "/var/tmp/rgp-e6-20261217-a/c",
+          "type": "Directory"
+        }
+      },
+      {
+        "name": "m",
+        "hostPath": {
+          "path": "/var/tmp/rgp-e6-20261217-a/m",
+          "type": "Directory"
+        }
+      },
+      {
+        "name": "e6",
+        "hostPath": {
+          "path": "/var/tmp/rgp-e6-20261217-a/e6p",
+          "type": "File"
+        }
+      }
+    ]
+  }
+}

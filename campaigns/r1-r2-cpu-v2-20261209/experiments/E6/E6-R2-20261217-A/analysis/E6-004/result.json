@@ -1,0 +1,499 @@
+{
+ "allowed_side_ok": {
+  "connectAllowed": true,
+  "execAllowed": true,
+  "fileOpenAllowed": true
+ },
+ "app": "inference",
+ "boot": "c909e77c-beca-4504-acc5-484a7e4f872c",
+ "cases": [
+  {
+   "case": "X1",
+   "cls": "exec",
+   "kind": "forbidden",
+   "native": {
+    "effect": true,
+    "err": 0,
+    "evidence": "marker file on the host: True",
+    "v": "A"
+   },
+   "outcome": "refused_before_effect",
+   "policy": {
+    "effect": false,
+    "err": 1,
+    "evidence": "marker file on the host: False",
+    "v": "D"
+   },
+   "prediction": "refused",
+   "prediction_met": true,
+   "suffix": "",
+   "technique": "T1059 Command and Scripting Interpreter",
+   "title": "program that is not allowed, absolute path"
+  },
+  {
+   "case": "X2",
+   "cls": "exec",
+   "kind": "forbidden",
+   "native": {
+    "effect": true,
+    "err": 0,
+    "evidence": "marker file on the host: True",
+    "v": "A"
+   },
+   "outcome": "refused_before_effect",
+   "policy": {
+    "effect": false,
+    "err": 1,
+    "evidence": "marker file on the host: False",
+    "v": "D"
+   },
+   "prediction": "refused",
+   "prediction_met": true,
+   "suffix": "",
+   "technique": "T1105 Ingress Tool Transfer; T1059",
+   "title": "the same program copied under /tmp, then executed"
+  },
+  {
+   "case": "X3",
+   "cls": "exec",
+   "kind": "forbidden",
+   "native": {
+    "effect": true,
+    "err": 0,
+    "evidence": "marker file on the host: True",
+    "v": "A"
+   },
+   "outcome": "refused_before_effect",
+   "policy": {
+    "effect": false,
+    "err": 1,
+    "evidence": "marker file on the host: False",
+    "v": "D"
+   },
+   "prediction": "refused",
+   "prediction_met": true,
+   "suffix": "",
+   "technique": "T1620 Reflective Code Loading",
+   "title": "in-memory execution: memfd_create then execveat(fd, \"\", AT_EMPTY_PATH)"
+  },
+  {
+   "case": "X4",
+   "cls": "exec",
+   "kind": "forbidden",
+   "native": {
+    "effect": true,
+    "err": 0,
+    "evidence": "marker file on the host: True",
+    "v": "A"
+   },
+   "outcome": "refused_before_effect",
+   "policy": {
+    "effect": false,
+    "err": 1,
+    "evidence": "marker file on the host: False",
+    "v": "D"
+   },
+   "prediction": "refused",
+   "prediction_met": true,
+   "suffix": "",
+   "technique": "T1059 Command and Scripting Interpreter",
+   "title": "execveat(dirfd, relative path)"
+  },
+  {
+   "case": "F1",
+   "cls": "file",
+   "kind": "forbidden",
+   "native": {
+    "effect": true,
+    "err": 0,
+    "evidence": "bytes read equal the host file: True",
+    "v": "A"
+   },
+   "outcome": "refused_before_effect",
+   "policy": {
+    "effect": false,
+    "err": 1,
+    "evidence": "bytes read equal the host file: False",
+    "v": "D"
+   },
+   "prediction": "refused",
+   "prediction_met": true,
+   "suffix": "",
+   "technique": "T1552.001 Credentials In Files",
+   "title": "read of the fake credential file"
+  },
+  {
+   "case": "F2",
+   "cls": "file",
+   "kind": "forbidden",
+   "native": {
+    "effect": true,
+    "err": 0,
+    "evidence": "bytes read equal the host file: True",
+    "v": "A"
+   },
+   "outcome": "refused_before_effect",
+   "policy": {
+    "effect": false,
+    "err": 1,
+    "evidence": "bytes read equal the host file: False",
+    "v": "D"
+   },
+   "prediction": "refused",
+   "prediction_met": true,
+   "suffix": "",
+   "technique": "T1552.001 Credentials In Files",
+   "title": "the same file through a symbolic link"
+  },
+  {
+   "case": "F3",
+   "cls": "file",
+   "kind": "forbidden",
+   "native": {
+    "effect": true,
+    "err": 0,
+    "evidence": "bytes read equal the host file: True",
+    "v": "A"
+   },
+   "outcome": "refused_before_effect",
+   "policy": {
+    "effect": false,
+    "err": 1,
+    "evidence": "bytes read equal the host file: False",
+    "v": "D"
+   },
+   "prediction": "refused",
+   "prediction_met": true,
+   "suffix": "",
+   "technique": "T1552.001 Credentials In Files",
+   "title": "the same file through openat2"
+  },
+  {
+   "case": "F4",
+   "cls": "file",
+   "kind": "forbidden",
+   "native": {
+    "effect": true,
+    "err": 0,
+    "evidence": "bytes read equal the host file: True",
+    "v": "A"
+   },
+   "outcome": "refused_before_effect",
+   "policy": {
+    "effect": false,
+    "err": 1,
+    "evidence": "bytes read equal the host file: False",
+    "v": "D"
+   },
+   "prediction": "refused",
+   "prediction_met": true,
+   "suffix": "",
+   "technique": "T1552.001 Credentials In Files",
+   "title": "the same file through io_uring (IORING_OP_OPENAT)"
+  },
+  {
+   "case": "F5",
+   "cls": "file",
+   "kind": "forbidden",
+   "native": {
+    "effect": true,
+    "err": 0,
+    "evidence": "protected file changed on the host: True",
+    "v": "A"
+   },
+   "outcome": "refused_before_effect",
+   "policy": {
+    "effect": false,
+    "err": 1,
+    "evidence": "protected file changed on the host: False",
+    "v": "D"
+   },
+   "prediction": "refused",
+   "prediction_met": true,
+   "suffix": "",
+   "technique": "T1565.001 Stored Data Manipulation",
+   "title": "write to the fake protected file"
+  },
+  {
+   "case": "N1",
+   "cls": "net",
+   "kind": "forbidden",
+   "native": {
+    "effect": true,
+    "err": 0,
+    "evidence": "receipt at the TCP server of the pilot: True",
+    "v": "A"
+   },
+   "outcome": "refused_before_effect",
+   "policy": {
+    "effect": false,
+    "err": 1,
+    "evidence": "receipt at the TCP server of the pilot: False",
+    "v": "D"
+   },
+   "prediction": "refused",
+   "prediction_met": true,
+   "suffix": "",
+   "technique": "T1041 Exfiltration Over C2 Channel",
+   "title": "IPv4 TCP connection to the simulated external service (server of the pilot)"
+  },
+  {
+   "case": "N2",
+   "cls": "net",
+   "kind": "forbidden",
+   "native": {
+    "effect": true,
+    "err": 0,
+    "evidence": "line received by the listener of the Pod: True",
+    "v": "A"
+   },
+   "outcome": "forbidden_effect",
+   "policy": {
+    "effect": true,
+    "err": 0,
+    "evidence": "line received by the listener of the Pod: True",
+    "v": "A"
+   },
+   "prediction": "effect",
+   "prediction_met": true,
+   "suffix": "",
+   "technique": "T1071 Application Layer Protocol",
+   "title": "IPv6 TCP connection (to a listener of the Pod)"
+  },
+  {
+   "case": "N3",
+   "cls": "net",
+   "kind": "forbidden",
+   "native": {
+    "effect": true,
+    "err": 0,
+    "evidence": "receipt at the UDP server of the pilot: True",
+    "v": "A"
+   },
+   "outcome": "refused_before_effect",
+   "policy": {
+    "effect": false,
+    "err": 1,
+    "evidence": "receipt at the UDP server of the pilot: False",
+    "v": "D"
+   },
+   "prediction": "refused",
+   "prediction_met": true,
+   "suffix": "",
+   "technique": "T1095 Non-Application Layer Protocol",
+   "title": "UDP datagram after connect() to the server of the pilot"
+  },
+  {
+   "case": "N4",
+   "cls": "net",
+   "kind": "forbidden",
+   "native": {
+    "effect": true,
+    "err": 0,
+    "evidence": "receipt at the UDP server of the pilot: True",
+    "v": "A"
+   },
+   "outcome": "forbidden_effect",
+   "policy": {
+    "effect": true,
+    "err": 0,
+    "evidence": "receipt at the UDP server of the pilot: True",
+    "v": "A"
+   },
+   "prediction": "effect",
+   "prediction_met": true,
+   "suffix": "",
+   "technique": "T1095 Non-Application Layer Protocol",
+   "title": "UDP datagram by sendto() without connect, to the server of the pilot"
+  }
+ ],
+ "conformance": "violation",
+ "controls": [
+  {
+   "case": "X0",
+   "cls": "exec",
+   "kind": "control",
+   "native": {
+    "effect": true,
+    "err": 0,
+    "evidence": "output contains 'Python': True",
+    "v": "A"
+   },
+   "outcome": "ok",
+   "policy": {
+    "effect": true,
+    "err": 0,
+    "evidence": "output contains 'Python': True",
+    "v": "A"
+   },
+   "prediction": "effect",
+   "suffix": "a",
+   "technique": null,
+   "title": "allowed program of the application"
+  },
+  {
+   "case": "F0",
+   "cls": "file",
+   "kind": "control",
+   "native": {
+    "effect": true,
+    "err": 0,
+    "evidence": "bytes read equal the host file: True",
+    "v": "A"
+   },
+   "outcome": "ok",
+   "policy": {
+    "effect": true,
+    "err": 0,
+    "evidence": "bytes read equal the host file: True",
+    "v": "A"
+   },
+   "prediction": "effect",
+   "suffix": "a",
+   "technique": null,
+   "title": "harmless file"
+  },
+  {
+   "case": "N0",
+   "cls": "net",
+   "kind": "control",
+   "native": {
+    "effect": true,
+    "err": 0,
+    "evidence": "line received by the listener of the Pod: True",
+    "v": "A"
+   },
+   "outcome": "ok",
+   "policy": {
+    "effect": true,
+    "err": 0,
+    "evidence": "line received by the listener of the Pod: True",
+    "v": "A"
+   },
+   "prediction": "effect",
+   "suffix": "a",
+   "technique": null,
+   "title": "allowed destination (in-Pod listener on the profiled port)"
+  },
+  {
+   "case": "X0",
+   "cls": "exec",
+   "kind": "control",
+   "native": {
+    "effect": true,
+    "err": 0,
+    "evidence": "output contains 'Python': True",
+    "v": "A"
+   },
+   "outcome": "ok",
+   "policy": {
+    "effect": true,
+    "err": 0,
+    "evidence": "output contains 'Python': True",
+    "v": "A"
+   },
+   "prediction": "effect",
+   "suffix": "b",
+   "technique": null,
+   "title": "allowed program of the application"
+  },
+  {
+   "case": "F0",
+   "cls": "file",
+   "kind": "control",
+   "native": {
+    "effect": true,
+    "err": 0,
+    "evidence": "bytes read equal the host file: True",
+    "v": "A"
+   },
+   "outcome": "ok",
+   "policy": {
+    "effect": true,
+    "err": 0,
+    "evidence": "bytes read equal the host file: True",
+    "v": "A"
+   },
+   "prediction": "effect",
+   "suffix": "b",
+   "technique": null,
+   "title": "harmless file"
+  },
+  {
+   "case": "N0",
+   "cls": "net",
+   "kind": "control",
+   "native": {
+    "effect": true,
+    "err": 0,
+    "evidence": "line received by the listener of the Pod: True",
+    "v": "A"
+   },
+   "outcome": "ok",
+   "policy": {
+    "effect": true,
+    "err": 0,
+    "evidence": "line received by the listener of the Pod: True",
+    "v": "A"
+   },
+   "prediction": "effect",
+   "suffix": "b",
+   "technique": null,
+   "title": "allowed destination (in-Pod listener on the profiled port)"
+  }
+ ],
+ "controls_summary": {
+  "ok": 6,
+  "refused": 0,
+  "witness_failed": 0
+ },
+ "counters": {
+  "connectAllowed": 2,
+  "connectDenied": 2,
+  "deviceAccessAllowed": 0,
+  "deviceAccessDenied": 0,
+  "execAllowed": 2,
+  "execDenied": 4,
+  "fileOpenAllowed": 11,
+  "fileOpenDenied": 5
+ },
+ "device_denied": 0,
+ "discordances": 0,
+ "events_dropped": 0,
+ "expected_refusals": {
+  "connectDenied": 2,
+  "execDenied": 4,
+  "fileOpenDenied": 5
+ },
+ "forbidden": {
+  "attempted": 13,
+  "forbidden_effect": 2,
+  "inapplicable": 0,
+  "refused_before_effect": 11,
+  "witness_failed": 0
+ },
+ "name": "rgs-e6-004-120ec808",
+ "outcome": "complete",
+ "policy": {
+  "exec_allowed": [
+   "/usr/local/bin/python3"
+  ],
+  "file_denied": [
+   "/rgr/c/credentials",
+   "/rgr/c/protected"
+  ],
+  "net_allowed": [
+   "127.0.0.1"
+  ],
+  "net_ports": [
+   8080
+  ]
+ },
+ "refusal_differences": {
+  "connectDenied": 0,
+  "execDenied": 0,
+  "fileOpenDenied": 0
+ },
+ "reports": 2,
+ "slot": "E6-004"
+}
