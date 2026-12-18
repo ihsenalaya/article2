@@ -1,0 +1,38 @@
+#!/bin/bash
+set -euo pipefail
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
+umask 077
+cd /var/lib/runtimeguard-h0/install-261218-a2
+h=/opt/runtimeguard/h100
+prev=/var/lib/runtimeguard-h0/install-261218-a1
+test -c /dev/tpmrm0
+test -f "$prev/payload/pending/agent-manager.json.in"
+[[ $(uname -r) == 7.0.0-1019-azure-fde ]]
+test -d "$h" && test ! -L "$h"
+for x in h0-enroll dispatch.py relay.key relay.pem controller-ca.pem relay.json;do
+ [[ ! -e "$h/$x" && ! -L "$h/$x" ]]
+done
+tar --no-same-owner -xf a2.tar
+sha256sum --quiet -c SHA256SUMS
+install -m 755 h0-enroll "$h/h0-enroll"
+install -m 644 dispatch.py "$h/dispatch.py"
+openssl genpkey -algorithm ED25519 -out "$h/relay.key"
+chmod 600 "$h/relay.key"
+openssl req -new -key "$h/relay.key" -subj '/CN=h0-relay' -out relay.csr
+python3 -IB - <<'PY'
+from pathlib import Path
+import json
+base=Path('/var/lib/runtimeguard-h0/install-261218-a1/bound')
+for engine in ('transformers','vllm'):
+    pod=json.loads((base/(engine+'.pod.json.pending')).read_bytes())
+    ctr,=pod['spec']['containers']
+    if ctr["command"] != ["__PINNED_H0_DISPATCH__"] or pod["spec"]["runtimeClassName"]!="nvidia":
+        raise RuntimeError("unapproved template")
+    ctr["command"]=["python3","-I","-B","/opt/rg-dispatch.py"]
+    for name,src,dst,kind in [('dispatch','/opt/runtimeguard/h100/dispatch.py','/opt/rg-dispatch.py','File'),
+                              ('live','/run/rg-h0/launch','/run/rg-session','Directory')]:
+        pod['spec']['volumes'].append(dict(name=name,hostPath=dict(path=src,type=kind)))
+        ctr['volumeMounts'].append(dict(name=name,mountPath=dst,readOnly=True))
+    Path(engine+'.pod.json.pending').write_text(json.dumps(pod,sort_keys=True,indent=2))
+PY
+cat relay.csr
