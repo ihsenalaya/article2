@@ -62,8 +62,9 @@ def ssh(host,cmd,body=None,timeout=100):
         while True:
             if ch.recv_ready():out.extend(ch.recv(131072))
             elif ch.recv_stderr_ready():err.extend(ch.recv_stderr(65536))
-            elif ch.exit_status_ready():
-                # The last packet may have arrived after the first ready checks.
+            elif ch.exit_status_ready() and (ch.eof_received or ch.closed):
+                # Remote exit status can precede the last data. Drain both
+                # streams through EOF or channel close, then check once more.
                 if not ch.recv_ready() and not ch.recv_stderr_ready():break
             else:time.sleep(.02)
             if time.monotonic()-start>timeout:raise TimeoutError(host)

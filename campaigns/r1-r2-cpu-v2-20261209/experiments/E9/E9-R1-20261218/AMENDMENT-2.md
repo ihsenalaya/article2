@@ -11,3 +11,7 @@ Before sending the first signed decisions for each batch of at most eight Pods, 
 ## Additional offline checks
 
 The replay now marks an interrupted pilot journal as unfinished when deriving the attempt ledger. The original source result stays immutable. Independent signature checks, UID activity counts and a conservative overlap check supplement the original endpoints. The documentation of the worker clock now reflects the applied patch. Pilot receipt durations and previously recorded measurements are unchanged.
+
+## Preflight interruption
+
+[The next reservation](sessions/20261218T152335Z-solo/) stopped before instrument deployment or any trial. Inventory JSON ended at byte 196608 during the idle check. SSH channel completion now requires EOF or channel close as well as an exit code, with both streams drained. A regression test exercises late data after exit status. The controller performs a fresh preflight on the next reservation.
