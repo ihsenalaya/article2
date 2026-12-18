@@ -22,8 +22,7 @@ class Negative(unittest.TestCase):
         self.root = Path(tmp.name)
 
     def test_published_summary_and_mutation(self):
-        if not (HERE/"A11-offline-01").exists():
-            self.skipTest("published ledger absent")
+        self.assertTrue((HERE/"A11-offline-01"/"negative-ledger.jsonl").is_file(), "missing mandatory A11 control ledger")
         ref = HERE/"A11-offline-01"
         self.assertTrue(verify(ref)["valid_chain"])
         ledger = "negative-ledger.jsonl"
