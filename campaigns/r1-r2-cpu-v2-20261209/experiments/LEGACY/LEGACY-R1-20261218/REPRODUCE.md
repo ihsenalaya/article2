@@ -27,6 +27,10 @@ python -B integrity.py ../legacy-replay
 
 The index excludes itself and timestamped publication markers. [integrity.py](integrity.py) hashes the listed files and compares the entire regenerated results tree byte for byte. [bundle.py](bundle.py) verifies the archive manifest and member hashes before replay. A passing comparison establishes computational reproducibility of the recorded observations. Independent hardware replication would require a new allocation and fresh deployments.
 
+## Additional E1 control
+
+After the 25-position study, the separately requested follow-up used the same supervisor and controller with LEGACY_PUB set to the followup subdirectory and `python -Bu power.py solo 3600`. The [registered plan](FOLLOWUP.md) specifies one additional E1 deployment after a separate calibration. The offline commands above also replay both extra archives and regenerate results/followup through [followup_e1.py](followup_e1.py). The original results/closure.json and figure cover the 25 primary trials only. Use [the additional closure](results/followup/closure.json) and [the six rows](results/followup/all_at_50.csv) for the supplementary analysis.
+
 ## Reading the files
 
 - Each session has an admission probe, preflight, baseline, setup, progress, power and restoration records. Each deployment directory carries its namespace, slot, attempt ID, release confirmation, a compressed archive and a SHA-256 manifest. The pilot journal preserves requests, listing times, watch events, decisions by digest, submitted identities, the freeze and external receipts. Worker records preserve process snapshots, CRI and per-CPU BPF reads. Only E4 has a separate hold log. Signed objects are retained with their signatures. A byte-level hash of each stored JSON object and the canonical signed-payload digest serve different purposes.

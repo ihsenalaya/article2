@@ -18,6 +18,10 @@ In `LEGACY-E1-N050-01`, Pod 042 remained without an active policy at the 180 s d
 
 The submitted E1 series reached 85, 100 and 100 activations at 100 requests. The rerun changes the driver, signing path, observed occupancy and CPU environment. It cannot determine the cause of the historical 15 failures or quantify a speedup.
 
+### Separate follow-up at 50 Pods
+
+After the primary analysis, the author requested one more full 50-Pod deployment. All 50 policies activated with a mean delay of 10.917 s. The new Pod 042 had a different UID and an activation delay of 9.490 s. The primary figure and tables above retain the initial failure. The [supplement](FOLLOWUP.md) explains the separate Kubernetes readiness counts, and the [six-run comparison](results/followup/all_at_50.csv) includes both outcomes.
+
 ## E4 | Which UIDs were covered?
 
 An application required a matching [worker process and container lifetime](WORKER.md) throughout the hold. A report required a matching trial, Pod identity, policy binding and [verification checks](LEGACY_VERIFY.md). Multiple revisions for one UID count once in coverage. A positive report additionally requires an authorized and compliant verdict. The last two columns below describe the final snapshot, which can retain activity from earlier in the deployment.

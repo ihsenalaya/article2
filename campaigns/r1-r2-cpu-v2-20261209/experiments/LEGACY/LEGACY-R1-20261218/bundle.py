@@ -250,6 +250,9 @@ def build(root,dest):
                    reservations=len(booked),estimate_usd=sum(r['estimate_usd'] for r in booked),
                    formal_load_observed=sum(bool(x['clocks_during_pilot']) for x,_,_ in attempts if x['eligible']))
     write(dest/'closure.json',summary)
+    if (root/'followup').is_dir():
+        from followup_e1 import build as additional
+        summary = dict(summary, followup=additional(root, dest))
     return summary
 
 if __name__=='__main__':

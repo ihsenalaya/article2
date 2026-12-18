@@ -4,6 +4,8 @@
 
 [Findings and figure](REPORT.md) | [Tables](results/tables.md) | [Original observations](sessions/) | [Reproduction](REPRODUCE.md) | [Checksums](SHA256SUMS)
 
+**Additional E1 control.** The separately requested [sixth deployment at 50 Pods](FOLLOWUP.md) reached 50 active policies, including the new Pod numbered 042. Across all six deployments at this population the count is 299/300. The primary 249/250 includes the original timeout. See [all six rows](results/followup/all_at_50.csv) and [both UIDs](results/followup/ordinal042.csv).
+
 **Plan registered on 18 December 2026.** The [roster](roster.csv) reserves 20 E1 deployments (five each at 1, 10, 50 and 100 Pods), followed by five separate 100-Pod E4 deployments. These are the experiments in the submitted scale study. Each namespace, decision and UID is new. Excluded calibration uses the E4 collection path. Each technical retry receives a fresh attempt ID. Preserve an observed failure or timeout as a result. Repeat incomplete acquisition.
 
 ## Configuration
