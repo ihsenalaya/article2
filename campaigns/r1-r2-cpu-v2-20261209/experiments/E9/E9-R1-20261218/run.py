@@ -20,11 +20,23 @@ NS=10**9
 def beat(msg):
     (private/'progress').touch()
     print(time.strftime('%H:%M:%S'),msg,flush=True)
-    save(out/'progress.json',dict(utc=time.time(),step=msg))
+    # Never rename over a file that a concurrent Windows Git reader can hold.
+    # These are display messages. The supervisor uses the private mtime above.
+    try:
+        with (out/'progress.jsonl').open('ab') as progress:
+            progress.write(json.dumps(dict(utc=time.time(),step=msg)).encode()+b'\n')
+    except PermissionError:
+        print('public progress temporarily unavailable',flush=True)
 def save(p,v):
     tmp=p.with_suffix('.partial')
     tmp.write_bytes(v if isinstance(v,bytes) else json.dumps(v,indent=2,allow_nan=False).encode()+b'\n')
-    tmp.replace(p)
+    for i in range(31):
+        try:
+            tmp.replace(p)
+            break
+        except PermissionError:
+            if i==30:raise
+            time.sleep(.15)
 def lastpush():
     return json.loads((private.parent/'confirmed.jsonl').read_text().splitlines()[-1])
 def check():
@@ -213,6 +225,7 @@ def attempt(row,pilot):
         k=n[-1]
         js=load(n,'collect',request(n))
         save(folder/(k+'-load.json'),js)
+        if not (folder/(k+'-plan.json')).exists():return
         data=gzip.decompress(ssh(n,'sudo -n gzip -1c '+nsdir+'/'+tag+'.jsonl'))
         save(folder/(k+'-stats.jsonl'),data)
         import cycles_e9
