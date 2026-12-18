@@ -1,0 +1,60 @@
+{
+  "apiVersion": "aiops.imperium.io/v1alpha1",
+  "kind": "RuntimePlacementEvidence",
+  "metadata": {
+    "creationTimestamp": "2026-12-18T10:45:36Z",
+    "generation": 1,
+    "name": "rgs-bp-02-a58af9e6",
+    "namespace": "aiops-system",
+    "resourceVersion": "400008",
+    "uid": "1d7ad573-ca5d-46f6-b72d-13cd1796127f"
+  },
+  "spec": {
+    "nodeName": "runtimeguard-worker-a",
+    "policyRef": {
+      "name": "rgs-bp-02-a58af9e6",
+      "namespace": "run-rgs-bp-02-a58af9e6"
+    },
+    "targetRef": {
+      "name": "rgs-bp-02-a58af9e6",
+      "namespace": "run-rgs-bp-02-a58af9e6"
+    }
+  },
+  "status": {
+    "agentIntegrity": {
+      "digestVerified": true,
+      "imageDigest": "localhost/runtimeguard-r-agent@sha256:e4008ec7bf67245cbe5b161124662904c2593c5b213bdd9bc0cc56b608bccac0"
+    },
+    "authorizationState": "authorized",
+    "behavior": {
+      "execAllowed": 2,
+      "fileOpenAllowed": 3318771,
+      "fileOpenDenied": 1
+    },
+    "cgroupID": "8364",
+    "conformance": "incomplete",
+    "decisionHash": "c9b80100b3009ed45907b3c40ce0001c49989e53d0645d2da8b7adceead6149a",
+    "decisionID": "run-rgs-bp-02-a58af9e6/rgs-bp-02-a58af9e6",
+    "dropCount": 2670243,
+    "eventsDroppedSinceLastEvidence": 2670243,
+    "evidenceMode": "real",
+    "evidenceSequence": 2,
+    "hookSetDigest": "cf93c4a3ea12d8d6b5bfd5b3dce949094d994a1c357df0d261630ca8256e0c57",
+    "lastAuthorizationSync": "2026-12-18T10:46:06Z",
+    "lastHeartbeat": "2026-12-18T10:46:06Z",
+    "monitorEpoch": "187ec24d7bd7c6363b6460f4645fff87",
+    "monitorID": "agent-runtimeguard-worker-a",
+    "podUID": "903157ed-4cfa-41c8-9ff7-73e8c13950a2",
+    "policyGeneration": 2,
+    "policyHash": "9cb8dc8361c03c8602b88a76330100148612809784fea64d1543ce1aaf8079d1",
+    "previousEvidenceDigest": "aeba36d36d53edb923547032d9bc0ee1b90ef89631d1acc0fcaaa30c913c781b",
+    "signature": {
+      "algorithm": "ed25519",
+      "expiresAt": "2026-12-18T10:56:06Z",
+      "issuedAt": "2026-12-18T10:46:06Z",
+      "keyIdentifier": "agent-runtimeguard-worker-a",
+      "payloadDigest": "ee0f25572a42ab2788733c19929f4945da9fd65a098c88abfb80606418bdb2f3",
+      "signature": "d3ad88bd8dcd6ccc102620b4de11e49ea552e008c2feb3086fe1d0db43238193dd5550b451d190c90fe96a3be50066dbd3f63de57065e0bbc18d2011b0a2d805"
+    }
+  }
+}
