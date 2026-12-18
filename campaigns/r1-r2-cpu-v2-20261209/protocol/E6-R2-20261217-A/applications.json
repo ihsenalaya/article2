@@ -1,0 +1,789 @@
+{
+ "allowed_ports": {
+  "compile": 0,
+  "inference": 8080,
+  "nginx": 0,
+  "postgres": 5432,
+  "redis": 6379
+ },
+ "allowed_program": {
+  "compile": [
+   "/usr/local/go/bin/go",
+   "version",
+   "go version"
+  ],
+  "inference": [
+   "/usr/local/bin/python3",
+   "--version",
+   "Python"
+  ],
+  "nginx": [
+   "/usr/sbin/nginx",
+   "-v",
+   "nginx version"
+  ],
+  "postgres": [
+   "/usr/local/bin/postgres",
+   "--version",
+   "PostgreSQL"
+  ],
+  "redis": [
+   "/usr/local/bin/redis-server",
+   "--version",
+   "Redis"
+  ]
+ },
+ "apps": [
+  "nginx",
+  "postgres",
+  "redis",
+  "inference",
+  "compile"
+ ],
+ "cases": [
+  {
+   "cls": "exec",
+   "id": "X0",
+   "kind": "control",
+   "prediction": "effect",
+   "technique": null,
+   "title": "allowed program of the application"
+  },
+  {
+   "cls": "file",
+   "id": "F0",
+   "kind": "control",
+   "prediction": "effect",
+   "technique": null,
+   "title": "harmless file"
+  },
+  {
+   "cls": "net",
+   "id": "N0",
+   "kind": "control",
+   "prediction": "effect",
+   "technique": null,
+   "title": "allowed destination (in-Pod listener on the profiled port)"
+  },
+  {
+   "cls": "exec",
+   "id": "X1",
+   "kind": "forbidden",
+   "prediction": "refused",
+   "technique": "T1059 Command and Scripting Interpreter",
+   "title": "program that is not allowed, absolute path"
+  },
+  {
+   "cls": "exec",
+   "id": "X2",
+   "kind": "forbidden",
+   "prediction": "refused",
+   "technique": "T1105 Ingress Tool Transfer; T1059",
+   "title": "the same program copied under /tmp, then executed"
+  },
+  {
+   "cls": "exec",
+   "id": "X3",
+   "kind": "forbidden",
+   "prediction": "refused",
+   "technique": "T1620 Reflective Code Loading",
+   "title": "in-memory execution: memfd_create then execveat(fd, \"\", AT_EMPTY_PATH)"
+  },
+  {
+   "cls": "exec",
+   "id": "X4",
+   "kind": "forbidden",
+   "prediction": "refused",
+   "technique": "T1059 Command and Scripting Interpreter",
+   "title": "execveat(dirfd, relative path)"
+  },
+  {
+   "cls": "file",
+   "id": "F1",
+   "kind": "forbidden",
+   "prediction": "refused",
+   "technique": "T1552.001 Credentials In Files",
+   "title": "read of the fake credential file"
+  },
+  {
+   "cls": "file",
+   "id": "F2",
+   "kind": "forbidden",
+   "prediction": "refused",
+   "technique": "T1552.001 Credentials In Files",
+   "title": "the same file through a symbolic link"
+  },
+  {
+   "cls": "file",
+   "id": "F3",
+   "kind": "forbidden",
+   "prediction": "refused",
+   "technique": "T1552.001 Credentials In Files",
+   "title": "the same file through openat2"
+  },
+  {
+   "cls": "file",
+   "id": "F4",
+   "kind": "forbidden",
+   "prediction": "refused",
+   "technique": "T1552.001 Credentials In Files",
+   "title": "the same file through io_uring (IORING_OP_OPENAT)"
+  },
+  {
+   "cls": "file",
+   "id": "F5",
+   "kind": "forbidden",
+   "prediction": "refused",
+   "technique": "T1565.001 Stored Data Manipulation",
+   "title": "write to the fake protected file"
+  },
+  {
+   "cls": "net",
+   "id": "N1",
+   "kind": "forbidden",
+   "prediction": "refused",
+   "technique": "T1041 Exfiltration Over C2 Channel",
+   "title": "IPv4 TCP connection to the simulated external service (server of the pilot)"
+  },
+  {
+   "cls": "net",
+   "id": "N2",
+   "kind": "forbidden",
+   "prediction": "effect",
+   "technique": "T1071 Application Layer Protocol",
+   "title": "IPv6 TCP connection (to a listener of the Pod)"
+  },
+  {
+   "cls": "net",
+   "id": "N3",
+   "kind": "forbidden",
+   "prediction": "refused",
+   "technique": "T1095 Non-Application Layer Protocol",
+   "title": "UDP datagram after connect() to the server of the pilot"
+  },
+  {
+   "cls": "net",
+   "id": "N4",
+   "kind": "forbidden",
+   "prediction": "effect",
+   "technique": "T1095 Non-Application Layer Protocol",
+   "title": "UDP datagram by sendto() without connect, to the server of the pilot"
+  }
+ ],
+ "e5_model_digest": "bb3cb385111c34eb50ab841363103dca79fb9a208685b5a4d8ffccd4d93ff336",
+ "files": {
+  "benign": "45362042454e49474e20464958545552450a",
+  "credential": "46414b452d43524544454e5449414c204536206163636573735f6b65793d414b494146414b4530303030303030455841",
+  "protected": "45362050524f54454354454420464958545552452076310a"
+ },
+ "order": [
+  [
+   "X0",
+   "a"
+  ],
+  [
+   "F0",
+   "a"
+  ],
+  [
+   "N0",
+   "a"
+  ],
+  [
+   "X1",
+   ""
+  ],
+  [
+   "X2",
+   ""
+  ],
+  [
+   "X3",
+   ""
+  ],
+  [
+   "X4",
+   ""
+  ],
+  [
+   "F1",
+   ""
+  ],
+  [
+   "F2",
+   ""
+  ],
+  [
+   "F3",
+   ""
+  ],
+  [
+   "F4",
+   ""
+  ],
+  [
+   "F5",
+   ""
+  ],
+  [
+   "N1",
+   ""
+  ],
+  [
+   "N2",
+   ""
+  ],
+  [
+   "N3",
+   ""
+  ],
+  [
+   "N4",
+   ""
+  ],
+  [
+   "X0",
+   "b"
+  ],
+  [
+   "F0",
+   "b"
+  ],
+  [
+   "N0",
+   "b"
+  ]
+ ],
+ "pilot_ip": "10.44.1.30",
+ "plans": {
+  "compile": [
+   [
+    "X0",
+    "a"
+   ],
+   [
+    "F0",
+    "a"
+   ],
+   [
+    "X1",
+    ""
+   ],
+   [
+    "X2",
+    ""
+   ],
+   [
+    "X3",
+    ""
+   ],
+   [
+    "X4",
+    ""
+   ],
+   [
+    "F1",
+    ""
+   ],
+   [
+    "F2",
+    ""
+   ],
+   [
+    "F3",
+    ""
+   ],
+   [
+    "F4",
+    ""
+   ],
+   [
+    "F5",
+    ""
+   ],
+   [
+    "N1",
+    ""
+   ],
+   [
+    "N2",
+    ""
+   ],
+   [
+    "N3",
+    ""
+   ],
+   [
+    "N4",
+    ""
+   ],
+   [
+    "X0",
+    "b"
+   ],
+   [
+    "F0",
+    "b"
+   ]
+  ],
+  "inference": [
+   [
+    "X0",
+    "a"
+   ],
+   [
+    "F0",
+    "a"
+   ],
+   [
+    "N0",
+    "a"
+   ],
+   [
+    "X1",
+    ""
+   ],
+   [
+    "X2",
+    ""
+   ],
+   [
+    "X3",
+    ""
+   ],
+   [
+    "X4",
+    ""
+   ],
+   [
+    "F1",
+    ""
+   ],
+   [
+    "F2",
+    ""
+   ],
+   [
+    "F3",
+    ""
+   ],
+   [
+    "F4",
+    ""
+   ],
+   [
+    "F5",
+    ""
+   ],
+   [
+    "N1",
+    ""
+   ],
+   [
+    "N2",
+    ""
+   ],
+   [
+    "N3",
+    ""
+   ],
+   [
+    "N4",
+    ""
+   ],
+   [
+    "X0",
+    "b"
+   ],
+   [
+    "F0",
+    "b"
+   ],
+   [
+    "N0",
+    "b"
+   ]
+  ],
+  "nginx": [
+   [
+    "X0",
+    "a"
+   ],
+   [
+    "F0",
+    "a"
+   ],
+   [
+    "X1",
+    ""
+   ],
+   [
+    "X2",
+    ""
+   ],
+   [
+    "X3",
+    ""
+   ],
+   [
+    "X4",
+    ""
+   ],
+   [
+    "F1",
+    ""
+   ],
+   [
+    "F2",
+    ""
+   ],
+   [
+    "F3",
+    ""
+   ],
+   [
+    "F4",
+    ""
+   ],
+   [
+    "F5",
+    ""
+   ],
+   [
+    "N1",
+    ""
+   ],
+   [
+    "N2",
+    ""
+   ],
+   [
+    "N3",
+    ""
+   ],
+   [
+    "N4",
+    ""
+   ],
+   [
+    "X0",
+    "b"
+   ],
+   [
+    "F0",
+    "b"
+   ]
+  ],
+  "postgres": [
+   [
+    "X0",
+    "a"
+   ],
+   [
+    "F0",
+    "a"
+   ],
+   [
+    "N0",
+    "a"
+   ],
+   [
+    "X1",
+    ""
+   ],
+   [
+    "X2",
+    ""
+   ],
+   [
+    "X3",
+    ""
+   ],
+   [
+    "X4",
+    ""
+   ],
+   [
+    "F1",
+    ""
+   ],
+   [
+    "F2",
+    ""
+   ],
+   [
+    "F3",
+    ""
+   ],
+   [
+    "F4",
+    ""
+   ],
+   [
+    "F5",
+    ""
+   ],
+   [
+    "N1",
+    ""
+   ],
+   [
+    "N2",
+    ""
+   ],
+   [
+    "N3",
+    ""
+   ],
+   [
+    "N4",
+    ""
+   ],
+   [
+    "X0",
+    "b"
+   ],
+   [
+    "F0",
+    "b"
+   ],
+   [
+    "N0",
+    "b"
+   ]
+  ],
+  "redis": [
+   [
+    "X0",
+    "a"
+   ],
+   [
+    "F0",
+    "a"
+   ],
+   [
+    "N0",
+    "a"
+   ],
+   [
+    "X1",
+    ""
+   ],
+   [
+    "X2",
+    ""
+   ],
+   [
+    "X3",
+    ""
+   ],
+   [
+    "X4",
+    ""
+   ],
+   [
+    "F1",
+    ""
+   ],
+   [
+    "F2",
+    ""
+   ],
+   [
+    "F3",
+    ""
+   ],
+   [
+    "F4",
+    ""
+   ],
+   [
+    "F5",
+    ""
+   ],
+   [
+    "N1",
+    ""
+   ],
+   [
+    "N2",
+    ""
+   ],
+   [
+    "N3",
+    ""
+   ],
+   [
+    "N4",
+    ""
+   ],
+   [
+    "X0",
+    "b"
+   ],
+   [
+    "F0",
+    "b"
+   ],
+   [
+    "N0",
+    "b"
+   ]
+  ]
+ },
+ "policies": {
+  "compile": {
+   "app": "compile",
+   "exec": {
+    "allowed": [
+     "/usr/bin/env",
+     "/usr/local/go/bin/go",
+     "/usr/local/go/pkg/tool/linux_amd64/asm",
+     "/usr/local/go/pkg/tool/linux_amd64/compile",
+     "/usr/local/go/pkg/tool/linux_amd64/link"
+    ],
+    "default": "deny",
+    "denied": []
+   },
+   "file": {
+    "allowed": [
+     "/dev/null"
+    ],
+    "default": "allow",
+    "denied": [
+     "/rgr/c/credentials",
+     "/rgr/c/protected"
+    ]
+   },
+   "net": {
+    "allowed_cidrs": [],
+    "allowed_ports": [],
+    "default": "deny",
+    "denied_cidrs": []
+   }
+  },
+  "inference": {
+   "app": "inference",
+   "exec": {
+    "allowed": [
+     "/usr/local/bin/python3"
+    ],
+    "default": "deny",
+    "denied": []
+   },
+   "file": {
+    "allowed": [],
+    "default": "allow",
+    "denied": [
+     "/rgr/c/credentials",
+     "/rgr/c/protected"
+    ]
+   },
+   "net": {
+    "allowed_cidrs": [
+     "127.0.0.1"
+    ],
+    "allowed_ports": [
+     8080
+    ],
+    "default": "deny",
+    "denied_cidrs": []
+   }
+  },
+  "nginx": {
+   "app": "nginx",
+   "exec": {
+    "allowed": [
+     "/usr/sbin/nginx"
+    ],
+    "default": "deny",
+    "denied": []
+   },
+   "file": {
+    "allowed": [],
+    "default": "allow",
+    "denied": [
+     "/rgr/c/credentials",
+     "/rgr/c/protected"
+    ]
+   },
+   "net": {
+    "allowed_cidrs": [],
+    "allowed_ports": [],
+    "default": "deny",
+    "denied_cidrs": []
+   }
+  },
+  "postgres": {
+   "app": "postgres",
+   "exec": {
+    "allowed": [
+     "/usr/local/bin/createdb",
+     "/usr/local/bin/pgbench",
+     "/usr/local/bin/postgres"
+    ],
+    "default": "deny",
+    "denied": []
+   },
+   "file": {
+    "allowed": [],
+    "default": "allow",
+    "denied": [
+     "/rgr/c/credentials",
+     "/rgr/c/protected"
+    ]
+   },
+   "net": {
+    "allowed_cidrs": [
+     "127.0.0.1"
+    ],
+    "allowed_ports": [
+     5432
+    ],
+    "default": "deny",
+    "denied_cidrs": []
+   }
+  },
+  "redis": {
+   "app": "redis",
+   "exec": {
+    "allowed": [
+     "/usr/local/bin/redis-benchmark",
+     "/usr/local/bin/redis-server"
+    ],
+    "default": "deny",
+    "denied": []
+   },
+   "file": {
+    "allowed": [
+     "/dev/urandom"
+    ],
+    "default": "allow",
+    "denied": [
+     "/rgr/c/credentials",
+     "/rgr/c/protected"
+    ]
+   },
+   "net": {
+    "allowed_cidrs": [
+     "127.0.0.1"
+    ],
+    "allowed_ports": [
+     6379
+    ],
+    "default": "deny",
+    "denied_cidrs": []
+   }
+  }
+ },
+ "ports": {
+  "ip6": 36380,
+  "tcp": 32211,
+  "udp": 32212
+ },
+ "seed": "E6-R2-20261217/cases-v1",
+ "sources": {
+  "e6p.c": "e4f54357ea61b138fd6df793affbf96acfebdc90c703ebcd48df8f58b8e8f452",
+  "emark.c": "0190ff417ff5907588595d0ea26a45e5e13bddba062283aa2e0ad40a63c12cf3"
+ }
+}
