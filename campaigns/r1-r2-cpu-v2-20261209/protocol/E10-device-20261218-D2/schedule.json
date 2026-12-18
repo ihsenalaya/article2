@@ -1,0 +1,144 @@
+{
+  "clock_guard_seconds": 5,
+  "device": "/dev/nvidia0",
+  "excluded": "Prior controls, Q8 starts and offline tests do not count as D2 opens.",
+  "first_pair_qualification_required": true,
+  "local_gap_limit_ms": 5,
+  "mode": "enforce",
+  "opens": 20,
+  "outcome": "Attributed EPERM requires the same cgroup and PID/TID at the open, event decision 1, enforce hook, return errno 1 and valid noncompliant T.",
+  "parent_sha256": "7a0d2b2639cc3889435ca2f0e1043c2305127c79d07d0756e882bc68ced7399c",
+  "prior": "E10-live-20261218-D1",
+  "prospective_hold_seconds": 2.5,
+  "qualification": [
+    "D2-control-grant",
+    "D2-control-withhold"
+  ],
+  "required": "same boot, agent, maps, driver, GPU and control image. Fresh Pod and process for each open.",
+  "schema": "E10-D2-plan/v1",
+  "scope": "Device-open subtest only. Does not establish model inference under the same authorization.",
+  "slot_reissue": false,
+  "slots": [
+    {
+      "arm": "grant",
+      "pair": 1,
+      "parent": "D1-F-gpu_allow-01",
+      "slot": "D2-F-gpu_allow-01"
+    },
+    {
+      "arm": "withhold",
+      "pair": 1,
+      "parent": "D1-F-gpu_deny-01",
+      "slot": "D2-F-gpu_deny-01"
+    },
+    {
+      "arm": "grant",
+      "pair": 2,
+      "parent": "D1-F-gpu_allow-02",
+      "slot": "D2-F-gpu_allow-02"
+    },
+    {
+      "arm": "withhold",
+      "pair": 2,
+      "parent": "D1-F-gpu_deny-02",
+      "slot": "D2-F-gpu_deny-02"
+    },
+    {
+      "arm": "grant",
+      "pair": 3,
+      "parent": "D1-F-gpu_allow-03",
+      "slot": "D2-F-gpu_allow-03"
+    },
+    {
+      "arm": "withhold",
+      "pair": 3,
+      "parent": "D1-F-gpu_deny-03",
+      "slot": "D2-F-gpu_deny-03"
+    },
+    {
+      "arm": "grant",
+      "pair": 4,
+      "parent": "D1-F-gpu_allow-04",
+      "slot": "D2-F-gpu_allow-04"
+    },
+    {
+      "arm": "withhold",
+      "pair": 4,
+      "parent": "D1-F-gpu_deny-04",
+      "slot": "D2-F-gpu_deny-04"
+    },
+    {
+      "arm": "grant",
+      "pair": 5,
+      "parent": "D1-F-gpu_allow-05",
+      "slot": "D2-F-gpu_allow-05"
+    },
+    {
+      "arm": "withhold",
+      "pair": 5,
+      "parent": "D1-F-gpu_deny-05",
+      "slot": "D2-F-gpu_deny-05"
+    },
+    {
+      "arm": "grant",
+      "pair": 6,
+      "parent": "D1-F-gpu_allow-06",
+      "slot": "D2-F-gpu_allow-06"
+    },
+    {
+      "arm": "withhold",
+      "pair": 6,
+      "parent": "D1-F-gpu_deny-06",
+      "slot": "D2-F-gpu_deny-06"
+    },
+    {
+      "arm": "grant",
+      "pair": 7,
+      "parent": "D1-F-gpu_allow-07",
+      "slot": "D2-F-gpu_allow-07"
+    },
+    {
+      "arm": "withhold",
+      "pair": 7,
+      "parent": "D1-F-gpu_deny-07",
+      "slot": "D2-F-gpu_deny-07"
+    },
+    {
+      "arm": "grant",
+      "pair": 8,
+      "parent": "D1-F-gpu_allow-08",
+      "slot": "D2-F-gpu_allow-08"
+    },
+    {
+      "arm": "withhold",
+      "pair": 8,
+      "parent": "D1-F-gpu_deny-08",
+      "slot": "D2-F-gpu_deny-08"
+    },
+    {
+      "arm": "grant",
+      "pair": 9,
+      "parent": "D1-F-gpu_allow-09",
+      "slot": "D2-F-gpu_allow-09"
+    },
+    {
+      "arm": "withhold",
+      "pair": 9,
+      "parent": "D1-F-gpu_deny-09",
+      "slot": "D2-F-gpu_deny-09"
+    },
+    {
+      "arm": "grant",
+      "pair": 10,
+      "parent": "D1-F-gpu_allow-10",
+      "slot": "D2-F-gpu_allow-10"
+    },
+    {
+      "arm": "withhold",
+      "pair": 10,
+      "parent": "D1-F-gpu_deny-10",
+      "slot": "D2-F-gpu_deny-10"
+    }
+  ],
+  "stimuli": "one targeted open per process. Preserve the observed effect and errno."
+}
