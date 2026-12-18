@@ -51,3 +51,17 @@ The D1 companion replay reads a closed, private Pod directory with `python -B ne
 The first clean extraction of the Q7 sources omitted the A11 negative ledger and reported one skip. The [replacement suite](../../experiments/HCPU/E10-live-20261218-D1/offline-83.json) includes the original 798 comparisons and makes the ledger mandatory. A subsequent [expanded suite](../../experiments/HCPU/E10-live-20261218-D1/offline-120.json) added continuation, authenticated status, conditional removal and offline comparison tests. No software test increments an experimental denominator.
 
 The [product check](../../protocol/E10-live-20261218-D1/plan/accuracy.py) is descriptive and post hoc. The HCPU selection uses a cyclic, sorted product order. The private check additionally reads the source CSV at the pinned hash and verifies all selected identifiers and product assignments. The first Q7 positive session matched 89 of 100 original product labels. There were eleven mismatches, including seven of 33 student loan records. No misclassification or unfavorable timing was discarded. This narrow, repeated corpus cannot estimate general classification accuracy. The four numerical sentinels are separate from product agreement.
+
+## Primary paired result
+
+The [complete Q7 cost series](../../experiments/HCPU/E10-live-20261218-D1/q7/main/) spans seven closed cycles, 300 document pairs, 600 classifications, 30 lot pairs and 60 separate test key deliveries. A distinct [20-pair pilot](../../experiments/HCPU/E10-live-20261218-D1/q7/pilot/) precedes them. Do not count the cumulative main-prefix snapshots as additional runs.
+
+The two arms shared the protected Pod, GPU, model and warmed engine. Both checked a fresh decision and possession of the recipient key. The guard path additionally checked a signed native T and a fresh companion signature over the request. The control used an independent test ciphertext and key. This estimates the added cost of the gate in the measured deployment, including its controller round trips. It cannot isolate raw TPM cost or characterize an unprotected GPU. Delivery and completion time are inclusive and overlap.
+
+| Endpoint | Matched pairs | Control mean | Guard mean | Guard minus control, 95% CI | Relative half-width |
+|---|---:|---:|---:|---:|---:|
+| Document classification | 300 | 24.031 ms | 24.079 ms | 0.047 ms [−0.490, 0.668] | 2.41% |
+| Batch key release | 30 | 1,254.785 ms | 2,209.122 ms | 954.337 ms [907.811, 1,001.964] | 3.75% |
+| Controller-observed completion | 30 | 3,457.874 ms | 4,944.536 ms | 1,486.662 ms [980.555, 2,019.536] | 15.02% |
+
+These percentile intervals resample all ten lots 10,000 times, preserving repeats and both arms. None of the five endpoints reached the 1% relative precision target. The study has no pre-authorized sample-size increase for a missed target. The classification interval overlaps zero and cannot establish equivalence. There were no paired token disagreements. Each arm agreed with the recorded CFPB product for 267 of 300 classifications across 100 distinct complaints, each repeated three times. This is the same set of eleven unique disagreements per repeat. Inference outputs concern the selected, balanced sample only. The cost views do not constitute a complete functional evaluation.
