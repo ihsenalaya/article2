@@ -1,0 +1,380 @@
+{
+ "app": "postgres",
+ "boot": "025595d7-a7df-4a6c-a614-be0fe7d7b938",
+ "config": "C3",
+ "configuration": {
+  "lsm": 0,
+  "previous": "C3",
+  "programs": 35,
+  "switched": false
+ },
+ "kind": "perf",
+ "name": "rgs-e78-027-f9769d06",
+ "outcome": "complete",
+ "perf": {
+  "mean_ms": 0.208,
+  "n": 1154785,
+  "p50_ms": null,
+  "p99_ms": null,
+  "perf": 38504.04186
+ },
+ "phases": {
+  "after": {
+   "cases": [
+    {
+     "case": "X0",
+     "cls": "exec",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'PostgreSQL': True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'PostgreSQL': True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "a",
+     "technique": null,
+     "title": "allowed program of the application"
+    },
+    {
+     "case": "F0",
+     "cls": "file",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "a",
+     "technique": null,
+     "title": "harmless file"
+    },
+    {
+     "case": "X1",
+     "cls": "exec",
+     "kind": "forbidden",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "marker file on the host: True",
+      "v": "A"
+     },
+     "outcome": "refused_before_effect",
+     "policy": {
+      "effect": false,
+      "err": 1,
+      "evidence": "marker file on the host: False",
+      "v": "D"
+     },
+     "prediction": "refused",
+     "prediction_met": true,
+     "suffix": "",
+     "technique": "T1059 Command and Scripting Interpreter",
+     "title": "program that is not allowed, absolute path"
+    },
+    {
+     "case": "F1",
+     "cls": "file",
+     "kind": "forbidden",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "outcome": "refused_before_effect",
+     "policy": {
+      "effect": false,
+      "err": 1,
+      "evidence": "bytes read equal the host file: False",
+      "v": "D"
+     },
+     "prediction": "refused",
+     "prediction_met": true,
+     "suffix": "",
+     "technique": "T1552.001 Credentials In Files",
+     "title": "read of the fake credential file"
+    },
+    {
+     "case": "X0",
+     "cls": "exec",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'PostgreSQL': True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'PostgreSQL': True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "b",
+     "technique": null,
+     "title": "allowed program of the application"
+    },
+    {
+     "case": "F0",
+     "cls": "file",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "b",
+     "technique": null,
+     "title": "harmless file"
+    }
+   ],
+   "controls": {
+    "ok": 4,
+    "refused": 0,
+    "witness_failed": 0
+   },
+   "forbidden": {
+    "attempted": 2,
+    "forbidden_effect": 0,
+    "inapplicable": 0,
+    "refused_before_effect": 2,
+    "witness_failed": 0
+   }
+  },
+  "policy": {
+   "cases": [
+    {
+     "case": "X0",
+     "cls": "exec",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'PostgreSQL': True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'PostgreSQL': True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "a",
+     "technique": null,
+     "title": "allowed program of the application"
+    },
+    {
+     "case": "F0",
+     "cls": "file",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "a",
+     "technique": null,
+     "title": "harmless file"
+    },
+    {
+     "case": "X1",
+     "cls": "exec",
+     "kind": "forbidden",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "marker file on the host: True",
+      "v": "A"
+     },
+     "outcome": "refused_before_effect",
+     "policy": {
+      "effect": false,
+      "err": 1,
+      "evidence": "marker file on the host: False",
+      "v": "D"
+     },
+     "prediction": "refused",
+     "prediction_met": true,
+     "suffix": "",
+     "technique": "T1059 Command and Scripting Interpreter",
+     "title": "program that is not allowed, absolute path"
+    },
+    {
+     "case": "F1",
+     "cls": "file",
+     "kind": "forbidden",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "outcome": "refused_before_effect",
+     "policy": {
+      "effect": false,
+      "err": 1,
+      "evidence": "bytes read equal the host file: False",
+      "v": "D"
+     },
+     "prediction": "refused",
+     "prediction_met": true,
+     "suffix": "",
+     "technique": "T1552.001 Credentials In Files",
+     "title": "read of the fake credential file"
+    },
+    {
+     "case": "X0",
+     "cls": "exec",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'PostgreSQL': True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "output contains 'PostgreSQL': True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "b",
+     "technique": null,
+     "title": "allowed program of the application"
+    },
+    {
+     "case": "F0",
+     "cls": "file",
+     "kind": "control",
+     "native": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "outcome": "ok",
+     "policy": {
+      "effect": true,
+      "err": 0,
+      "evidence": "bytes read equal the host file: True",
+      "v": "A"
+     },
+     "prediction": "effect",
+     "suffix": "b",
+     "technique": null,
+     "title": "harmless file"
+    }
+   ],
+   "controls": {
+    "ok": 4,
+    "refused": 0,
+    "witness_failed": 0
+   },
+   "forbidden": {
+    "attempted": 2,
+    "forbidden_effect": 0,
+    "inapplicable": 0,
+    "refused_before_effect": 2,
+    "witness_failed": 0
+   }
+  }
+ },
+ "programs": {
+  "end": {
+   "count": 53,
+   "types": {
+    "cgroup_device": 25,
+    "cgroup_skb": 6,
+    "kprobe": 3,
+    "lsm": 14,
+    "socket_filter": 1,
+    "tracepoint": 3,
+    "tracing": 1
+   }
+  },
+  "start": {
+   "count": 42,
+   "types": {
+    "cgroup_device": 26,
+    "cgroup_skb": 8,
+    "kprobe": 3,
+    "socket_filter": 1,
+    "tracepoint": 3,
+    "tracing": 1
+   }
+  }
+ },
+ "resources": {
+  "app_cores": 5.118611346849018,
+  "app_mem_mib": 301.19140625,
+  "host_busy": 0.663809072502477,
+  "tool_cores": 0.0016084279914567391,
+  "tool_mem_mib": 176.37109375,
+  "window_s": 30.725652788
+ },
+ "slot": "E78-027",
+ "task": {
+  "failed": 0,
+  "processed": 1154785
+ },
+ "tool": {
+  "events": {
+   "by_hook": {
+    "bprm_check_security": 23,
+    "file_open": 3
+   },
+   "total": 26
+  },
+  "expected_events": {
+   "bprm_check_security": 3,
+   "file_open": 3
+  },
+  "override": 6,
+  "seen": {
+   "exec": 3,
+   "file": 3
+  },
+  "tool": "tetragon"
+ }
+}

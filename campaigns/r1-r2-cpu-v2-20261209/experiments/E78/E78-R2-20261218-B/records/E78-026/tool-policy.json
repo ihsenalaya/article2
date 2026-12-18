@@ -1,0 +1,83 @@
+{
+  "apiVersion": "cilium.io/v1alpha1",
+  "kind": "TracingPolicyNamespaced",
+  "metadata": {
+    "name": "e78",
+    "namespace": "run-rgs-e78-026-9e2dfd64"
+  },
+  "spec": {
+    "podSelector": {
+      "matchLabels": {
+        "e78": "rgs-e78-026-9e2dfd64"
+      }
+    },
+    "lsmhooks": [
+      {
+        "hook": "bprm_check_security",
+        "args": [
+          {
+            "index": 0,
+            "type": "linux_binprm"
+          }
+        ],
+        "selectors": [
+          {
+            "matchArgs": [
+              {
+                "index": 0,
+                "operator": "NotEqual",
+                "values": [
+                  "/usr/local/go/bin/go",
+                  "/usr/local/go/pkg/tool/linux_amd64/asm",
+                  "/usr/local/go/pkg/tool/linux_amd64/compile",
+                  "/usr/local/go/pkg/tool/linux_amd64/link"
+                ]
+              }
+            ],
+            "matchActions": [
+              {
+                "action": "Post"
+              },
+              {
+                "action": "Override",
+                "argError": -1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "hook": "file_open",
+        "args": [
+          {
+            "index": 0,
+            "type": "file"
+          }
+        ],
+        "selectors": [
+          {
+            "matchArgs": [
+              {
+                "index": 0,
+                "operator": "Equal",
+                "values": [
+                  "/rgr/c/credentials",
+                  "/rgr/c/protected"
+                ]
+              }
+            ],
+            "matchActions": [
+              {
+                "action": "Post"
+              },
+              {
+                "action": "Override",
+                "argError": -1
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
