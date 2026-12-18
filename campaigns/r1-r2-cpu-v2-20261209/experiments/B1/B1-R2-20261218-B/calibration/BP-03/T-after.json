@@ -1,0 +1,59 @@
+{
+  "apiVersion": "aiops.imperium.io/v1alpha1",
+  "kind": "RuntimePlacementEvidence",
+  "metadata": {
+    "creationTimestamp": "2026-12-18T10:32:00Z",
+    "generation": 1,
+    "name": "rgs-bp-03-6f23d73b",
+    "namespace": "aiops-system",
+    "resourceVersion": "398622",
+    "uid": "99d7e746-6f92-4ee2-b116-2aeed577fd52"
+  },
+  "spec": {
+    "nodeName": "runtimeguard-worker-a",
+    "policyRef": {
+      "name": "rgs-bp-03-6f23d73b",
+      "namespace": "run-rgs-bp-03-6f23d73b"
+    },
+    "targetRef": {
+      "name": "rgs-bp-03-6f23d73b",
+      "namespace": "run-rgs-bp-03-6f23d73b"
+    }
+  },
+  "status": {
+    "agentIntegrity": {
+      "digestVerified": true,
+      "imageDigest": "localhost/runtimeguard-r-agent@sha256:9010d6c379bb18328447072243e474c70f1ed20b94589e438ddb7bced9dba3b4"
+    },
+    "authorizationState": "authorized",
+    "behavior": {
+      "execAllowed": 2,
+      "fileOpenAllowed": 3151424,
+      "fileOpenDenied": 1
+    },
+    "cgroupID": "8710",
+    "conformance": "violation",
+    "decisionHash": "5625be42835de06ae4833aaf975e0fbebf6e6816d154b5ff1f41baa13869c217",
+    "decisionID": "run-rgs-bp-03-6f23d73b/rgs-bp-03-6f23d73b",
+    "dropCount": 2476590,
+    "evidenceMode": "real",
+    "evidenceSequence": 3,
+    "hookSetDigest": "cf93c4a3ea12d8d6b5bfd5b3dce949094d994a1c357df0d261630ca8256e0c57",
+    "lastAuthorizationSync": "2026-12-18T10:33:00Z",
+    "lastHeartbeat": "2026-12-18T10:33:00Z",
+    "monitorEpoch": "91a7faeac131234900c82f091c5f36bb",
+    "monitorID": "agent-runtimeguard-worker-a",
+    "podUID": "a2499456-b994-4ec3-8c42-8b593d32cd13",
+    "policyGeneration": 2,
+    "policyHash": "0c0f0e82c48b2ed544fb478cac8975810025f9dfcb179a7a2b871b9937f034bf",
+    "previousEvidenceDigest": "2b04965a1355d6b2b46d0a68da8d94c31f8d7dbe184af8dbe277cb018aa3f1d3",
+    "signature": {
+      "algorithm": "ed25519",
+      "expiresAt": "2026-12-18T10:43:00Z",
+      "issuedAt": "2026-12-18T10:33:00Z",
+      "keyIdentifier": "agent-runtimeguard-worker-a",
+      "payloadDigest": "3315e7619a49e2d6c2c185d6853b4e94151f3b318cf71b17b7f7db234da9cb6e",
+      "signature": "d2bd36d2307a1335b543d192f1ee0a61b4f0618c6323d1ad7f6d6d2449ea22965fac632a3155aa6b6ddd110e2ac5087fa1db7a909a6ec2aea3f50eadc722f30d"
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "runtimeclass_removed": true,
+  "config": {
+    "op": "restore",
+    "config": "bf6e55f16a5f4379661d7b86156b6e93f0acd91b569d75d76f25cceabbafc02f",
+    "initial": "bf6e55f16a5f4379661d7b86156b6e93f0acd91b569d75d76f25cceabbafc02f",
+    "utc": 1797590064051347028
+  },
+  "-n runtime-guard-agent-system daemonset/runtime-guard-agent-a": true,
+  "-n runtime-guard-operator-system deployment/runtime-guard-operator-controller-manager": true,
+  "cpus": {
+    "before": {
+      "online": "0-7",
+      "nproc": 8,
+      "slices": {
+        "init.scope": "0-7",
+        "system.slice": "0-7",
+        "user.slice": "0-7",
+        "kubepods.slice": "0-7"
+      }
+    },
+    "after": {
+      "online": "0-7",
+      "nproc": 8,
+      "slices": {
+        "init.scope": "0-7",
+        "system.slice": "0-7",
+        "user.slice": "0-7",
+        "kubepods.slice": "0-7"
+      }
+    }
+  },
+  "bpf": {
+    "count": 26,
+    "types": {
+      "tracing": 1,
+      "cgroup_device": 15,
+      "cgroup_skb": 6,
+      "lsm": 4
+    },
+    "pins": [
+      "calico"
+    ],
+    "lsm": 4
+  },
+  "tool_pods": [
+    [
+      "runtime-guard-agent-system",
+      "runtime-guard-agent-a-6584c",
+      "Running",
+      true,
+      0
+    ]
+  ],
+  "tool_crds": [],
+  "utc": 1797590082835988282
+}
