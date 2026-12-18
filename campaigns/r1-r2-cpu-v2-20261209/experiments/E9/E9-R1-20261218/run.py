@@ -352,6 +352,46 @@ def complete():
             ids.add(result['slot'])
     return ids
 
+def recover_interrupted():
+    """Reclaim only our calibrated session. Preserve and exclude the incomplete attempt."""
+    check()
+    beat('verifying interrupted reservation')
+    setup=json.loads((out/'setup.json').read_bytes())
+    pre=json.loads((out/'preflight.json').read_bytes())
+    for row in pre['hosts']:
+        assert online(row[0])[:5]==row[:5],'boot, kernel or time synchronization changed'
+    for h in [PILOT,*workers]:
+        assert ssh(h,f'cat {nsdir}/owner').decode().strip()==session
+    for w in workers:
+        assert setup_e9.agent(w)==setup['agents'][w]
+        assert ssh(w,f'sha256sum {bin}/generator').decode().split()[0]==pre['generator_sha256']
+    assert (private/'archive.key').is_file() and (private/'pilot-reviewed').exists()
+    [folder]=private.glob('data-slot-*')
+    slot=json.loads((folder/'slot.json').read_bytes())
+    name=slot['attempt']
+    ns=slot['namespace']
+    assert folder.name=='data-'+name and re.fullmatch('slot-[a-zA-Z0-9]+-[0-9]+-[0-9a-f]{12}',name)
+    assert ns=='run-rgs-e9-'+name[-12:] and (private/ns).is_file()
+    d=out/name
+    assert not (d/'result.json').exists() and json.loads((d/'slot.json').read_bytes())==slot
+    for w in workers:
+        for suffix in ('-load.json','-stats.jsonl','-cycles.jsonl'):
+            assert (folder/(w[-1]+suffix)).stat().st_size>0
+    assert not any(json.loads(line)['kind']=='closed' for line in (folder/'pilot.jsonl').read_bytes().splitlines())
+    archive(folder,d)
+    save(d/'result.json',dict(slot=slot['slot'],attempt=name,pilot=False,status='invalid',
+        reason='workstation restart before clock and pilot closure',finished=False,metrics={}))
+    for w in workers:
+        targets=[dict(index=i,name=n) for i,(n,host) in enumerate(slot['names'].items()) if host==w]
+        load(w,'stop',dict(pods=targets))
+    clear(ns)
+    (private/ns).unlink()
+    save(d/'release.json',dict(namespace=ns,verified_absent=True,utc=time.time()))
+    setup_e9.idle(workers)
+    save(out/'resume-clock-check.json',clocks_e9.sample(workers,out,'resume-'+name[-12:]))
+    beat(name+' interrupted, archived and removed')
+    return slot['maxpods']
+
 def collect_segment():
     rows=[r for r in roster.roster() if (r['placement']=='AB')==(B in workers) and r['slot'] not in complete()]
     assert rows
@@ -369,6 +409,9 @@ def collect_segment():
     while not (private/'pilot-reviewed').exists():
         if time.monotonic()>deadline:raise TimeoutError('calibration review')
         time.sleep(2)
+    remaining(rows,limit)
+
+def remaining(rows,limit):
     for row in rows:
         if time.time()+1050>lease['start_cutoff']:
             beat('segment boundary')
@@ -385,6 +428,11 @@ def collect_segment():
 
 try:
     if action=='collect':collect_segment()
+    elif action=='resume':
+        limit=recover_interrupted()
+        done=complete()
+        remaining([r for r in roster.roster() if (r['placement']=='AB')==(B in workers)
+                   and r['slot'] not in done],limit)
     elif action=='restore':restore()
     else:raise ValueError('action')
 except Exception as exc:

@@ -1,0 +1,7 @@
+# E9 · Workstation restart on 18 December 2026
+
+The workstation rebooted during [P50-01-eb089e751573](sessions/20261218T160041Z-solo/slot-P50-01-eb089e751573/). The last local periodic probe was during6. The pilot journal preserves 50 created UIDs, 50 initial and 18 update responses, 483 report verdicts and no closing record. The final pilot exchange is absent. The worker remained up. Its full generator output for all 50 UIDs, 246 resource rows and the available reconciliation log were recovered from that same boot. None of these partial-attempt observations are used in estimates.
+
+The controller matched its private reservation and original intent to the existing public cloud inventory and private campaign ledger. It reacquired the same three exclusive campaign locks, preserved the original deadline and charged the whole interruption. No VM was added. The worker and pilot ownership markers, kernel and boot identities, synchronization, agent Pod and binary digest had to match before resuming. The private archive key was retained. Cleanup of the interrupted attempt precedes a new private clock check and a fresh deployment for the same roster position. The per-trial preflight still checks the worker, agent and empty enforcement tables.
+
+The [power record](sessions/20261218T160041Z-solo/power.jsonl) records the return of the supervisor. Progress timestamps and checkpoint times are operational records. They are never substituted for timestamps inside an interrupted trial.

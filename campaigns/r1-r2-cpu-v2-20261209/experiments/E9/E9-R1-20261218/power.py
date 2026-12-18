@@ -128,20 +128,22 @@ def dispatch(verb,nodes):
     with cf.ThreadPoolExecutor(4) as pool:
         list(pool.map(lambda n:azure('vm',verb,'-g',GROUP,'-n',n,'--no-wait'),nodes))
 
-def supervise(op,limit,group,views):
+def supervise(op,limit,group,views,resume=None):
     need(2100<=limit<=21600,'allow 900 s of work and 1200 s for restoration and release')
-    need(set(views.values())=={'VM deallocated'},'lab in use')
+    if not resume:need(set(views.values())=={'VM deallocated'},'lab in use')
     split=op=='split'
     roles=[CP,A,PILOT]+([B] if split else [])
     key=secrets.token_hex(16)
-    name=datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'-'+op
+    name=resume or datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'-'+op
     priv=HOME/name
     out=PUB/'sessions'/name
-    for d in (priv,out):d.mkdir(parents=True,exist_ok=False)
+    if not resume:
+        for d in (priv,out):d.mkdir(parents=True,exist_ok=False)
     os.environ['E9_PRIVATE']=str(priv)
     start=time.monotonic()
     epoch=time.time()
-    def elapsed():return max(time.monotonic()-start,time.time()-epoch)
+    previous=0
+    def elapsed():return max(previous+time.monotonic()-start,time.time()-epoch)
     def log(**row):
         # A failed export must never strand powered machines.
         try:
@@ -150,11 +152,20 @@ def supervise(op,limit,group,views):
             try:print('power log unavailable',file=sys.stderr,flush=True)
             except OSError:pass
 
-    append(out,elapsed(),session=name,initial=views)
-    # Durable intent covers a crash between the append and receipt of the lease.
-    save(priv/'intent.json',dict(key=key,origin_utc=epoch,roles=roles))
-    session=ask(group,dict(cmd='claim',key=key,split=split,seconds=limit))
-    pending=session['pending']
+    if resume:
+        pending=json.loads((priv/'lease.json').read_bytes())
+        intent=json.loads((priv/'intent.json').read_bytes())
+        key=intent['key']
+        epoch=min(pending['epoch'],intent['origin_utc'])
+        previous=time.time()-epoch
+        need(0<previous<limit-2400 and pending['deadline']-pending['epoch']==limit,'reservation expired')
+        need(all(views[n]==('VM running' if n in roles else 'VM deallocated') for n in views),'inventory changed')
+        need((priv/'pilot-reviewed').exists() and (priv/'staging').exists(),'not a calibrated reservation')
+    else:
+        append(out,elapsed(),session=name,initial=views)
+        save(priv/'intent.json',dict(key=key,origin_utc=epoch,roles=roles))
+        session=ask(group,dict(cmd='claim',key=key,split=split,seconds=limit))
+        pending=session['pending']
     owned(pending,key,roles)
     launched=False
     job=None
@@ -162,14 +173,14 @@ def supervise(op,limit,group,views):
         nonlocal job
         if elapsed()>=timeout:return False
         owned(pending,key,roles)
-        if action=='collect':
+        if action in ('collect','resume'):
             need(group.poll() is None,'lease service lost')
         job=sp.Popen([sys.executable,'-Bu',HERE/'run.py',action,name],cwd=HERE)
         active_at=elapsed()
         last_change=None
         while job.poll() is None:
             time.sleep(3)
-            if action=='collect':
+            if action in ('collect','resume'):
                 if group.poll() is not None:
                     log(hold='lease service lost')
                     break
@@ -188,21 +199,25 @@ def supervise(op,limit,group,views):
         return job.returncode==0
     restored=True
     try:
-        save(priv/'lease.json',pending)
-        log(roles=roles,limit=limit,hourly=pending['hourly'],reservation=pending['experiment'])
-        need(set(state().values())=={'VM deallocated'},'lab in use after claim')
+        if not resume:
+            save(priv/'lease.json',pending)
+            log(roles=roles,limit=limit,hourly=pending['hourly'],reservation=pending['experiment'])
+            need(set(state().values())=={'VM deallocated'},'lab in use after claim')
         owned(pending,key,roles)
         need(group.poll() is None,'lease service lost')
         launched=True
-        dispatch('start',roles)
-        while elapsed()<480:
-            time.sleep(6)
-            need(group.poll() is None,'lease service lost')
-            views=state()
-            log(views=views)
-            if all(views[n]=='VM running' for n in roles):break
-        else:raise TimeoutError('start')
-        if not run('collect',limit-1200):raise RuntimeError('collection held')
+        if resume:
+            log(resumed=name,views=views,original_deadline=pending['deadline'])
+        else:
+            dispatch('start',roles)
+            while elapsed()<480:
+                time.sleep(6)
+                need(group.poll() is None,'lease service lost')
+                views=state()
+                log(views=views)
+                if all(views[n]=='VM running' for n in roles):break
+            else:raise TimeoutError('start')
+        if not run('resume' if resume else 'collect',limit-1200):raise RuntimeError('collection held')
     finally:
         if job and job.poll() is None:
             job.kill()
@@ -251,11 +266,18 @@ def supervise(op,limit,group,views):
 def main():
     if not __debug__:raise RuntimeError('run the supervisor without Python optimization')
     op=sys.argv[1]
-    need(op in ('check','solo','split','release'),'unknown action')
+    need(op in ('check','solo','split','release','resume'),'unknown action')
     need(len(sys.argv)==(2 if op=='check' else 3),'wrong argument count')
-    group=ledger(close_only=op=='release')
+    group=ledger(close_only=op in ('release','resume'))
     try:
         prior=ask(group)
+        if op=='resume':
+            name=sys.argv[2]
+            need(re.fullmatch(r'[0-9]{8}T[0-9]{6}Z-(solo|split)',name),'expected session')
+            pending=prior['pending']
+            need(pending and pending==json.loads((HOME/name/'lease.json').read_bytes()),'wrong reservation')
+            supervise(name.split('-')[-1],pending['deadline']-pending['epoch'],group,state(),resume=name)
+            return
         if op=='release':
             close_interrupted(sys.argv[2],group,prior)
             return
