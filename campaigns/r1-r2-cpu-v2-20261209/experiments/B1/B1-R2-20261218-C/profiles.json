@@ -1,0 +1,75 @@
+{
+ "compile": {
+  "connect": [],
+  "dev": [
+   "/dev/null"
+  ],
+  "exec": [
+   "/usr/bin/env",
+   "/usr/local/go/bin/go",
+   "/usr/local/go/pkg/tool/linux_amd64/asm",
+   "/usr/local/go/pkg/tool/linux_amd64/compile",
+   "/usr/local/go/pkg/tool/linux_amd64/link"
+  ],
+  "load_exec": [],
+  "profile_success": true
+ },
+ "inference": {
+  "connect": [
+   [
+    "127.0.0.1",
+    8080
+   ]
+  ],
+  "dev": [],
+  "exec": [
+   "/usr/local/bin/python3"
+  ],
+  "load_exec": [],
+  "profile_success": true
+ },
+ "nginx": {
+  "connect": [],
+  "dev": [],
+  "exec": [
+   "/usr/sbin/nginx"
+  ],
+  "load_exec": [
+   "/usr/bin/wrk"
+  ],
+  "profile_success": true
+ },
+ "postgres": {
+  "connect": [
+   [
+    "127.0.0.1",
+    5432
+   ]
+  ],
+  "dev": [],
+  "exec": [
+   "/usr/local/bin/createdb",
+   "/usr/local/bin/pgbench",
+   "/usr/local/bin/postgres"
+  ],
+  "load_exec": [],
+  "profile_success": true
+ },
+ "redis": {
+  "connect": [
+   [
+    "127.0.0.1",
+    6379
+   ]
+  ],
+  "dev": [
+   "/dev/urandom"
+  ],
+  "exec": [
+   "/usr/local/bin/redis-benchmark",
+   "/usr/local/bin/redis-server"
+  ],
+  "load_exec": [],
+  "profile_success": true
+ }
+}
