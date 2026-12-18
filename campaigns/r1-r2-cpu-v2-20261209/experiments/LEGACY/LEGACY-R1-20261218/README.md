@@ -1,5 +1,9 @@
 # LEGACY · R2.12 historical scale experiments
 
+**Completed on 18 December 2026 UTC.** All 25 formal deployments were captured. Each of five E4 trials confirmed 100 concurrent sleeping application processes and valid signed evidence for all 100 UIDs within a common 40 s. Across the 500 UIDs, 481 had an authorized and compliant report within the window. E1 retained one activation timeout.
+
+[Findings and figure](REPORT.md) | [Tables](results/tables.md) | [Original observations](sessions/) | [Reproduction](REPRODUCE.md) | [Checksums](SHA256SUMS)
+
 **Plan registered on 18 December 2026.** The [roster](roster.csv) reserves 20 E1 deployments (five each at 1, 10, 50 and 100 Pods), followed by five separate 100-Pod E4 deployments. These are the experiments in the submitted scale study. Each namespace, decision and UID is new. Excluded calibration uses the E4 collection path. Each technical retry receives a fresh attempt ID. Preserve an observed failure or timeout as a result. Repeat incomplete acquisition.
 
 ## Configuration

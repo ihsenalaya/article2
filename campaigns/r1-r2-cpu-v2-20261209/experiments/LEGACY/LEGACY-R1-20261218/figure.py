@@ -18,7 +18,7 @@ HEIGHT = 1280
 LEFT, RIGHT = 50, WIDTH - 50
 LEVELS = (1, 10, 50, 100)
 T975 = (None, None, 12.706204736, 4.302652730, 3.182446305, 2.776445105)
-COLUMNS = ("Running 40 s", "Valid in trial", "Both, trial", "Valid in hold", "Both, hold")
+COLUMNS = ("Running 40 s", "Valid in trial", "Valid in hold", "Both, hold", "Positive in hold")
 
 
 def check(ok, label):
@@ -58,7 +58,13 @@ def bounds(group, trial):
         for n, field in zip(pair, fields):
             if field:
                 check(n == int(trial[field]), "inconsistent coverage " + field)
-    return intervals
+    for r in group:
+        check(r["positive_40s"] in ("True", "False")
+              and (r["positive_40s"] == "False" or r["verified_40s"] == "yes"),
+              "positive report requires definite valid coverage")
+    positive = count(lambda r: r["positive_40s"] == "True")
+    check(positive == int(trial["positive_40s"]), "inconsistent coverage positive_40s")
+    return intervals[:2] + intervals[3:] + ((positive, positive),)
 
 
 def load_study(folder):
@@ -239,7 +245,7 @@ def draw_activation(svg, early):
 def draw_hold(svg, late):
     svg.text(LEFT, 752, "B", 29, GREEN, True)
     svg.text(94, 752, "E4   Concurrent execution and valid signed reports", 29, bold=True)
-    svg.text(LEFT, 787, "Each run requested 100 Pods. “Both” requires 40 s of continuous execution and a valid report for the same UID.",
+    svg.text(LEFT, 787, "Each run requested 100 Pods. “Both” requires continuous execution and a valid report for that UID in the same 40 s.",
              20, MUTED)
     svg.text(87, 837, "Run", 19, MUTED, True, "middle")
     centres = [265+249*j for j in range(len(COLUMNS))]
@@ -263,7 +269,7 @@ def draw_hold(svg, late):
         svg.rect(x, 1167, 33, 12, color)
         svg.text(x+45, 1180, label, 18, MUTED)
     svg.text(RIGHT, 1180, "Ranges give lower and upper UID counts.", 18, MUTED, anchor="end")
-    svg.text(LEFT, 1220, "Trial coverage accepts a valid report from the same deployment. Hold coverage requires signing within the fixed 40 s.",
+    svg.text(LEFT, 1220, "Hold coverage requires signing within the fixed 40 s. A positive report must also be authorized and compliant.",
              19, INK)
     svg.text(LEFT, 1253, "User space used two SMT siblings on an eight-vCPU worker. These results do not establish native two-vCPU capacity.",
              19, MUTED)

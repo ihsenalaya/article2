@@ -41,6 +41,7 @@ class PublicationFigure(unittest.TestCase):
         self.assertIn("E4, run 4, Running 40 s, 99–100/100 UIDs", titles)
         self.assertIn("E4, run 3, Both, hold, 1–2/100 UIDs", titles)
         self.assertIn("E4, run 1, Valid in trial, 3/100 UIDs", titles)
+        self.assertIn("E4, run 1, Positive in hold, 1/100 UIDs", titles)
         self.assertIn("E1, 100 requested, run 1, 100/100 active, mean 1.3 s", titles)
         for tag in ("image", "script", "foreignObject"):
             self.assertFalse(graphic.findall(".//{*}"+tag))

@@ -23,7 +23,7 @@ The [B1 archive](https://github.com/ihsenalaya/article2/tree/1e3202b351daf5377fd
 | Task attribution | All 51 configs report both 0–1 and 0–7 in the field named `unconfined`. B1 stored distinct affinity strings without their task identities. The counts cannot establish which processes had access to CPUs 2–7. |
 | Pod limit | The CPU receipts do not certify active maxPods. The historical replay returns null here. |
 
-The result `historical_profile_only` confirms the archived configuration. LEGACY requires its own observations. The tools in this directory never change CPU masks, restart services, allocate VMs or trigger workload trials.
+The result `historical_profile_only` confirms the archived configuration. LEGACY requires its own observations. The read-only modules profile_read.py and profile_check.py collect and check observations. The live supervisor and deployment scripts are separate.
 
 ## Worker snapshot
 
@@ -34,7 +34,7 @@ python3 -B profile_read.py --session "$SESSION" --phase during --attempt "$ATTEM
 ```
 
 - Collect `baseline` before confinement and `restored` after restoring the initial effective masks. Omit `--attempt` for these two phases. Use `before`, one or more `during` and `after` samples under confinement for each attempt.
-- The worker brackets each scan with `CLOCK_MONOTONIC` nanoseconds. Retain the hostname, boot ID, CPU online mask, thread siblings of CPU 0, the reader's own affinity and all four effective masks. The reader samples these masks twice, at the beginning and end of the scan.
+- The worker brackets each scan with `CLOCK_MONOTONIC` nanoseconds. Retain the hostname, boot ID, CPU online mask, thread siblings of CPU 0, the reader's own affinity and the four B1 effective masks plus the separate azure_mask. The reader samples these masks twice, at the beginning and end of the scan.
 - For each visible user thread it records the PID, TID, start ticks, cgroup path and allowed CPU list. The reader excludes kernel threads using the Linux PF_KTHREAD flag and counts exited tasks separately. It checks start ticks around each read and records identities that disappeared or changed. It reads no command-line arguments or process environments. Protect the raw task records and retain a reproducible mapping if public identifiers require redaction.
 - A scan is a sequence of reads. Short-lived tasks can appear and disappear between scans. Preserve the vanished-task counts, and investigate any gaps for the agent or a workload process. Failures to read required fields must remain visible. Missing process observations provide no evidence of confinement. Keep observer overhead and cadence measurements from the excluded pilot.
 
@@ -59,7 +59,7 @@ Each entry in the ordered `attempts` array has the following fields.
 | `process_ledger_complete` | Boolean true only after reconciling all requested Pods, absences and process lifetimes against the independent records. |
 | `samples` | The ordered worker snapshots. The before scan ends by the window start, during scans fit inside the window and the after scan begins at or beyond the window end. |
 
-The draft monitoring cadence is five seconds. The checker allows at most ten seconds from the start of one scan to the end of the next within an attempt. For a short E1 run, schedule a scan inside the observation envelope without extending the E1 outcome cutoff. Qualify scan cost and timing in the excluded pilot and freeze the cadence before measurement. Scans are discrete checks. Preserve host configuration change logs and reconcile them with the complete monitoring stream.
+The largest measured gap in the 25 formal attempts was 4.953 s (rounded up). The checker allows at most ten seconds from the start of one scan to the end of the next within an attempt. For a short E1 run, schedule a scan inside the observation envelope without extending the E1 outcome cutoff. Qualify scan cost and timing in the excluded pilot and freeze the cadence before measurement. Scans are discrete checks. Preserve host configuration change logs and reconcile them with the complete monitoring stream.
 
 A valid receipt requires matching worker, boot, phases and sequence, a visible host PID 1 in init.scope, correct CPU and Pod capacity, stable effective masks and every captured user thread restricted to a subset of CPUs 0–1 during confinement. The same agent process must appear in all three phases of its attempt. Every application known to be running over an entire scan must appear with its bound process identity. The result lists unsampled processes separately. Cross-check the set of definite E4 runners against the observed UID set and their individual container identities. A brief lifetime with no scan remains unverified. The restored check concerns effective masks and reader affinity. Preserve the initial configured masks and the exact restoration action separately.
 

@@ -4,17 +4,17 @@
 
 The historical comparison comes from the immutable [submission](https://github.com/ihsenalaya/article2/tree/bd26492b78b6b5d469f06a7aa07e2cf3152eeaa4/artifacts/experiments/scale). The controlled rerun uses the [QCPU software](https://github.com/ihsenalaya/article2/tree/1da5ef67c206fa003764fdded601aa2b0839d746) with the exact [image identifiers](images.json). The VM probe, Kubernetes API driver and collection controller have separate clocks. Only the private pilot and worker supply time operands. See [timing](TIMING.md), [activation](PILOT.md), [CPU profile](PROFILE.md), [worker](WORKER.md), [report checks](LEGACY_VERIFY.md) and [coverage](OVERLAP.md).
 
-The controller used Python 3.12.14, Paramiko 3.5.1 and cryptography 51.0.1. The Windows supervisor [power.py](power.py) reserves the existing lab, starts only the three required VMs, launches [run.py](run.py), restores the previous configuration and records deallocation. The live acquisition commands were `python -Bu power.py check` and `python -Bu power.py solo 10800` in the operator's prepared lab. The duration argument sets an upper bound in seconds per reservation. Review and approval of the four-Pod calibration are required for each live segment. Private enrollment, transport material and encrypted decisions stay with the custodian. Replaying the published results requires neither Azure nor these private files.
+The controller used Python 3.12.14, Paramiko 3.5.1 and cryptography 51.0.1. The Windows supervisor [power.py](power.py) reserves the existing lab, starts only the three required VMs, launches [run.py](run.py), restores the previous configuration and records deallocation. The live acquisition commands were `python -Bu power.py check`, `python -Bu power.py solo 10800` for the first two sessions and `python -Bu power.py solo 5400` for the third session in the operator's prepared lab. The duration argument sets an upper bound in seconds per reservation. Review and approval of the four-Pod calibration are required for each live segment. Private enrollment, transport material and encrypted decisions stay with the custodian. Replaying the published results requires neither Azure nor these private files.
 
 ## Reproduction from a fresh clone
 
 Use Git with repository read access and Python 3.12 with cryptography 51.0.1. Replace the revision variable with the publication SHA from the handoff. The reference download reads the committed historical E1/E4 sources and the B1 records used by the profile test. It uses a temporary checkout outside the review tree. After the reference download all analysis is offline. Execute from a directory without an existing review clone or replay folder.
 
 ```sh
-git clone --filter=blob:none --single-branch --no-checkout --branch codex/legacy-20261218 https://github.com/ihsenalaya/article2.git legacy-review
+git -c core.autocrlf=false -c core.longpaths=true clone --filter=blob:none --single-branch --no-checkout --branch codex/legacy-20261218 https://github.com/ihsenalaya/article2.git legacy-review
 cd legacy-review
 git sparse-checkout set --no-cone /campaigns/r1-r2-cpu-v2-20261209/experiments/LEGACY/LEGACY-R1-20261218/
-git checkout --detach "$REVISION"
+git -c core.autocrlf=false -c core.longpaths=true checkout --detach "$REVISION"
 cd campaigns/r1-r2-cpu-v2-20261209/experiments/LEGACY/LEGACY-R1-20261218
 python -B prefetch_history.py
 python -B history.py
