@@ -4,12 +4,12 @@ The workload reuses the B1 target and event-counter layout. Each application con
 
 ## Local build and verification
 
-Run in this directory on Linux amd64 with GCC, static libc and Python 3.10 or later. Set `BUILD` to an existing private build directory. The local tests create no Pods. They use synthetic inputs for the counter parser and agent identity checks. Live counter availability must be checked separately on each active worker.
+Run in this directory on Linux amd64 with GCC, static libc and Python 3.10 or later. Set `BUILD` to an existing private build directory. The version 2 build used GCC 12.2.0 in the local `golang:1.25-bookworm` image with networking disabled. Its SHA-256 is `c503a16bc7a04a9fbd8741d2ba8cfa06427c19587a5f10b08c3ab47d02dafa54`. Local tests capture real generator stdout and wrap it with synthetic CRI headers. They create no Pods. The counter parser and agent identity checks use synthetic inputs. Live counter availability must be checked separately on each active worker.
 
 ```sh
-gcc -std=c11 -O2 -Wall -Wextra -Werror -static -Wl,--build-id=none -o "$BUILD/generator" generator.c
-sha256sum "$BUILD/generator"
-E9_GENERATOR="$BUILD/generator" E9_TEST_PROCS=150 python3 -B test_workload.py -v
+gcc -std=c11 -O2 -Wall -Wextra -Werror -static -Wl,--build-id=none -o "$BUILD/generator-v2" generator.c
+sha256sum "$BUILD/generator-v2"
+E9_GENERATOR="$BUILD/generator-v2" E9_TEST_PROCS=150 python3 -B test_workload.py -v
 ```
 
 ## Load schedule
@@ -18,8 +18,10 @@ Supply one JSON document on stdin to each `worker_load.py` command, containing a
 
 1. `ready` returns the boot ID, observations of the worker clock and each generator's receipt. Check `ok` and all indices. While idle each generator polls file existence once per second.
 2. `prepare` also requires the integer fields `population`, `rate`, `start_ns`, `warmup_s`, `duration_s` and `tail_s`. Population and rate are aggregate values, including in the two-worker condition. Each worker receives the planned start of the measurement in its own CLOCK_MONOTONIC domain. Submit well before warmup, allowing time to verify `armed` for every generator using `ready`. A conflicting plan cannot replace the original.
-3. `collect` returns raw records per Pod. Validate `ok` and retain error records. Repeating this read leaves the files intact. A structurally complete record can include failed opens and scheduled slots missed under pressure.
+3. After the tail, `collect` requires the top-level `namespace` and the Kubernetes `uid` in each Pod entry. It reads `/var/log/pods/<namespace>_<name>_<uid>/probe/0.log` on this node. Validate `ok` and retain error records. Repeating this read leaves the files intact. A structurally complete record can include failed opens and scheduled slots missed under pressure.
 4. `stop` signals only the supplied directories. Use it after exporting and checking the raw records. The generator stays alive after the tail to allow verification.
+
+Version 2 retains the `ready.json`, `plan.json`, `armed.json` and `stop` controls. During policy updates, the first build could terminate when writing its measurements to regular files. This build sends each second to container stdout with prefix `E9SECOND` and one final `E9DONE` record. The target path, open flags, timing and accounting of refusals are unchanged. Keep both versions' attempts separate. The collector accepts complete CRI stdout records in order, preserving the original per-second objects and final counters under `seconds` and `done`. It also records the log path, SHA-256 and ordered CRI timestamps for provenance. CRI timestamps never determine window membership. Missing, partial, duplicated, rotated or malformed telemetry fails validation. Anomalous log text is retained in `cri.raw` when available.
 
 Let R be the integer number of offered opens per second and N the requested population. Number nominal operation slots k from zero at the start of warmup. Slot k belongs to Pod index k mod N and has absolute deadline origin + floor((k + 0.5) × 10⁹ / R) ns. This rule spreads the remainder across different Pods in successive seconds, including for N = 150. It preserves the aggregate offer even if an index is missing. In that case the coordinator must account for the unserved share. The generator sleeps until its next deadline and catches up only within the same nominal second. A slot still pending at the next second is missed. A late wakeup never shifts later deadlines.
 

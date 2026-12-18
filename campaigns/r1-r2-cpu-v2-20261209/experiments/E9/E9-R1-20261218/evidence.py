@@ -1,8 +1,8 @@
 """Reconcile E9 placement decisions, policy observations, UIDs and T receipts.
 
-All measured endpoints here use pilot CLOCK_MONOTONIC. In particular
-enforcementReadyMonotonicNs is CLOCK_MONOTONIC_RAW on the worker, so
-worker-minus-pilot CLOCK_MONOTONIC offsets cannot convert that field.
+All measured endpoints here use pilot CLOCK_MONOTONIC. In the E9 build
+enforcementReadyMonotonicNs uses the worker's CLOCK_MONOTONIC. The two
+machines have separate time origins. See time_audit.py for causal bounds.
 """
 import csv
 import hashlib

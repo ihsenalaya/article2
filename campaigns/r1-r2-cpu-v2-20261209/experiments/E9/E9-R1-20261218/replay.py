@@ -28,7 +28,13 @@ def recompute(d):
         export(d,folder)
         s=get(folder/'slot.json')
         check(get(d/'slot.json')==s and s['attempt']==d.name==result['attempt'],'attempt')
-        if result['status']!='ok':return result
+        if result['status']!='ok':
+            # An interrupted collection may still have a valid archive.
+            result['finished']=False
+            if (folder/'pilot.jsonl').exists():
+                with (folder/'pilot.jsonl').open('rb') as journal:
+                    result['finished']=any(json.loads(line)['kind']=='closed' for line in journal)
+            return result
         check(get(d/'release.json')['verified_absent'],'missing cleanup')
         clocks=folder/'clocks'
         boot={}

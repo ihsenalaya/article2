@@ -176,8 +176,10 @@ delivery. These delays are observed pilot-clock durations. For the actual
 remote event, `events.csv` gives the conservative causal interval from
 zero to the receipt delay. The API acknowledgement is recorded separately
 because it can follow the relevant effect. The worker's activation mark
-uses CLOCK_MONOTONIC_RAW. The measured offsets use CLOCK_MONOTONIC,
-so no direct subtraction is valid. Adjacent offset intervals in the CSV
+uses CLOCK_MONOTONIC in this build via `startupMonoNs` in
+[s-r.patch](agent/s-r.patch). This corrects the preliminary description
+of the unpatched agent. The worker and pilot have different time origins.
+Their timestamps cannot be subtracted directly. Adjacent offset intervals in the CSV
 describe those two calibration instants only. They are never extrapolated
 to tighten the causal bounds. Appraisal delay runs from report receipt
 to verifier completion, including queueing.

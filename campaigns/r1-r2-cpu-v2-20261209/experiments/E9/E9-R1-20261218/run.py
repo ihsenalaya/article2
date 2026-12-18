@@ -158,6 +158,28 @@ def prepare_node(node,items):
     paths=' '.join(nsdir+'/run/'+item['name'] for item in items)
     ssh(node,'sudo -n install -o 65532 -g 65532 -m 755 -d '+paths)
 
+def sandbox_ready(node,ns,pairs):
+    """Wait for CRI sandbox readiness before the initial decision, never during load."""
+    script="""import json,subprocess,sys,time
+ns,pairs=json.load(sys.stdin)
+deadline=time.monotonic()+26
+while time.monotonic()<deadline:
+    data=json.loads(subprocess.check_output(
+        ['crictl','--runtime-endpoint','unix:///run/containerd/containerd.sock','pods','-o','json'],timeout=5))
+    current={x['metadata']['name']:dict(uid=x['metadata']['uid'],id=x['id'],state=x['state'])
+        for x in data['items'] if x['metadata']['namespace']==ns and x['metadata']['name'] in pairs
+        and x['state']=='SANDBOX_READY' and x['metadata']['uid']==pairs[x['metadata']['name']]}
+    if len(current)==len(pairs):
+        print(json.dumps(dict(sandboxes=current,worker_mono_ns=time.monotonic_ns())))
+        break
+    time.sleep(.15)
+else:raise TimeoutError('sandbox readiness')
+"""
+    data=ssh(node,'sudo -n python3 -B -c '+shlex.quote(script),json.dumps([ns,pairs]).encode(),timeout=38)
+    observed=json.loads(data)
+    assert {k:v['uid'] for k,v in observed['sandboxes'].items() if v['state']=='SANDBOX_READY'}==pairs
+    return dict(kind='sandbox',node=node,**observed)
+
 def load(node,command,plan):
     raw=ssh(node,f'sudo -n python3 -B {bin}/worker_load.py {command} | gzip -1',json.dumps(plan).encode(),timeout=100)
     return json.loads(gzip.decompress(raw))
@@ -235,6 +257,11 @@ def attempt(row,pilot):
                 val=True
                 if op=='slot':val=slot
                 elif op=='sign':
+                    if msg['items'][0][2]==1:
+                        assert all(v==1 and uids[n]==u for n,u,v in msg['items'])
+                        batches={w:{n:u for n,u,v in msg['items'] if names[n]==w} for w in workers}
+                        for receipt in multi(lambda w:sandbox_ready(w,ns,batches[w]),[w for w in workers if batches[w]]):
+                            write(receipt)
                     val=[decisions.issue(ns,n,uid,names[n],v,row['rules'],LAB/'scheduler.keys.json') for n,uid,v in msg['items']]
                     nonce=secrets.token_bytes(12)
                     enc=nonce+vault.encrypt(nonce,json.dumps(val).encode(),name.encode())
@@ -339,7 +366,7 @@ def collect_segment():
         for w in workers:
             assert setup_e9.node(w,limit)
             assert setup_e9.agent(w)['uid']==json.loads((out/'setup.json').read_bytes())['agents'][w]['uid']
-            assert setup_e9.hooks(w,True)
+            assert setup_e9.wait(lambda:setup_e9.hooks(w,True),'empty tables between trials',45)
         attempt(row,False)
     beat('segment finished')
 
