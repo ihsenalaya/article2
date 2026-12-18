@@ -1,0 +1,704 @@
+{
+ "apps": [
+  "nginx",
+  "postgres",
+  "redis",
+  "inference",
+  "compile"
+ ],
+ "apps_model": {
+  "apps": [
+   "nginx",
+   "postgres",
+   "redis",
+   "inference",
+   "compile"
+  ],
+  "commands": {
+   "compile": {
+    "after_start": [],
+    "load": {
+     "native": [
+      "app",
+      [
+       "/usr/bin/env",
+       "CGO_ENABLED=0",
+       "GOCACHE=/tmp/gocache",
+       "GOPATH=/tmp/gopath",
+       "HOME=/tmp",
+       "GOTOOLCHAIN=local",
+       "GOFLAGS=-p=2",
+       "/usr/local/go/bin/go",
+       "build",
+       "-buildvcs=false",
+       "-trimpath",
+       "-o",
+       "/tmp/out/prog",
+       "cmd/pack"
+      ]
+     ],
+     "profile": [
+      "app",
+      [
+       "/usr/bin/env",
+       "CGO_ENABLED=0",
+       "GOCACHE=/tmp/gocache",
+       "GOPATH=/tmp/gopath",
+       "HOME=/tmp",
+       "GOTOOLCHAIN=local",
+       "GOFLAGS=-p=2",
+       "/usr/local/go/bin/go",
+       "build",
+       "-buildvcs=false",
+       "-o",
+       "/tmp/out/prog",
+       "cmd/gofmt"
+      ]
+     ],
+     "val1": [
+      "app",
+      [
+       "/usr/bin/env",
+       "CGO_ENABLED=0",
+       "GOCACHE=/tmp/gocache",
+       "GOPATH=/tmp/gopath",
+       "HOME=/tmp",
+       "GOTOOLCHAIN=local",
+       "GOFLAGS=-p=2",
+       "/usr/local/go/bin/go",
+       "build",
+       "-buildvcs=false",
+       "-trimpath",
+       "-o",
+       "/tmp/out/prog",
+       "cmd/pack"
+      ]
+     ]
+    },
+    "prepare": [],
+    "start": null,
+    "verify": [
+     "app",
+     [
+      "/usr/local/go/bin/go",
+      "version",
+      "-m",
+      "/tmp/out/prog"
+     ]
+    ]
+   },
+   "inference": {
+    "after_start": [],
+    "load": {
+     "native": [
+      "app",
+      [
+       "/usr/local/bin/python3",
+       "-B",
+       "/rgr/e5/infer_client.py",
+       "--seed",
+       "1",
+       "--mix",
+       "1",
+       "--n",
+       "3000"
+      ]
+     ],
+     "profile": [
+      "app",
+      [
+       "/usr/local/bin/python3",
+       "-B",
+       "/rgr/e5/infer_client.py",
+       "--seed",
+       "0",
+       "--mix",
+       "0",
+       "--n",
+       "3000"
+      ]
+     ],
+     "val1": [
+      "app",
+      [
+       "/usr/local/bin/python3",
+       "-B",
+       "/rgr/e5/infer_client.py",
+       "--seed",
+       "1",
+       "--mix",
+       "1",
+       "--n",
+       "3000"
+      ]
+     ]
+    },
+    "prepare": [],
+    "start": [
+     "/usr/local/bin/python3",
+     "-B",
+     "/work/inference.py",
+     "--bind",
+     "127.0.0.1"
+    ],
+    "verify": null
+   },
+   "nginx": {
+    "after_start": [],
+    "load": {
+     "native": [
+      "load",
+      [
+       "/usr/bin/wrk",
+       "-t2",
+       "-c16",
+       "-d30s",
+       "--latency",
+       "-s",
+       "/rgr/e5/mix-1.lua",
+       "http://127.0.0.1:8080/"
+      ]
+     ],
+     "profile": [
+      "load",
+      [
+       "/usr/bin/wrk",
+       "-t2",
+       "-c16",
+       "-d30s",
+       "--latency",
+       "-s",
+       "/rgr/e5/mix-0.lua",
+       "http://127.0.0.1:8080/"
+      ]
+     ],
+     "val1": [
+      "load",
+      [
+       "/usr/bin/wrk",
+       "-t2",
+       "-c16",
+       "-d30s",
+       "--latency",
+       "-s",
+       "/rgr/e5/mix-1.lua",
+       "http://127.0.0.1:8080/"
+      ]
+     ]
+    },
+    "prepare": [],
+    "start": [
+     "/usr/sbin/nginx",
+     "-c",
+     "/rgr/e5/nginx.conf",
+     "-g",
+     "daemon off;"
+    ],
+    "verify": null
+   },
+   "postgres": {
+    "after_start": [
+     [
+      "/usr/local/bin/createdb",
+      "-h",
+      "127.0.0.1",
+      "-U",
+      "bench",
+      "bench"
+     ],
+     [
+      "/usr/local/bin/pgbench",
+      "-h",
+      "127.0.0.1",
+      "-U",
+      "bench",
+      "-i",
+      "-s",
+      "2",
+      "--quiet",
+      "bench"
+     ]
+    ],
+    "load": {
+     "native": [
+      "app",
+      [
+       "/usr/local/bin/pgbench",
+       "-h",
+       "127.0.0.1",
+       "-U",
+       "bench",
+       "-c",
+       "8",
+       "-j",
+       "2",
+       "-T",
+       "30",
+       "-M",
+       "simple",
+       "--random-seed=2",
+       "-b",
+       "select-only@8",
+       "-b",
+       "tpcb-like@2",
+       "bench"
+      ]
+     ],
+     "profile": [
+      "app",
+      [
+       "/usr/local/bin/pgbench",
+       "-h",
+       "127.0.0.1",
+       "-U",
+       "bench",
+       "-c",
+       "8",
+       "-j",
+       "2",
+       "-T",
+       "30",
+       "-M",
+       "simple",
+       "--random-seed=1",
+       "bench"
+      ]
+     ],
+     "val1": [
+      "app",
+      [
+       "/usr/local/bin/pgbench",
+       "-h",
+       "127.0.0.1",
+       "-U",
+       "bench",
+       "-c",
+       "8",
+       "-j",
+       "2",
+       "-T",
+       "30",
+       "-M",
+       "simple",
+       "--random-seed=2",
+       "-b",
+       "select-only@8",
+       "-b",
+       "tpcb-like@2",
+       "bench"
+      ]
+     ]
+    },
+    "prepare": [
+     [
+      "/usr/local/bin/initdb",
+      "-D",
+      "/tmp/pgdata",
+      "-U",
+      "bench",
+      "--auth=trust",
+      "--no-sync"
+     ]
+    ],
+    "start": [
+     "/usr/local/bin/postgres",
+     "-D",
+     "/tmp/pgdata",
+     "-c",
+     "listen_addresses=127.0.0.1",
+     "-c",
+     "port=5432",
+     "-c",
+     "unix_socket_directories=/tmp",
+     "-c",
+     "fsync=off",
+     "-c",
+     "dynamic_shared_memory_type=mmap",
+     "-c",
+     "shared_buffers=64MB",
+     "-c",
+     "max_connections=40"
+    ],
+    "verify": null
+   },
+   "redis": {
+    "after_start": [],
+    "load": {
+     "native": [
+      "app",
+      [
+       "/usr/local/bin/redis-benchmark",
+       "-h",
+       "127.0.0.1",
+       "-p",
+       "6379",
+       "-c",
+       "30",
+       "-n",
+       "150000",
+       "-t",
+       "lpush,rpush,lpop,rpop,lrange_100",
+       "-d",
+       "128",
+       "-r",
+       "10000",
+       "--seed",
+       "2"
+      ]
+     ],
+     "profile": [
+      "app",
+      [
+       "/usr/local/bin/redis-benchmark",
+       "-h",
+       "127.0.0.1",
+       "-p",
+       "6379",
+       "-c",
+       "30",
+       "-n",
+       "150000",
+       "-t",
+       "set,get,incr",
+       "-d",
+       "64",
+       "-r",
+       "10000",
+       "--seed",
+       "1"
+      ]
+     ],
+     "val1": [
+      "app",
+      [
+       "/usr/local/bin/redis-benchmark",
+       "-h",
+       "127.0.0.1",
+       "-p",
+       "6379",
+       "-c",
+       "30",
+       "-n",
+       "150000",
+       "-t",
+       "lpush,rpush,lpop,rpop,lrange_100",
+       "-d",
+       "128",
+       "-r",
+       "10000",
+       "--seed",
+       "2"
+      ]
+     ]
+    },
+    "prepare": [],
+    "start": [
+     "/usr/local/bin/redis-server",
+     "--port",
+     "6379",
+     "--bind",
+     "127.0.0.1",
+     "--save",
+     "",
+     "--appendonly",
+     "no",
+     "--dir",
+     "/tmp",
+     "--protected-mode",
+     "no"
+    ],
+    "verify": null
+   }
+  },
+  "family": "E5-R2-20261217",
+  "image": {
+   "compile": "golang",
+   "inference": "cpu",
+   "nginx": "nginx",
+   "postgres": "postgres",
+   "redis": "redis"
+  },
+  "load_image": {
+   "nginx": "wrk"
+  },
+  "mixes": {
+   "native": 1,
+   "profile": 0,
+   "val1": 1,
+   "val2": 2
+  },
+  "port": {
+   "compile": null,
+   "inference": 8080,
+   "nginx": 8080,
+   "postgres": 5432,
+   "redis": 6379
+  },
+  "runs": [
+   "profile",
+   "native",
+   "val1"
+  ],
+  "seconds": 30,
+  "seeds": {
+   "native": 1,
+   "profile": 0,
+   "val1": 1,
+   "val2": 2
+  },
+  "user": {
+   "compile": "65532:65532",
+   "inference": "65532:65532",
+   "nginx": "101:101",
+   "postgres": "70:70",
+   "redis": "999:1000"
+  }
+ },
+ "file_deny": [
+  "/rgr/c/credentials",
+  "/rgr/c/protected"
+ ],
+ "policies": {
+  "compile": {
+   "app": "compile",
+   "exec": {
+    "allowed": [
+     "/usr/bin/env",
+     "/usr/local/go/bin/go",
+     "/usr/local/go/pkg/tool/linux_amd64/asm",
+     "/usr/local/go/pkg/tool/linux_amd64/compile",
+     "/usr/local/go/pkg/tool/linux_amd64/link"
+    ],
+    "default": "deny",
+    "denied": []
+   },
+   "file": {
+    "allowed": [
+     "/dev/null"
+    ],
+    "default": "allow",
+    "denied": [
+     "/rgr/c/credentials",
+     "/rgr/c/protected"
+    ]
+   },
+   "net": {
+    "allowed_cidrs": [],
+    "allowed_ports": [],
+    "default": "deny",
+    "denied_cidrs": []
+   }
+  },
+  "inference": {
+   "app": "inference",
+   "exec": {
+    "allowed": [
+     "/usr/local/bin/python3"
+    ],
+    "default": "deny",
+    "denied": []
+   },
+   "file": {
+    "allowed": [],
+    "default": "allow",
+    "denied": [
+     "/rgr/c/credentials",
+     "/rgr/c/protected"
+    ]
+   },
+   "net": {
+    "allowed_cidrs": [
+     "127.0.0.1"
+    ],
+    "allowed_ports": [
+     8080
+    ],
+    "default": "deny",
+    "denied_cidrs": []
+   }
+  },
+  "nginx": {
+   "app": "nginx",
+   "exec": {
+    "allowed": [
+     "/usr/sbin/nginx"
+    ],
+    "default": "deny",
+    "denied": []
+   },
+   "file": {
+    "allowed": [],
+    "default": "allow",
+    "denied": [
+     "/rgr/c/credentials",
+     "/rgr/c/protected"
+    ]
+   },
+   "net": {
+    "allowed_cidrs": [],
+    "allowed_ports": [],
+    "default": "deny",
+    "denied_cidrs": []
+   }
+  },
+  "postgres": {
+   "app": "postgres",
+   "exec": {
+    "allowed": [
+     "/usr/local/bin/createdb",
+     "/usr/local/bin/pgbench",
+     "/usr/local/bin/postgres"
+    ],
+    "default": "deny",
+    "denied": []
+   },
+   "file": {
+    "allowed": [],
+    "default": "allow",
+    "denied": [
+     "/rgr/c/credentials",
+     "/rgr/c/protected"
+    ]
+   },
+   "net": {
+    "allowed_cidrs": [
+     "127.0.0.1"
+    ],
+    "allowed_ports": [
+     5432
+    ],
+    "default": "deny",
+    "denied_cidrs": []
+   }
+  },
+  "redis": {
+   "app": "redis",
+   "exec": {
+    "allowed": [
+     "/usr/local/bin/redis-benchmark",
+     "/usr/local/bin/redis-server"
+    ],
+    "default": "deny",
+    "denied": []
+   },
+   "file": {
+    "allowed": [
+     "/dev/urandom"
+    ],
+    "default": "allow",
+    "denied": [
+     "/rgr/c/credentials",
+     "/rgr/c/protected"
+    ]
+   },
+   "net": {
+    "allowed_cidrs": [
+     "127.0.0.1"
+    ],
+    "allowed_ports": [
+     6379
+    ],
+    "default": "deny",
+    "denied_cidrs": []
+   }
+  }
+ },
+ "profiles": {
+  "compile": {
+   "connect": [],
+   "dev": [
+    "/dev/null"
+   ],
+   "exec": [
+    "/usr/bin/env",
+    "/usr/local/go/bin/go",
+    "/usr/local/go/pkg/tool/linux_amd64/asm",
+    "/usr/local/go/pkg/tool/linux_amd64/compile",
+    "/usr/local/go/pkg/tool/linux_amd64/link"
+   ],
+   "load_exec": [],
+   "profile_success": true
+  },
+  "inference": {
+   "connect": [
+    [
+     "127.0.0.1",
+     8080
+    ]
+   ],
+   "dev": [],
+   "exec": [
+    "/usr/local/bin/python3"
+   ],
+   "load_exec": [],
+   "profile_success": true
+  },
+  "nginx": {
+   "connect": [],
+   "dev": [],
+   "exec": [
+    "/usr/sbin/nginx"
+   ],
+   "load_exec": [
+    "/usr/bin/wrk"
+   ],
+   "profile_success": true
+  },
+  "postgres": {
+   "connect": [
+    [
+     "127.0.0.1",
+     5432
+    ]
+   ],
+   "dev": [],
+   "exec": [
+    "/usr/local/bin/createdb",
+    "/usr/local/bin/pgbench",
+    "/usr/local/bin/postgres"
+   ],
+   "load_exec": [],
+   "profile_success": true
+  },
+  "redis": {
+   "connect": [
+    [
+     "127.0.0.1",
+     6379
+    ]
+   ],
+   "dev": [
+    "/dev/urandom"
+   ],
+   "exec": [
+    "/usr/local/bin/redis-benchmark",
+    "/usr/local/bin/redis-server"
+   ],
+   "load_exec": [],
+   "profile_success": true
+  }
+ },
+ "seed": "E5-R2-20261217/profile-v1",
+ "slots": [
+  [
+   "nginx",
+   "val1"
+  ],
+  [
+   "postgres",
+   "val1"
+  ],
+  [
+   "redis",
+   "val1"
+  ],
+  [
+   "inference",
+   "val1"
+  ],
+  [
+   "compile",
+   "val1"
+  ]
+ ]
+}
