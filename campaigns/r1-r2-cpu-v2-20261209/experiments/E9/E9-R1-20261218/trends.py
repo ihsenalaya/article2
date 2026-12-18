@@ -203,8 +203,7 @@ def analyze(source, output):
         write_rows(output / "diagnostics.csv", DIAGNOSTICS, diagnostics)
         write_rows(output / "coefficients.csv", COEFFICIENTS, coefficients)
         write_rows(output / "levels.csv", LEVELS, levels)
-    (output / "coverage.json").write_text(json.dumps(coverage, indent=2, allow_nan=False) + "\n",
-                                          encoding="utf-8")
+    (output / "coverage.json").write_bytes((json.dumps(coverage, indent=2, allow_nan=False) + "\n").encode("utf-8"))
     return coverage
 
 

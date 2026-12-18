@@ -1,5 +1,11 @@
 # E9 · Scaling RuntimeGuard on the existing CPU cluster
 
+## Final results
+
+**48 of 48 deployments evaluable, with all seven excluded attempts retained.** See the [scientific report](REPORT.md), [trial-level table](results/deployment.csv), [confidence intervals and figures](results/figures/tables.md), [raw observations](sessions/), [coverage register](results/analysis/coverage.json) and [restoration and deallocation](sessions/20261218T212759Z-split/power.jsonl). The historical two-vCPU protocols remain separate. External review is pending.
+
+Use the [reproduction guide](REPRODUCE.md) to check the [file digests](SHA256SUMS), run the tests and regenerate all numerical results and figures from the public archives. The following design records the initial plan. The [attempt history](REPORT.md#attempt-history-and-review-status) documents the changes during collection.
+
 ## Registered design · 18 December 2026
 
 This directory separates the E9 series from concurrent CPU and GPU work. An entry on the [roster](roster.csv) is a planned measurement. A completed trial requires a sealed attempt, raw observations and validation. Calibration is separate. This protocol does not report any outcome.
