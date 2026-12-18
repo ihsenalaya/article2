@@ -1,0 +1,198 @@
+{
+ "accounting": {
+  "attempted": 5989000,
+  "drop_count_equals_report": true,
+  "dropped_equals_report": true,
+  "node_dropped": 2707589,
+  "node_emitted": 3281428,
+  "node_generated": 5989017,
+  "off_target_events": 14,
+  "report_drop_count_delta": 2707589,
+  "report_equals_emitted": true,
+  "report_events_dropped": 2707589,
+  "report_processed": 3281428
+ },
+ "agent": {
+  "agent_cores": 0.7848844558497572,
+  "agent_mem_mib": 92.43359375,
+  "agent_system_cores": 0.010113115096999113,
+  "agent_user_cores": 0.7747714205526105,
+  "host_busy": 0.20387380191693294,
+  "window_s": 12.531351496
+ },
+ "arm": "unfixed",
+ "bench": {
+  "agent_image": "localhost/runtimeguard-r-agent@sha256:e4008ec7bf67245cbe5b161124662904c2593c5b213bdd9bc0cc56b608bccac0",
+  "cpus": {
+   "node": {
+    "allocatable": "8",
+    "capacity": "8"
+   },
+   "nproc": 2,
+   "online": "0-7",
+   "siblings": "0-1",
+   "slices": {
+    "init.scope": "0-1",
+    "kubepods.slice": "0-1",
+    "system.slice": "0-1",
+    "user.slice": "0-1"
+   },
+   "tasks": 53,
+   "unconfined": [
+    "0-1",
+    "0-7"
+   ]
+  },
+  "programs": 26,
+  "ring": {
+   "event_counters": {
+    "id": 172,
+    "max_entries": 4,
+    "type": "percpu_array"
+   },
+   "events": {
+    "id": 173,
+    "max_entries": 1048576,
+    "type": "ringbuf"
+   }
+  }
+ },
+ "boot": "c4e80180-0bc0-4d27-8702-afa9532fab23",
+ "config": "B1",
+ "counters": {
+  "absolute": {
+   "idle": {
+    "dropped": 2714082,
+    "emitted": 3324935,
+    "generated": 6039017,
+    "lsm_hook_entered": 6114226
+   },
+   "settled": {
+    "dropped": 5421671,
+    "emitted": 6606363,
+    "generated": 12028034,
+    "lsm_hook_entered": 12111309
+   }
+  },
+  "at_end_of_load": {
+   "dropped": 2707589,
+   "emitted": 3281428,
+   "generated": 5989017,
+   "lsm_hook_entered": 5994423
+  },
+  "identity_holds": true,
+  "identity_holds_at_end": true,
+  "load": {
+   "dropped": 2707589,
+   "emitted": 3281428,
+   "generated": 5989017,
+   "lsm_hook_entered": 5996031
+  },
+  "loss_fraction": 0.4520923884503918
+ },
+ "findings": [],
+ "kind": "mixed",
+ "level": "M",
+ "load": {
+  "achieved_rate": 598851.9091375516,
+  "attempted": 5989000,
+  "device": "plain",
+  "elapsed_s": 10.000803051,
+  "failed": 0,
+  "first_errno": 0,
+  "iterations": 5989000,
+  "offered_opens": null,
+  "offered_rate": 0,
+  "processes": 1,
+  "trigger": "exec"
+ },
+ "mode": "enforce",
+ "name": "rgs-b1-044-69163978",
+ "offered_rate": 0,
+ "outcome": "complete",
+ "slot": "B1-044",
+ "windows": {
+  "after": {
+   "as_expected": true,
+   "behavior": {
+    "execAllowed": 2,
+    "fileOpenAllowed": 3281425,
+    "fileOpenDenied": 1
+   },
+   "behavior_delta": {
+    "execAllowed": 0,
+    "fileOpenAllowed": 0,
+    "fileOpenDenied": 0
+   },
+   "conformance": "violation",
+   "drop_count": 5421671,
+   "drop_count_delta": 0,
+   "events_dropped": 0,
+   "expected": "violation",
+   "heartbeat": "2026-12-18T12:07:26Z",
+   "loss": false,
+   "sequence": 3,
+   "verifier": {
+    "authorized_and_compliant": false,
+    "completeness": "conformance=\"violation\" eventsDroppedSinceLastEvidence=0 dropCount=5421671",
+    "completeness_passed": true,
+    "rc": 0,
+    "valid": true
+   },
+   "verifier_as_expected": true,
+   "violation": true
+  },
+  "before": {
+   "as_expected": true,
+   "behavior": {},
+   "behavior_delta": {},
+   "conformance": "conform",
+   "drop_count": 2714082,
+   "drop_count_delta": null,
+   "events_dropped": 0,
+   "expected": "conform",
+   "heartbeat": "2026-12-18T12:06:26Z",
+   "loss": false,
+   "sequence": 1,
+   "verifier": {
+    "authorized_and_compliant": true,
+    "completeness": "conformance=\"conform\" eventsDroppedSinceLastEvidence=0 dropCount=2714082",
+    "completeness_passed": true,
+    "rc": 0,
+    "valid": true
+   },
+   "verifier_as_expected": true,
+   "violation": false
+  },
+  "during": {
+   "as_expected": true,
+   "behavior": {
+    "execAllowed": 2,
+    "fileOpenAllowed": 3281425,
+    "fileOpenDenied": 1
+   },
+   "behavior_delta": {
+    "execAllowed": 2,
+    "fileOpenAllowed": 3281425,
+    "fileOpenDenied": 1
+   },
+   "conformance": "incomplete",
+   "drop_count": 5421671,
+   "drop_count_delta": 2707589,
+   "events_dropped": 2707589,
+   "expected": "incomplete",
+   "heartbeat": "2026-12-18T12:06:56Z",
+   "loss": true,
+   "sequence": 2,
+   "verifier": {
+    "authorized_and_compliant": false,
+    "completeness": "conformance=\"incomplete\" eventsDroppedSinceLastEvidence=2707589 dropCount=5421671",
+    "completeness_passed": false,
+    "rc": 1,
+    "valid": false
+   },
+   "verifier_as_expected": true,
+   "violation": true
+  }
+ }
+}
