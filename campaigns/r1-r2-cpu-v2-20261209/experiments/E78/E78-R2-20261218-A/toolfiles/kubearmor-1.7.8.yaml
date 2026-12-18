@@ -1,0 +1,4537 @@
+# KubeArmor chart 1.7.8 rendered with helm template (non-operator mode); the controller, its webhook and its generated TLS secret are not part of this file.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kubearmor
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kubearmor
+  namespace: kubearmor
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kubearmor-relay
+  namespace: kubearmor
+---
+apiVersion: v1
+data:
+  alertThrottling: 'true'
+  defaultCapabilitiesPosture: audit
+  defaultFilePosture: audit
+  defaultNetworkPosture: audit
+  karmor.yaml: 'alertThrottling: true
+
+    defaultCapabilitiesPosture: audit
+
+    defaultFilePosture: audit
+
+    defaultNetworkPosture: audit
+
+    matchArgs: true
+
+    maxAlertPerSec: 10
+
+    throttleSec: 30
+
+    visibility: process,network
+
+    '
+  matchArgs: 'true'
+  maxAlertPerSec: '10'
+  throttleSec: '30'
+  visibility: process,network
+kind: ConfigMap
+metadata:
+  labels:
+    kubearmor-app: kubearmor-configmap
+  name: kubearmor-config
+  namespace: kubearmor
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.19.0
+  name: kubearmorclusterpolicies.security.kubearmor.com
+spec:
+  group: security.kubearmor.com
+  names:
+    kind: KubeArmorClusterPolicy
+    listKind: KubeArmorClusterPolicyList
+    plural: kubearmorclusterpolicies
+    shortNames:
+    - csp
+    singular: kubearmorclusterpolicy
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    - jsonPath: .spec.action
+      name: Action
+      priority: 10
+      type: string
+    - jsonPath: .spec.selector.matchExpressions
+      name: Selector
+      priority: 10
+      type: string
+    name: v1
+    schema:
+      openAPIV3Schema:
+        description: KubeArmorClusterPolicy is the Schema for the kubearmorclusterpolicies
+          API
+        properties:
+          apiVersion:
+            description: 'APIVersion defines the versioned schema of this representation
+              of an object.
+
+              Servers should convert recognized schemas to the latest internal value,
+              and
+
+              may reject unrecognized values.
+
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources'
+            type: string
+          kind:
+            description: 'Kind is a string value representing the REST resource this
+              object represents.
+
+              Servers may infer this from the endpoint the client submits requests
+              to.
+
+              Cannot be updated.
+
+              In CamelCase.
+
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds'
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: KubeArmorClusterPolicySpec defines the desired state of KubeArmorClusterPolicy
+            properties:
+              action:
+                enum:
+                - Allow
+                - Audit
+                - Block
+                type: string
+              apparmor:
+                type: string
+              capabilities:
+                properties:
+                  action:
+                    enum:
+                    - Allow
+                    - Audit
+                    - Block
+                    type: string
+                  matchCapabilities:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        capability:
+                          pattern: (chown|dac_override|dac_read_search|fowner|fsetid|kill|setgid|setuid|setpcap|linux_immutable|net_bind_service|net_broadcast|net_admin|net_raw|ipc_lock|ipc_owner|sys_module|sys_rawio|sys_chroot|sys_ptrace|sys_pacct|sys_admin|sys_boot|sys_nice|sys_resource|sys_time|sys_tty_config|mknod|lease|audit_write|audit_control|setfcap|mac_override|mac_admin)$
+                          type: string
+                        fromSource:
+                          items:
+                            properties:
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                            type: object
+                          type: array
+                        message:
+                          type: string
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      required:
+                      - capability
+                      type: object
+                    type: array
+                  message:
+                    type: string
+                  severity:
+                    maximum: 10
+                    minimum: 1
+                    type: integer
+                  tags:
+                    items:
+                      type: string
+                    type: array
+                type: object
+              file:
+                properties:
+                  action:
+                    enum:
+                    - Allow
+                    - Audit
+                    - Block
+                    type: string
+                  matchDirectories:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        dir:
+                          pattern: ^\/$|^\/.*\/$
+                          type: string
+                        fromSource:
+                          items:
+                            properties:
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                            type: object
+                          type: array
+                        message:
+                          type: string
+                        ownerOnly:
+                          type: boolean
+                        pts:
+                          type: boolean
+                        readOnly:
+                          type: boolean
+                        recursive:
+                          type: boolean
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      required:
+                      - dir
+                      type: object
+                    type: array
+                  matchPaths:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        fromSource:
+                          items:
+                            properties:
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                            type: object
+                          type: array
+                        message:
+                          type: string
+                        ownerOnly:
+                          type: boolean
+                        path:
+                          maxLength: 200
+                          pattern: ^\/+.*[^\/]$
+                          type: string
+                        pts:
+                          type: boolean
+                        readOnly:
+                          type: boolean
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      required:
+                      - path
+                      type: object
+                    type: array
+                  matchPatterns:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        message:
+                          type: string
+                        ownerOnly:
+                          type: boolean
+                        pattern:
+                          type: string
+                        readOnly:
+                          type: boolean
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      required:
+                      - pattern
+                      type: object
+                    type: array
+                  message:
+                    type: string
+                  severity:
+                    maximum: 10
+                    minimum: 1
+                    type: integer
+                  tags:
+                    items:
+                      type: string
+                    type: array
+                type: object
+              message:
+                type: string
+              network:
+                properties:
+                  action:
+                    enum:
+                    - Allow
+                    - Audit
+                    - Block
+                    type: string
+                  matchDNSQueries:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        domain:
+                          type: string
+                        fromSource:
+                          items:
+                            properties:
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                            type: object
+                          type: array
+                        message:
+                          type: string
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      required:
+                      - domain
+                      type: object
+                    type: array
+                  matchProtocols:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        fromSource:
+                          items:
+                            properties:
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                            type: object
+                          type: array
+                        message:
+                          type: string
+                        protocol:
+                          pattern: (tcp|TCP|udp|UDP|raw|RAW|icmp|ICMP|icmpv6|ICMPV6|sctp|SCTP|stream|STREAM|dgram|DGRAM|rdm|RDM|seqpacket|SEQPACKET|dccp|DCCP|packet|PACKET|all|ALL)$
+                          type: string
+                        pts:
+                          type: boolean
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      required:
+                      - protocol
+                      type: object
+                    type: array
+                  message:
+                    type: string
+                  severity:
+                    maximum: 10
+                    minimum: 1
+                    type: integer
+                  tags:
+                    items:
+                      type: string
+                    type: array
+                type: object
+              presets:
+                items:
+                  properties:
+                    action:
+                      enum:
+                      - Allow
+                      - Audit
+                      - Block
+                      type: string
+                    name:
+                      type: string
+                  type: object
+                type: array
+              process:
+                properties:
+                  action:
+                    enum:
+                    - Allow
+                    - Audit
+                    - Block
+                    type: string
+                  matchDirectories:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        dir:
+                          pattern: ^\/$|^\/.*\/$
+                          type: string
+                        fromSource:
+                          items:
+                            properties:
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                            type: object
+                          type: array
+                        message:
+                          type: string
+                        ownerOnly:
+                          type: boolean
+                        pts:
+                          type: boolean
+                        recursive:
+                          type: boolean
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      required:
+                      - dir
+                      type: object
+                    type: array
+                  matchPaths:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        allowedArgs:
+                          items:
+                            type: string
+                          maxItems: 20
+                          type: array
+                        execname:
+                          pattern: ^[^\/]+$
+                          type: string
+                        fromSource:
+                          items:
+                            properties:
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                            type: object
+                          type: array
+                        message:
+                          type: string
+                        ownerOnly:
+                          type: boolean
+                        path:
+                          maxLength: 200
+                          pattern: ^\/+.*[^\/]$
+                          type: string
+                        pts:
+                          type: boolean
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      type: object
+                    type: array
+                  matchPatterns:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        message:
+                          type: string
+                        ownerOnly:
+                          type: boolean
+                        pattern:
+                          type: string
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      required:
+                      - pattern
+                      type: object
+                    type: array
+                  message:
+                    type: string
+                  severity:
+                    maximum: 10
+                    minimum: 1
+                    type: integer
+                  tags:
+                    items:
+                      type: string
+                    type: array
+                type: object
+              selector:
+                properties:
+                  matchExpressions:
+                    items:
+                      properties:
+                        key:
+                          enum:
+                          - namespace
+                          - label
+                          type: string
+                        operator:
+                          enum:
+                          - In
+                          - NotIn
+                          type: string
+                        values:
+                          items:
+                            type: string
+                          type: array
+                      type: object
+                    type: array
+                type: object
+              severity:
+                maximum: 10
+                minimum: 1
+                type: integer
+              syscalls:
+                properties:
+                  matchPaths:
+                    items:
+                      properties:
+                        fromSource:
+                          items:
+                            properties:
+                              dir:
+                                type: string
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                              recursive:
+                                type: boolean
+                            type: object
+                          type: array
+                        path:
+                          pattern: (^\/+.*[^\/]$)|(^\/$|^\/.*\/$)
+                          type: string
+                        recursive:
+                          type: boolean
+                        syscall:
+                          items:
+                            enum:
+                            - read
+                            - write
+                            - open
+                            - close
+                            - stat
+                            - fstat
+                            - lstat
+                            - poll
+                            - lseek
+                            - mmap
+                            - mprotect
+                            - munmap
+                            - brk
+                            - rt_sigaction
+                            - rt_sigprocmask
+                            - rt_sigreturn
+                            - ioctl
+                            - pread64
+                            - pwrite64
+                            - readv
+                            - writev
+                            - access
+                            - pipe
+                            - select
+                            - sched_yield
+                            - mremap
+                            - msync
+                            - mincore
+                            - madvise
+                            - shmget
+                            - shmat
+                            - shmctl
+                            - dup
+                            - dup2
+                            - pause
+                            - nanosleep
+                            - getitimer
+                            - alarm
+                            - setitimer
+                            - getpid
+                            - sendfile
+                            - socket
+                            - connect
+                            - accept
+                            - sendto
+                            - recvfrom
+                            - sendmsg
+                            - recvmsg
+                            - shutdown
+                            - bind
+                            - listen
+                            - getsockname
+                            - getpeername
+                            - socketpair
+                            - setsockopt
+                            - getsockopt
+                            - clone
+                            - fork
+                            - vfork
+                            - execve
+                            - exit
+                            - wait4
+                            - kill
+                            - uname
+                            - semget
+                            - semop
+                            - semctl
+                            - shmdt
+                            - msgget
+                            - msgsnd
+                            - msgrcv
+                            - msgctl
+                            - fcntl
+                            - flock
+                            - fsync
+                            - fdatasync
+                            - truncate
+                            - ftruncate
+                            - getdents
+                            - getcwd
+                            - chdir
+                            - fchdir
+                            - rename
+                            - mkdir
+                            - rmdir
+                            - creat
+                            - link
+                            - unlink
+                            - symlink
+                            - readlink
+                            - chmod
+                            - fchmod
+                            - chown
+                            - fchown
+                            - lchown
+                            - umask
+                            - gettimeofday
+                            - getrlimit
+                            - getrusage
+                            - sysinfo
+                            - times
+                            - ptrace
+                            - getuid
+                            - syslog
+                            - getgid
+                            - setuid
+                            - setgid
+                            - geteuid
+                            - getegid
+                            - setpgid
+                            - getppid
+                            - getpgrp
+                            - setsid
+                            - setreuid
+                            - setregid
+                            - getgroups
+                            - setgroups
+                            - setresuid
+                            - getresuid
+                            - setresgid
+                            - getresgid
+                            - getpgid
+                            - setfsuid
+                            - setfsgid
+                            - getsid
+                            - capget
+                            - capset
+                            - rt_sigpending
+                            - rt_sigtimedwait
+                            - rt_sigqueueinfo
+                            - rt_sigsuspend
+                            - sigaltstack
+                            - utime
+                            - mknod
+                            - uselib
+                            - personality
+                            - ustat
+                            - statfs
+                            - fstatfs
+                            - sysfs
+                            - getpriority
+                            - setpriority
+                            - sched_setparam
+                            - sched_getparam
+                            - sched_setscheduler
+                            - sched_getscheduler
+                            - sched_get_priority_max
+                            - sched_get_priority_min
+                            - sched_rr_get_interval
+                            - mlock
+                            - munlock
+                            - mlockall
+                            - munlockall
+                            - vhangup
+                            - modify_ldt
+                            - pivot_root
+                            - _sysctl
+                            - prctl
+                            - arch_prctl
+                            - adjtimex
+                            - setrlimit
+                            - chroot
+                            - sync
+                            - acct
+                            - settimeofday
+                            - mount
+                            - umount2
+                            - swapon
+                            - swapoff
+                            - reboot
+                            - sethostname
+                            - setdomainname
+                            - iopl
+                            - ioperm
+                            - create_module
+                            - init_module
+                            - delete_module
+                            - get_kernel_syms
+                            - query_module
+                            - quotactl
+                            - nfsservctl
+                            - getpmsg
+                            - putpmsg
+                            - afs_syscall
+                            - tuxcall
+                            - security
+                            - gettid
+                            - readahead
+                            - setxattr
+                            - lsetxattr
+                            - fsetxattr
+                            - getxattr
+                            - lgetxattr
+                            - fgetxattr
+                            - listxattr
+                            - llistxattr
+                            - flistxattr
+                            - removexattr
+                            - lremovexattr
+                            - fremovexattr
+                            - tkill
+                            - time
+                            - futex
+                            - sched_setaffinity
+                            - sched_getaffinity
+                            - set_thread_area
+                            - io_setup
+                            - io_destroy
+                            - io_getevents
+                            - io_submit
+                            - io_cancel
+                            - get_thread_area
+                            - lookup_dcookie
+                            - epoll_create
+                            - epoll_ctl_old
+                            - epoll_wait_old
+                            - remap_file_pages
+                            - getdents64
+                            - set_tid_address
+                            - restart_syscall
+                            - semtimedop
+                            - fadvise64
+                            - timer_create
+                            - timer_settime
+                            - timer_gettime
+                            - timer_getoverrun
+                            - timer_delete
+                            - clock_settime
+                            - clock_gettime
+                            - clock_getres
+                            - clock_nanosleep
+                            - exit_group
+                            - epoll_wait
+                            - epoll_ctl
+                            - tgkill
+                            - utimes
+                            - vserver
+                            - mbind
+                            - set_mempolicy
+                            - get_mempolicy
+                            - mq_open
+                            - mq_unlink
+                            - mq_timedsend
+                            - mq_timedreceive
+                            - mq_notify
+                            - mq_getsetattr
+                            - kexec_load
+                            - waitid
+                            - add_key
+                            - request_key
+                            - keyctl
+                            - ioprio_set
+                            - ioprio_get
+                            - inotify_init
+                            - inotify_add_watch
+                            - inotify_rm_watch
+                            - migrate_pages
+                            - openat
+                            - mkdirat
+                            - mknodat
+                            - fchownat
+                            - futimesat
+                            - newfstatat
+                            - unlinkat
+                            - renameat
+                            - linkat
+                            - symlinkat
+                            - readlinkat
+                            - fchmodat
+                            - faccessat
+                            - pselect6
+                            - ppoll
+                            - unshare
+                            - set_robust_list
+                            - get_robust_list
+                            - splice
+                            - tee
+                            - sync_file_range
+                            - vmsplice
+                            - move_pages
+                            - utimensat
+                            - epoll_pwait
+                            - signalfd
+                            - timerfd_create
+                            - eventfd
+                            - fallocate
+                            - timerfd_settime
+                            - timerfd_gettime
+                            - accept4
+                            - signalfd4
+                            - eventfd2
+                            - epoll_create1
+                            - dup3
+                            - pipe2
+                            - inotify_init1
+                            - preadv
+                            - pwritev
+                            - rt_tgsigqueueinfo
+                            - perf_event_open
+                            - recvmmsg
+                            - fanotify_init
+                            - fanotify_mark
+                            - prlimit64
+                            - name_to_handle_at
+                            - open_by_handle_at
+                            - clock_adjtime
+                            - syncfs
+                            - sendmmsg
+                            - setns
+                            - getcpu
+                            - process_vm_readv
+                            - process_vm_writev
+                            - kcmp
+                            - finit_module
+                            - sched_setattr
+                            - sched_getattr
+                            - renameat2
+                            - seccomp
+                            - getrandom
+                            - memfd_create
+                            - kexec_file_load
+                            - bpf
+                            - execveat
+                            - userfaultfd
+                            - membarrier
+                            - mlock2
+                            - copy_file_range
+                            - preadv2
+                            - pwritev2
+                            - pkey_mprotect
+                            - pkey_alloc
+                            - pkey_free
+                            - statx
+                            - io_pgetevents
+                            - rseq
+                            type: string
+                          type: array
+                      type: object
+                    type: array
+                  matchSyscalls:
+                    items:
+                      properties:
+                        fromSource:
+                          items:
+                            properties:
+                              dir:
+                                type: string
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                              recursive:
+                                type: boolean
+                            type: object
+                          type: array
+                        syscall:
+                          items:
+                            enum:
+                            - read
+                            - write
+                            - open
+                            - close
+                            - stat
+                            - fstat
+                            - lstat
+                            - poll
+                            - lseek
+                            - mmap
+                            - mprotect
+                            - munmap
+                            - brk
+                            - rt_sigaction
+                            - rt_sigprocmask
+                            - rt_sigreturn
+                            - ioctl
+                            - pread64
+                            - pwrite64
+                            - readv
+                            - writev
+                            - access
+                            - pipe
+                            - select
+                            - sched_yield
+                            - mremap
+                            - msync
+                            - mincore
+                            - madvise
+                            - shmget
+                            - shmat
+                            - shmctl
+                            - dup
+                            - dup2
+                            - pause
+                            - nanosleep
+                            - getitimer
+                            - alarm
+                            - setitimer
+                            - getpid
+                            - sendfile
+                            - socket
+                            - connect
+                            - accept
+                            - sendto
+                            - recvfrom
+                            - sendmsg
+                            - recvmsg
+                            - shutdown
+                            - bind
+                            - listen
+                            - getsockname
+                            - getpeername
+                            - socketpair
+                            - setsockopt
+                            - getsockopt
+                            - clone
+                            - fork
+                            - vfork
+                            - execve
+                            - exit
+                            - wait4
+                            - kill
+                            - uname
+                            - semget
+                            - semop
+                            - semctl
+                            - shmdt
+                            - msgget
+                            - msgsnd
+                            - msgrcv
+                            - msgctl
+                            - fcntl
+                            - flock
+                            - fsync
+                            - fdatasync
+                            - truncate
+                            - ftruncate
+                            - getdents
+                            - getcwd
+                            - chdir
+                            - fchdir
+                            - rename
+                            - mkdir
+                            - rmdir
+                            - creat
+                            - link
+                            - unlink
+                            - symlink
+                            - readlink
+                            - chmod
+                            - fchmod
+                            - chown
+                            - fchown
+                            - lchown
+                            - umask
+                            - gettimeofday
+                            - getrlimit
+                            - getrusage
+                            - sysinfo
+                            - times
+                            - ptrace
+                            - getuid
+                            - syslog
+                            - getgid
+                            - setuid
+                            - setgid
+                            - geteuid
+                            - getegid
+                            - setpgid
+                            - getppid
+                            - getpgrp
+                            - setsid
+                            - setreuid
+                            - setregid
+                            - getgroups
+                            - setgroups
+                            - setresuid
+                            - getresuid
+                            - setresgid
+                            - getresgid
+                            - getpgid
+                            - setfsuid
+                            - setfsgid
+                            - getsid
+                            - capget
+                            - capset
+                            - rt_sigpending
+                            - rt_sigtimedwait
+                            - rt_sigqueueinfo
+                            - rt_sigsuspend
+                            - sigaltstack
+                            - utime
+                            - mknod
+                            - uselib
+                            - personality
+                            - ustat
+                            - statfs
+                            - fstatfs
+                            - sysfs
+                            - getpriority
+                            - setpriority
+                            - sched_setparam
+                            - sched_getparam
+                            - sched_setscheduler
+                            - sched_getscheduler
+                            - sched_get_priority_max
+                            - sched_get_priority_min
+                            - sched_rr_get_interval
+                            - mlock
+                            - munlock
+                            - mlockall
+                            - munlockall
+                            - vhangup
+                            - modify_ldt
+                            - pivot_root
+                            - _sysctl
+                            - prctl
+                            - arch_prctl
+                            - adjtimex
+                            - setrlimit
+                            - chroot
+                            - sync
+                            - acct
+                            - settimeofday
+                            - mount
+                            - umount2
+                            - swapon
+                            - swapoff
+                            - reboot
+                            - sethostname
+                            - setdomainname
+                            - iopl
+                            - ioperm
+                            - create_module
+                            - init_module
+                            - delete_module
+                            - get_kernel_syms
+                            - query_module
+                            - quotactl
+                            - nfsservctl
+                            - getpmsg
+                            - putpmsg
+                            - afs_syscall
+                            - tuxcall
+                            - security
+                            - gettid
+                            - readahead
+                            - setxattr
+                            - lsetxattr
+                            - fsetxattr
+                            - getxattr
+                            - lgetxattr
+                            - fgetxattr
+                            - listxattr
+                            - llistxattr
+                            - flistxattr
+                            - removexattr
+                            - lremovexattr
+                            - fremovexattr
+                            - tkill
+                            - time
+                            - futex
+                            - sched_setaffinity
+                            - sched_getaffinity
+                            - set_thread_area
+                            - io_setup
+                            - io_destroy
+                            - io_getevents
+                            - io_submit
+                            - io_cancel
+                            - get_thread_area
+                            - lookup_dcookie
+                            - epoll_create
+                            - epoll_ctl_old
+                            - epoll_wait_old
+                            - remap_file_pages
+                            - getdents64
+                            - set_tid_address
+                            - restart_syscall
+                            - semtimedop
+                            - fadvise64
+                            - timer_create
+                            - timer_settime
+                            - timer_gettime
+                            - timer_getoverrun
+                            - timer_delete
+                            - clock_settime
+                            - clock_gettime
+                            - clock_getres
+                            - clock_nanosleep
+                            - exit_group
+                            - epoll_wait
+                            - epoll_ctl
+                            - tgkill
+                            - utimes
+                            - vserver
+                            - mbind
+                            - set_mempolicy
+                            - get_mempolicy
+                            - mq_open
+                            - mq_unlink
+                            - mq_timedsend
+                            - mq_timedreceive
+                            - mq_notify
+                            - mq_getsetattr
+                            - kexec_load
+                            - waitid
+                            - add_key
+                            - request_key
+                            - keyctl
+                            - ioprio_set
+                            - ioprio_get
+                            - inotify_init
+                            - inotify_add_watch
+                            - inotify_rm_watch
+                            - migrate_pages
+                            - openat
+                            - mkdirat
+                            - mknodat
+                            - fchownat
+                            - futimesat
+                            - newfstatat
+                            - unlinkat
+                            - renameat
+                            - linkat
+                            - symlinkat
+                            - readlinkat
+                            - fchmodat
+                            - faccessat
+                            - pselect6
+                            - ppoll
+                            - unshare
+                            - set_robust_list
+                            - get_robust_list
+                            - splice
+                            - tee
+                            - sync_file_range
+                            - vmsplice
+                            - move_pages
+                            - utimensat
+                            - epoll_pwait
+                            - signalfd
+                            - timerfd_create
+                            - eventfd
+                            - fallocate
+                            - timerfd_settime
+                            - timerfd_gettime
+                            - accept4
+                            - signalfd4
+                            - eventfd2
+                            - epoll_create1
+                            - dup3
+                            - pipe2
+                            - inotify_init1
+                            - preadv
+                            - pwritev
+                            - rt_tgsigqueueinfo
+                            - perf_event_open
+                            - recvmmsg
+                            - fanotify_init
+                            - fanotify_mark
+                            - prlimit64
+                            - name_to_handle_at
+                            - open_by_handle_at
+                            - clock_adjtime
+                            - syncfs
+                            - sendmmsg
+                            - setns
+                            - getcpu
+                            - process_vm_readv
+                            - process_vm_writev
+                            - kcmp
+                            - finit_module
+                            - sched_setattr
+                            - sched_getattr
+                            - renameat2
+                            - seccomp
+                            - getrandom
+                            - memfd_create
+                            - kexec_file_load
+                            - bpf
+                            - execveat
+                            - userfaultfd
+                            - membarrier
+                            - mlock2
+                            - copy_file_range
+                            - preadv2
+                            - pwritev2
+                            - pkey_mprotect
+                            - pkey_alloc
+                            - pkey_free
+                            - statx
+                            - io_pgetevents
+                            - rseq
+                            type: string
+                          type: array
+                      type: object
+                    type: array
+                  message:
+                    type: string
+                  severity:
+                    maximum: 10
+                    minimum: 1
+                    type: integer
+                  tags:
+                    items:
+                      type: string
+                    type: array
+                type: object
+              tags:
+                items:
+                  type: string
+                type: array
+            type: object
+          status:
+            description: KubeArmorClusterPolicyStatus defines the observed state of
+              KubeArmorCLusterPolicy
+            properties:
+              status:
+                type: string
+            type: object
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.19.0
+  name: kubearmorhostpolicies.security.kubearmor.com
+spec:
+  group: security.kubearmor.com
+  names:
+    kind: KubeArmorHostPolicy
+    listKind: KubeArmorHostPolicyList
+    plural: kubearmorhostpolicies
+    shortNames:
+    - hsp
+    singular: kubearmorhostpolicy
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    - jsonPath: .spec.action
+      name: Action
+      priority: 10
+      type: string
+    - jsonPath: .spec.nodeSelector.matchLabels
+      name: Selector
+      priority: 10
+      type: string
+    name: v1
+    schema:
+      openAPIV3Schema:
+        description: KubeArmorHostPolicy is the Schema for the kubearmorhostpolicies
+          API
+        properties:
+          apiVersion:
+            description: 'APIVersion defines the versioned schema of this representation
+              of an object.
+
+              Servers should convert recognized schemas to the latest internal value,
+              and
+
+              may reject unrecognized values.
+
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources'
+            type: string
+          kind:
+            description: 'Kind is a string value representing the REST resource this
+              object represents.
+
+              Servers may infer this from the endpoint the client submits requests
+              to.
+
+              Cannot be updated.
+
+              In CamelCase.
+
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds'
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: KubeArmorHostPolicySpec defines the desired state of KubeArmorHostPolicy
+            properties:
+              action:
+                enum:
+                - Allow
+                - Audit
+                - Block
+                type: string
+              apparmor:
+                type: string
+              capabilities:
+                properties:
+                  action:
+                    enum:
+                    - Allow
+                    - Audit
+                    - Block
+                    type: string
+                  matchCapabilities:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        capability:
+                          pattern: (chown|dac_override|dac_read_search|fowner|fsetid|kill|setgid|setuid|setpcap|linux_immutable|net_bind_service|net_broadcast|net_admin|net_raw|ipc_lock|ipc_owner|sys_module|sys_rawio|sys_chroot|sys_ptrace|sys_pacct|sys_admin|sys_boot|sys_nice|sys_resource|sys_time|sys_tty_config|mknod|lease|audit_write|audit_control|setfcap|mac_override|mac_admin)$
+                          type: string
+                        fromSource:
+                          items:
+                            properties:
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                            type: object
+                          type: array
+                        message:
+                          type: string
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      required:
+                      - capability
+                      - fromSource
+                      type: object
+                    type: array
+                  message:
+                    type: string
+                  severity:
+                    maximum: 10
+                    minimum: 1
+                    type: integer
+                  tags:
+                    items:
+                      type: string
+                    type: array
+                type: object
+              device:
+                properties:
+                  action:
+                    enum:
+                    - Allow
+                    - Audit
+                    - Block
+                    type: string
+                  matchDevice:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        class:
+                          type: string
+                        level:
+                          format: int32
+                          minimum: 1
+                          type: integer
+                        message:
+                          type: string
+                        protocol:
+                          format: int32
+                          type: integer
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        subClass:
+                          format: int32
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      required:
+                      - class
+                      type: object
+                    type: array
+                  message:
+                    type: string
+                  severity:
+                    maximum: 10
+                    minimum: 1
+                    type: integer
+                  tags:
+                    items:
+                      type: string
+                    type: array
+                type: object
+              file:
+                properties:
+                  action:
+                    enum:
+                    - Allow
+                    - Audit
+                    - Block
+                    type: string
+                  matchDirectories:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        dir:
+                          pattern: ^\/$|^\/.*\/$
+                          type: string
+                        fromSource:
+                          items:
+                            properties:
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                            type: object
+                          type: array
+                        message:
+                          type: string
+                        ownerOnly:
+                          type: boolean
+                        pts:
+                          type: boolean
+                        readOnly:
+                          type: boolean
+                        recursive:
+                          type: boolean
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      required:
+                      - dir
+                      type: object
+                    type: array
+                  matchPaths:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        fromSource:
+                          items:
+                            properties:
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                            type: object
+                          type: array
+                        message:
+                          type: string
+                        ownerOnly:
+                          type: boolean
+                        path:
+                          maxLength: 200
+                          pattern: ^\/+.*[^\/]$
+                          type: string
+                        pts:
+                          type: boolean
+                        readOnly:
+                          type: boolean
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      required:
+                      - path
+                      type: object
+                    type: array
+                  matchPatterns:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        message:
+                          type: string
+                        ownerOnly:
+                          type: boolean
+                        pattern:
+                          type: string
+                        readOnly:
+                          type: boolean
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      required:
+                      - pattern
+                      type: object
+                    type: array
+                  message:
+                    type: string
+                  severity:
+                    maximum: 10
+                    minimum: 1
+                    type: integer
+                  tags:
+                    items:
+                      type: string
+                    type: array
+                type: object
+              message:
+                type: string
+              network:
+                properties:
+                  action:
+                    enum:
+                    - Allow
+                    - Audit
+                    - Block
+                    type: string
+                  matchDNSQueries:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        domain:
+                          type: string
+                        fromSource:
+                          items:
+                            properties:
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                            type: object
+                          type: array
+                        message:
+                          type: string
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      required:
+                      - domain
+                      type: object
+                    type: array
+                  matchProtocols:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        fromSource:
+                          items:
+                            properties:
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                            type: object
+                          type: array
+                        message:
+                          type: string
+                        protocol:
+                          pattern: (tcp|TCP|udp|UDP|raw|RAW|icmp|ICMP|icmpv6|ICMPV6|sctp|SCTP|stream|STREAM|dgram|DGRAM|rdm|RDM|seqpacket|SEQPACKET|dccp|DCCP|packet|PACKET|all|ALL)$
+                          type: string
+                        pts:
+                          type: boolean
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      required:
+                      - fromSource
+                      - protocol
+                      type: object
+                    type: array
+                  message:
+                    type: string
+                  severity:
+                    maximum: 10
+                    minimum: 1
+                    type: integer
+                  tags:
+                    items:
+                      type: string
+                    type: array
+                type: object
+              nodeSelector:
+                properties:
+                  matchLabels:
+                    additionalProperties:
+                      type: string
+                    type: object
+                type: object
+              process:
+                properties:
+                  action:
+                    enum:
+                    - Allow
+                    - Audit
+                    - Block
+                    type: string
+                  matchDirectories:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        dir:
+                          pattern: ^\/$|^\/.*\/$
+                          type: string
+                        fromSource:
+                          items:
+                            properties:
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                            type: object
+                          type: array
+                        message:
+                          type: string
+                        ownerOnly:
+                          type: boolean
+                        pts:
+                          type: boolean
+                        recursive:
+                          type: boolean
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      required:
+                      - dir
+                      type: object
+                    type: array
+                  matchPaths:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        allowedArgs:
+                          items:
+                            type: string
+                          maxItems: 20
+                          type: array
+                        execname:
+                          pattern: ^[^\/]+$
+                          type: string
+                        fromSource:
+                          items:
+                            properties:
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                            type: object
+                          type: array
+                        message:
+                          type: string
+                        ownerOnly:
+                          type: boolean
+                        path:
+                          maxLength: 200
+                          pattern: ^\/+.*[^\/]$
+                          type: string
+                        pts:
+                          type: boolean
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      type: object
+                    type: array
+                  matchPatterns:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        message:
+                          type: string
+                        ownerOnly:
+                          type: boolean
+                        pattern:
+                          type: string
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      required:
+                      - pattern
+                      type: object
+                    type: array
+                  message:
+                    type: string
+                  severity:
+                    maximum: 10
+                    minimum: 1
+                    type: integer
+                  tags:
+                    items:
+                      type: string
+                    type: array
+                type: object
+              severity:
+                maximum: 10
+                minimum: 1
+                type: integer
+              syscalls:
+                properties:
+                  matchPaths:
+                    items:
+                      properties:
+                        fromSource:
+                          items:
+                            properties:
+                              dir:
+                                type: string
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                              recursive:
+                                type: boolean
+                            type: object
+                          type: array
+                        path:
+                          pattern: (^\/+.*[^\/]$)|(^\/$|^\/.*\/$)
+                          type: string
+                        recursive:
+                          type: boolean
+                        syscall:
+                          items:
+                            enum:
+                            - read
+                            - write
+                            - open
+                            - close
+                            - stat
+                            - fstat
+                            - lstat
+                            - poll
+                            - lseek
+                            - mmap
+                            - mprotect
+                            - munmap
+                            - brk
+                            - rt_sigaction
+                            - rt_sigprocmask
+                            - rt_sigreturn
+                            - ioctl
+                            - pread64
+                            - pwrite64
+                            - readv
+                            - writev
+                            - access
+                            - pipe
+                            - select
+                            - sched_yield
+                            - mremap
+                            - msync
+                            - mincore
+                            - madvise
+                            - shmget
+                            - shmat
+                            - shmctl
+                            - dup
+                            - dup2
+                            - pause
+                            - nanosleep
+                            - getitimer
+                            - alarm
+                            - setitimer
+                            - getpid
+                            - sendfile
+                            - socket
+                            - connect
+                            - accept
+                            - sendto
+                            - recvfrom
+                            - sendmsg
+                            - recvmsg
+                            - shutdown
+                            - bind
+                            - listen
+                            - getsockname
+                            - getpeername
+                            - socketpair
+                            - setsockopt
+                            - getsockopt
+                            - clone
+                            - fork
+                            - vfork
+                            - execve
+                            - exit
+                            - wait4
+                            - kill
+                            - uname
+                            - semget
+                            - semop
+                            - semctl
+                            - shmdt
+                            - msgget
+                            - msgsnd
+                            - msgrcv
+                            - msgctl
+                            - fcntl
+                            - flock
+                            - fsync
+                            - fdatasync
+                            - truncate
+                            - ftruncate
+                            - getdents
+                            - getcwd
+                            - chdir
+                            - fchdir
+                            - rename
+                            - mkdir
+                            - rmdir
+                            - creat
+                            - link
+                            - unlink
+                            - symlink
+                            - readlink
+                            - chmod
+                            - fchmod
+                            - chown
+                            - fchown
+                            - lchown
+                            - umask
+                            - gettimeofday
+                            - getrlimit
+                            - getrusage
+                            - sysinfo
+                            - times
+                            - ptrace
+                            - getuid
+                            - syslog
+                            - getgid
+                            - setuid
+                            - setgid
+                            - geteuid
+                            - getegid
+                            - setpgid
+                            - getppid
+                            - getpgrp
+                            - setsid
+                            - setreuid
+                            - setregid
+                            - getgroups
+                            - setgroups
+                            - setresuid
+                            - getresuid
+                            - setresgid
+                            - getresgid
+                            - getpgid
+                            - setfsuid
+                            - setfsgid
+                            - getsid
+                            - capget
+                            - capset
+                            - rt_sigpending
+                            - rt_sigtimedwait
+                            - rt_sigqueueinfo
+                            - rt_sigsuspend
+                            - sigaltstack
+                            - utime
+                            - mknod
+                            - uselib
+                            - personality
+                            - ustat
+                            - statfs
+                            - fstatfs
+                            - sysfs
+                            - getpriority
+                            - setpriority
+                            - sched_setparam
+                            - sched_getparam
+                            - sched_setscheduler
+                            - sched_getscheduler
+                            - sched_get_priority_max
+                            - sched_get_priority_min
+                            - sched_rr_get_interval
+                            - mlock
+                            - munlock
+                            - mlockall
+                            - munlockall
+                            - vhangup
+                            - modify_ldt
+                            - pivot_root
+                            - _sysctl
+                            - prctl
+                            - arch_prctl
+                            - adjtimex
+                            - setrlimit
+                            - chroot
+                            - sync
+                            - acct
+                            - settimeofday
+                            - mount
+                            - umount2
+                            - swapon
+                            - swapoff
+                            - reboot
+                            - sethostname
+                            - setdomainname
+                            - iopl
+                            - ioperm
+                            - create_module
+                            - init_module
+                            - delete_module
+                            - get_kernel_syms
+                            - query_module
+                            - quotactl
+                            - nfsservctl
+                            - getpmsg
+                            - putpmsg
+                            - afs_syscall
+                            - tuxcall
+                            - security
+                            - gettid
+                            - readahead
+                            - setxattr
+                            - lsetxattr
+                            - fsetxattr
+                            - getxattr
+                            - lgetxattr
+                            - fgetxattr
+                            - listxattr
+                            - llistxattr
+                            - flistxattr
+                            - removexattr
+                            - lremovexattr
+                            - fremovexattr
+                            - tkill
+                            - time
+                            - futex
+                            - sched_setaffinity
+                            - sched_getaffinity
+                            - set_thread_area
+                            - io_setup
+                            - io_destroy
+                            - io_getevents
+                            - io_submit
+                            - io_cancel
+                            - get_thread_area
+                            - lookup_dcookie
+                            - epoll_create
+                            - epoll_ctl_old
+                            - epoll_wait_old
+                            - remap_file_pages
+                            - getdents64
+                            - set_tid_address
+                            - restart_syscall
+                            - semtimedop
+                            - fadvise64
+                            - timer_create
+                            - timer_settime
+                            - timer_gettime
+                            - timer_getoverrun
+                            - timer_delete
+                            - clock_settime
+                            - clock_gettime
+                            - clock_getres
+                            - clock_nanosleep
+                            - exit_group
+                            - epoll_wait
+                            - epoll_ctl
+                            - tgkill
+                            - utimes
+                            - vserver
+                            - mbind
+                            - set_mempolicy
+                            - get_mempolicy
+                            - mq_open
+                            - mq_unlink
+                            - mq_timedsend
+                            - mq_timedreceive
+                            - mq_notify
+                            - mq_getsetattr
+                            - kexec_load
+                            - waitid
+                            - add_key
+                            - request_key
+                            - keyctl
+                            - ioprio_set
+                            - ioprio_get
+                            - inotify_init
+                            - inotify_add_watch
+                            - inotify_rm_watch
+                            - migrate_pages
+                            - openat
+                            - mkdirat
+                            - mknodat
+                            - fchownat
+                            - futimesat
+                            - newfstatat
+                            - unlinkat
+                            - renameat
+                            - linkat
+                            - symlinkat
+                            - readlinkat
+                            - fchmodat
+                            - faccessat
+                            - pselect6
+                            - ppoll
+                            - unshare
+                            - set_robust_list
+                            - get_robust_list
+                            - splice
+                            - tee
+                            - sync_file_range
+                            - vmsplice
+                            - move_pages
+                            - utimensat
+                            - epoll_pwait
+                            - signalfd
+                            - timerfd_create
+                            - eventfd
+                            - fallocate
+                            - timerfd_settime
+                            - timerfd_gettime
+                            - accept4
+                            - signalfd4
+                            - eventfd2
+                            - epoll_create1
+                            - dup3
+                            - pipe2
+                            - inotify_init1
+                            - preadv
+                            - pwritev
+                            - rt_tgsigqueueinfo
+                            - perf_event_open
+                            - recvmmsg
+                            - fanotify_init
+                            - fanotify_mark
+                            - prlimit64
+                            - name_to_handle_at
+                            - open_by_handle_at
+                            - clock_adjtime
+                            - syncfs
+                            - sendmmsg
+                            - setns
+                            - getcpu
+                            - process_vm_readv
+                            - process_vm_writev
+                            - kcmp
+                            - finit_module
+                            - sched_setattr
+                            - sched_getattr
+                            - renameat2
+                            - seccomp
+                            - getrandom
+                            - memfd_create
+                            - kexec_file_load
+                            - bpf
+                            - execveat
+                            - userfaultfd
+                            - membarrier
+                            - mlock2
+                            - copy_file_range
+                            - preadv2
+                            - pwritev2
+                            - pkey_mprotect
+                            - pkey_alloc
+                            - pkey_free
+                            - statx
+                            - io_pgetevents
+                            - rseq
+                            type: string
+                          type: array
+                      type: object
+                    type: array
+                  matchSyscalls:
+                    items:
+                      properties:
+                        fromSource:
+                          items:
+                            properties:
+                              dir:
+                                type: string
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                              recursive:
+                                type: boolean
+                            type: object
+                          type: array
+                        syscall:
+                          items:
+                            enum:
+                            - read
+                            - write
+                            - open
+                            - close
+                            - stat
+                            - fstat
+                            - lstat
+                            - poll
+                            - lseek
+                            - mmap
+                            - mprotect
+                            - munmap
+                            - brk
+                            - rt_sigaction
+                            - rt_sigprocmask
+                            - rt_sigreturn
+                            - ioctl
+                            - pread64
+                            - pwrite64
+                            - readv
+                            - writev
+                            - access
+                            - pipe
+                            - select
+                            - sched_yield
+                            - mremap
+                            - msync
+                            - mincore
+                            - madvise
+                            - shmget
+                            - shmat
+                            - shmctl
+                            - dup
+                            - dup2
+                            - pause
+                            - nanosleep
+                            - getitimer
+                            - alarm
+                            - setitimer
+                            - getpid
+                            - sendfile
+                            - socket
+                            - connect
+                            - accept
+                            - sendto
+                            - recvfrom
+                            - sendmsg
+                            - recvmsg
+                            - shutdown
+                            - bind
+                            - listen
+                            - getsockname
+                            - getpeername
+                            - socketpair
+                            - setsockopt
+                            - getsockopt
+                            - clone
+                            - fork
+                            - vfork
+                            - execve
+                            - exit
+                            - wait4
+                            - kill
+                            - uname
+                            - semget
+                            - semop
+                            - semctl
+                            - shmdt
+                            - msgget
+                            - msgsnd
+                            - msgrcv
+                            - msgctl
+                            - fcntl
+                            - flock
+                            - fsync
+                            - fdatasync
+                            - truncate
+                            - ftruncate
+                            - getdents
+                            - getcwd
+                            - chdir
+                            - fchdir
+                            - rename
+                            - mkdir
+                            - rmdir
+                            - creat
+                            - link
+                            - unlink
+                            - symlink
+                            - readlink
+                            - chmod
+                            - fchmod
+                            - chown
+                            - fchown
+                            - lchown
+                            - umask
+                            - gettimeofday
+                            - getrlimit
+                            - getrusage
+                            - sysinfo
+                            - times
+                            - ptrace
+                            - getuid
+                            - syslog
+                            - getgid
+                            - setuid
+                            - setgid
+                            - geteuid
+                            - getegid
+                            - setpgid
+                            - getppid
+                            - getpgrp
+                            - setsid
+                            - setreuid
+                            - setregid
+                            - getgroups
+                            - setgroups
+                            - setresuid
+                            - getresuid
+                            - setresgid
+                            - getresgid
+                            - getpgid
+                            - setfsuid
+                            - setfsgid
+                            - getsid
+                            - capget
+                            - capset
+                            - rt_sigpending
+                            - rt_sigtimedwait
+                            - rt_sigqueueinfo
+                            - rt_sigsuspend
+                            - sigaltstack
+                            - utime
+                            - mknod
+                            - uselib
+                            - personality
+                            - ustat
+                            - statfs
+                            - fstatfs
+                            - sysfs
+                            - getpriority
+                            - setpriority
+                            - sched_setparam
+                            - sched_getparam
+                            - sched_setscheduler
+                            - sched_getscheduler
+                            - sched_get_priority_max
+                            - sched_get_priority_min
+                            - sched_rr_get_interval
+                            - mlock
+                            - munlock
+                            - mlockall
+                            - munlockall
+                            - vhangup
+                            - modify_ldt
+                            - pivot_root
+                            - _sysctl
+                            - prctl
+                            - arch_prctl
+                            - adjtimex
+                            - setrlimit
+                            - chroot
+                            - sync
+                            - acct
+                            - settimeofday
+                            - mount
+                            - umount2
+                            - swapon
+                            - swapoff
+                            - reboot
+                            - sethostname
+                            - setdomainname
+                            - iopl
+                            - ioperm
+                            - create_module
+                            - init_module
+                            - delete_module
+                            - get_kernel_syms
+                            - query_module
+                            - quotactl
+                            - nfsservctl
+                            - getpmsg
+                            - putpmsg
+                            - afs_syscall
+                            - tuxcall
+                            - security
+                            - gettid
+                            - readahead
+                            - setxattr
+                            - lsetxattr
+                            - fsetxattr
+                            - getxattr
+                            - lgetxattr
+                            - fgetxattr
+                            - listxattr
+                            - llistxattr
+                            - flistxattr
+                            - removexattr
+                            - lremovexattr
+                            - fremovexattr
+                            - tkill
+                            - time
+                            - futex
+                            - sched_setaffinity
+                            - sched_getaffinity
+                            - set_thread_area
+                            - io_setup
+                            - io_destroy
+                            - io_getevents
+                            - io_submit
+                            - io_cancel
+                            - get_thread_area
+                            - lookup_dcookie
+                            - epoll_create
+                            - epoll_ctl_old
+                            - epoll_wait_old
+                            - remap_file_pages
+                            - getdents64
+                            - set_tid_address
+                            - restart_syscall
+                            - semtimedop
+                            - fadvise64
+                            - timer_create
+                            - timer_settime
+                            - timer_gettime
+                            - timer_getoverrun
+                            - timer_delete
+                            - clock_settime
+                            - clock_gettime
+                            - clock_getres
+                            - clock_nanosleep
+                            - exit_group
+                            - epoll_wait
+                            - epoll_ctl
+                            - tgkill
+                            - utimes
+                            - vserver
+                            - mbind
+                            - set_mempolicy
+                            - get_mempolicy
+                            - mq_open
+                            - mq_unlink
+                            - mq_timedsend
+                            - mq_timedreceive
+                            - mq_notify
+                            - mq_getsetattr
+                            - kexec_load
+                            - waitid
+                            - add_key
+                            - request_key
+                            - keyctl
+                            - ioprio_set
+                            - ioprio_get
+                            - inotify_init
+                            - inotify_add_watch
+                            - inotify_rm_watch
+                            - migrate_pages
+                            - openat
+                            - mkdirat
+                            - mknodat
+                            - fchownat
+                            - futimesat
+                            - newfstatat
+                            - unlinkat
+                            - renameat
+                            - linkat
+                            - symlinkat
+                            - readlinkat
+                            - fchmodat
+                            - faccessat
+                            - pselect6
+                            - ppoll
+                            - unshare
+                            - set_robust_list
+                            - get_robust_list
+                            - splice
+                            - tee
+                            - sync_file_range
+                            - vmsplice
+                            - move_pages
+                            - utimensat
+                            - epoll_pwait
+                            - signalfd
+                            - timerfd_create
+                            - eventfd
+                            - fallocate
+                            - timerfd_settime
+                            - timerfd_gettime
+                            - accept4
+                            - signalfd4
+                            - eventfd2
+                            - epoll_create1
+                            - dup3
+                            - pipe2
+                            - inotify_init1
+                            - preadv
+                            - pwritev
+                            - rt_tgsigqueueinfo
+                            - perf_event_open
+                            - recvmmsg
+                            - fanotify_init
+                            - fanotify_mark
+                            - prlimit64
+                            - name_to_handle_at
+                            - open_by_handle_at
+                            - clock_adjtime
+                            - syncfs
+                            - sendmmsg
+                            - setns
+                            - getcpu
+                            - process_vm_readv
+                            - process_vm_writev
+                            - kcmp
+                            - finit_module
+                            - sched_setattr
+                            - sched_getattr
+                            - renameat2
+                            - seccomp
+                            - getrandom
+                            - memfd_create
+                            - kexec_file_load
+                            - bpf
+                            - execveat
+                            - userfaultfd
+                            - membarrier
+                            - mlock2
+                            - copy_file_range
+                            - preadv2
+                            - pwritev2
+                            - pkey_mprotect
+                            - pkey_alloc
+                            - pkey_free
+                            - statx
+                            - io_pgetevents
+                            - rseq
+                            type: string
+                          type: array
+                      type: object
+                    type: array
+                  message:
+                    type: string
+                  severity:
+                    maximum: 10
+                    minimum: 1
+                    type: integer
+                  tags:
+                    items:
+                      type: string
+                    type: array
+                type: object
+              tags:
+                items:
+                  type: string
+                type: array
+            required:
+            - nodeSelector
+            type: object
+          status:
+            description: KubeArmorHostPolicyStatus defines the observed state of KubeArmorHostPolicy
+            properties:
+              status:
+                type: string
+            type: object
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.19.0
+  name: kubearmorpolicies.security.kubearmor.com
+spec:
+  group: security.kubearmor.com
+  names:
+    kind: KubeArmorPolicy
+    listKind: KubeArmorPolicyList
+    plural: kubearmorpolicies
+    shortNames:
+    - ksp
+    singular: kubearmorpolicy
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    - jsonPath: .spec.action
+      name: Action
+      priority: 10
+      type: string
+    - jsonPath: .spec.selector.matchLabels
+      name: Selector
+      priority: 10
+      type: string
+    name: v1
+    schema:
+      openAPIV3Schema:
+        description: KubeArmorPolicy is the Schema for the kubearmorpolicies API
+        properties:
+          apiVersion:
+            description: 'APIVersion defines the versioned schema of this representation
+              of an object.
+
+              Servers should convert recognized schemas to the latest internal value,
+              and
+
+              may reject unrecognized values.
+
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources'
+            type: string
+          kind:
+            description: 'Kind is a string value representing the REST resource this
+              object represents.
+
+              Servers may infer this from the endpoint the client submits requests
+              to.
+
+              Cannot be updated.
+
+              In CamelCase.
+
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds'
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: KubeArmorPolicySpec defines the desired state of KubeArmorPolicy
+            properties:
+              action:
+                enum:
+                - Allow
+                - Audit
+                - Block
+                type: string
+              apparmor:
+                type: string
+              capabilities:
+                properties:
+                  action:
+                    enum:
+                    - Allow
+                    - Audit
+                    - Block
+                    type: string
+                  matchCapabilities:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        capability:
+                          pattern: (chown|dac_override|dac_read_search|fowner|fsetid|kill|setgid|setuid|setpcap|linux_immutable|net_bind_service|net_broadcast|net_admin|net_raw|ipc_lock|ipc_owner|sys_module|sys_rawio|sys_chroot|sys_ptrace|sys_pacct|sys_admin|sys_boot|sys_nice|sys_resource|sys_time|sys_tty_config|mknod|lease|audit_write|audit_control|setfcap|mac_override|mac_admin)$
+                          type: string
+                        fromSource:
+                          items:
+                            properties:
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                            type: object
+                          type: array
+                        message:
+                          type: string
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      required:
+                      - capability
+                      type: object
+                    type: array
+                  message:
+                    type: string
+                  severity:
+                    maximum: 10
+                    minimum: 1
+                    type: integer
+                  tags:
+                    items:
+                      type: string
+                    type: array
+                type: object
+              file:
+                properties:
+                  action:
+                    enum:
+                    - Allow
+                    - Audit
+                    - Block
+                    type: string
+                  matchDirectories:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        dir:
+                          pattern: ^\/$|^\/.*\/$
+                          type: string
+                        fromSource:
+                          items:
+                            properties:
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                            type: object
+                          type: array
+                        message:
+                          type: string
+                        ownerOnly:
+                          type: boolean
+                        pts:
+                          type: boolean
+                        readOnly:
+                          type: boolean
+                        recursive:
+                          type: boolean
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      required:
+                      - dir
+                      type: object
+                    type: array
+                  matchPaths:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        fromSource:
+                          items:
+                            properties:
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                            type: object
+                          type: array
+                        message:
+                          type: string
+                        ownerOnly:
+                          type: boolean
+                        path:
+                          maxLength: 200
+                          pattern: ^\/+.*[^\/]$
+                          type: string
+                        pts:
+                          type: boolean
+                        readOnly:
+                          type: boolean
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      required:
+                      - path
+                      type: object
+                    type: array
+                  matchPatterns:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        message:
+                          type: string
+                        ownerOnly:
+                          type: boolean
+                        pattern:
+                          type: string
+                        readOnly:
+                          type: boolean
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      required:
+                      - pattern
+                      type: object
+                    type: array
+                  message:
+                    type: string
+                  severity:
+                    maximum: 10
+                    minimum: 1
+                    type: integer
+                  tags:
+                    items:
+                      type: string
+                    type: array
+                type: object
+              message:
+                type: string
+              network:
+                properties:
+                  action:
+                    enum:
+                    - Allow
+                    - Audit
+                    - Block
+                    type: string
+                  matchDNSQueries:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        domain:
+                          type: string
+                        fromSource:
+                          items:
+                            properties:
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                            type: object
+                          type: array
+                        message:
+                          type: string
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      required:
+                      - domain
+                      type: object
+                    type: array
+                  matchProtocols:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        fromSource:
+                          items:
+                            properties:
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                            type: object
+                          type: array
+                        message:
+                          type: string
+                        protocol:
+                          pattern: (tcp|TCP|udp|UDP|raw|RAW|icmp|ICMP|icmpv6|ICMPV6|sctp|SCTP|stream|STREAM|dgram|DGRAM|rdm|RDM|seqpacket|SEQPACKET|dccp|DCCP|packet|PACKET|all|ALL)$
+                          type: string
+                        pts:
+                          type: boolean
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      required:
+                      - protocol
+                      type: object
+                    type: array
+                  message:
+                    type: string
+                  severity:
+                    maximum: 10
+                    minimum: 1
+                    type: integer
+                  tags:
+                    items:
+                      type: string
+                    type: array
+                type: object
+              presets:
+                items:
+                  properties:
+                    action:
+                      enum:
+                      - Allow
+                      - Audit
+                      - Block
+                      type: string
+                    name:
+                      type: string
+                  type: object
+                type: array
+              process:
+                properties:
+                  action:
+                    enum:
+                    - Allow
+                    - Audit
+                    - Block
+                    type: string
+                  matchDirectories:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        dir:
+                          pattern: ^\/$|^\/.*\/$
+                          type: string
+                        fromSource:
+                          items:
+                            properties:
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                            type: object
+                          type: array
+                        message:
+                          type: string
+                        ownerOnly:
+                          type: boolean
+                        pts:
+                          type: boolean
+                        recursive:
+                          type: boolean
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      required:
+                      - dir
+                      type: object
+                    type: array
+                  matchPaths:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        allowedArgs:
+                          items:
+                            type: string
+                          maxItems: 20
+                          type: array
+                        execname:
+                          pattern: ^[^\/]+$
+                          type: string
+                        fromSource:
+                          items:
+                            properties:
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                            type: object
+                          type: array
+                        message:
+                          type: string
+                        ownerOnly:
+                          type: boolean
+                        path:
+                          maxLength: 200
+                          pattern: ^\/+.*[^\/]$
+                          type: string
+                        pts:
+                          type: boolean
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      type: object
+                    type: array
+                  matchPatterns:
+                    items:
+                      properties:
+                        action:
+                          enum:
+                          - Allow
+                          - Audit
+                          - Block
+                          type: string
+                        message:
+                          type: string
+                        ownerOnly:
+                          type: boolean
+                        pattern:
+                          type: string
+                        severity:
+                          maximum: 10
+                          minimum: 1
+                          type: integer
+                        tags:
+                          items:
+                            type: string
+                          type: array
+                      required:
+                      - pattern
+                      type: object
+                    type: array
+                  message:
+                    type: string
+                  severity:
+                    maximum: 10
+                    minimum: 1
+                    type: integer
+                  tags:
+                    items:
+                      type: string
+                    type: array
+                type: object
+              selector:
+                properties:
+                  matchExpressions:
+                    items:
+                      properties:
+                        key:
+                          enum:
+                          - label
+                          type: string
+                        operator:
+                          enum:
+                          - In
+                          - NotIn
+                          type: string
+                        values:
+                          items:
+                            type: string
+                          type: array
+                      type: object
+                    type: array
+                  matchLabels:
+                    additionalProperties:
+                      type: string
+                    type: object
+                type: object
+              severity:
+                maximum: 10
+                minimum: 1
+                type: integer
+              syscalls:
+                properties:
+                  matchPaths:
+                    items:
+                      properties:
+                        fromSource:
+                          items:
+                            properties:
+                              dir:
+                                type: string
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                              recursive:
+                                type: boolean
+                            type: object
+                          type: array
+                        path:
+                          pattern: (^\/+.*[^\/]$)|(^\/$|^\/.*\/$)
+                          type: string
+                        recursive:
+                          type: boolean
+                        syscall:
+                          items:
+                            enum:
+                            - read
+                            - write
+                            - open
+                            - close
+                            - stat
+                            - fstat
+                            - lstat
+                            - poll
+                            - lseek
+                            - mmap
+                            - mprotect
+                            - munmap
+                            - brk
+                            - rt_sigaction
+                            - rt_sigprocmask
+                            - rt_sigreturn
+                            - ioctl
+                            - pread64
+                            - pwrite64
+                            - readv
+                            - writev
+                            - access
+                            - pipe
+                            - select
+                            - sched_yield
+                            - mremap
+                            - msync
+                            - mincore
+                            - madvise
+                            - shmget
+                            - shmat
+                            - shmctl
+                            - dup
+                            - dup2
+                            - pause
+                            - nanosleep
+                            - getitimer
+                            - alarm
+                            - setitimer
+                            - getpid
+                            - sendfile
+                            - socket
+                            - connect
+                            - accept
+                            - sendto
+                            - recvfrom
+                            - sendmsg
+                            - recvmsg
+                            - shutdown
+                            - bind
+                            - listen
+                            - getsockname
+                            - getpeername
+                            - socketpair
+                            - setsockopt
+                            - getsockopt
+                            - clone
+                            - fork
+                            - vfork
+                            - execve
+                            - exit
+                            - wait4
+                            - kill
+                            - uname
+                            - semget
+                            - semop
+                            - semctl
+                            - shmdt
+                            - msgget
+                            - msgsnd
+                            - msgrcv
+                            - msgctl
+                            - fcntl
+                            - flock
+                            - fsync
+                            - fdatasync
+                            - truncate
+                            - ftruncate
+                            - getdents
+                            - getcwd
+                            - chdir
+                            - fchdir
+                            - rename
+                            - mkdir
+                            - rmdir
+                            - creat
+                            - link
+                            - unlink
+                            - symlink
+                            - readlink
+                            - chmod
+                            - fchmod
+                            - chown
+                            - fchown
+                            - lchown
+                            - umask
+                            - gettimeofday
+                            - getrlimit
+                            - getrusage
+                            - sysinfo
+                            - times
+                            - ptrace
+                            - getuid
+                            - syslog
+                            - getgid
+                            - setuid
+                            - setgid
+                            - geteuid
+                            - getegid
+                            - setpgid
+                            - getppid
+                            - getpgrp
+                            - setsid
+                            - setreuid
+                            - setregid
+                            - getgroups
+                            - setgroups
+                            - setresuid
+                            - getresuid
+                            - setresgid
+                            - getresgid
+                            - getpgid
+                            - setfsuid
+                            - setfsgid
+                            - getsid
+                            - capget
+                            - capset
+                            - rt_sigpending
+                            - rt_sigtimedwait
+                            - rt_sigqueueinfo
+                            - rt_sigsuspend
+                            - sigaltstack
+                            - utime
+                            - mknod
+                            - uselib
+                            - personality
+                            - ustat
+                            - statfs
+                            - fstatfs
+                            - sysfs
+                            - getpriority
+                            - setpriority
+                            - sched_setparam
+                            - sched_getparam
+                            - sched_setscheduler
+                            - sched_getscheduler
+                            - sched_get_priority_max
+                            - sched_get_priority_min
+                            - sched_rr_get_interval
+                            - mlock
+                            - munlock
+                            - mlockall
+                            - munlockall
+                            - vhangup
+                            - modify_ldt
+                            - pivot_root
+                            - _sysctl
+                            - prctl
+                            - arch_prctl
+                            - adjtimex
+                            - setrlimit
+                            - chroot
+                            - sync
+                            - acct
+                            - settimeofday
+                            - mount
+                            - umount2
+                            - swapon
+                            - swapoff
+                            - reboot
+                            - sethostname
+                            - setdomainname
+                            - iopl
+                            - ioperm
+                            - create_module
+                            - init_module
+                            - delete_module
+                            - get_kernel_syms
+                            - query_module
+                            - quotactl
+                            - nfsservctl
+                            - getpmsg
+                            - putpmsg
+                            - afs_syscall
+                            - tuxcall
+                            - security
+                            - gettid
+                            - readahead
+                            - setxattr
+                            - lsetxattr
+                            - fsetxattr
+                            - getxattr
+                            - lgetxattr
+                            - fgetxattr
+                            - listxattr
+                            - llistxattr
+                            - flistxattr
+                            - removexattr
+                            - lremovexattr
+                            - fremovexattr
+                            - tkill
+                            - time
+                            - futex
+                            - sched_setaffinity
+                            - sched_getaffinity
+                            - set_thread_area
+                            - io_setup
+                            - io_destroy
+                            - io_getevents
+                            - io_submit
+                            - io_cancel
+                            - get_thread_area
+                            - lookup_dcookie
+                            - epoll_create
+                            - epoll_ctl_old
+                            - epoll_wait_old
+                            - remap_file_pages
+                            - getdents64
+                            - set_tid_address
+                            - restart_syscall
+                            - semtimedop
+                            - fadvise64
+                            - timer_create
+                            - timer_settime
+                            - timer_gettime
+                            - timer_getoverrun
+                            - timer_delete
+                            - clock_settime
+                            - clock_gettime
+                            - clock_getres
+                            - clock_nanosleep
+                            - exit_group
+                            - epoll_wait
+                            - epoll_ctl
+                            - tgkill
+                            - utimes
+                            - vserver
+                            - mbind
+                            - set_mempolicy
+                            - get_mempolicy
+                            - mq_open
+                            - mq_unlink
+                            - mq_timedsend
+                            - mq_timedreceive
+                            - mq_notify
+                            - mq_getsetattr
+                            - kexec_load
+                            - waitid
+                            - add_key
+                            - request_key
+                            - keyctl
+                            - ioprio_set
+                            - ioprio_get
+                            - inotify_init
+                            - inotify_add_watch
+                            - inotify_rm_watch
+                            - migrate_pages
+                            - openat
+                            - mkdirat
+                            - mknodat
+                            - fchownat
+                            - futimesat
+                            - newfstatat
+                            - unlinkat
+                            - renameat
+                            - linkat
+                            - symlinkat
+                            - readlinkat
+                            - fchmodat
+                            - faccessat
+                            - pselect6
+                            - ppoll
+                            - unshare
+                            - set_robust_list
+                            - get_robust_list
+                            - splice
+                            - tee
+                            - sync_file_range
+                            - vmsplice
+                            - move_pages
+                            - utimensat
+                            - epoll_pwait
+                            - signalfd
+                            - timerfd_create
+                            - eventfd
+                            - fallocate
+                            - timerfd_settime
+                            - timerfd_gettime
+                            - accept4
+                            - signalfd4
+                            - eventfd2
+                            - epoll_create1
+                            - dup3
+                            - pipe2
+                            - inotify_init1
+                            - preadv
+                            - pwritev
+                            - rt_tgsigqueueinfo
+                            - perf_event_open
+                            - recvmmsg
+                            - fanotify_init
+                            - fanotify_mark
+                            - prlimit64
+                            - name_to_handle_at
+                            - open_by_handle_at
+                            - clock_adjtime
+                            - syncfs
+                            - sendmmsg
+                            - setns
+                            - getcpu
+                            - process_vm_readv
+                            - process_vm_writev
+                            - kcmp
+                            - finit_module
+                            - sched_setattr
+                            - sched_getattr
+                            - renameat2
+                            - seccomp
+                            - getrandom
+                            - memfd_create
+                            - kexec_file_load
+                            - bpf
+                            - execveat
+                            - userfaultfd
+                            - membarrier
+                            - mlock2
+                            - copy_file_range
+                            - preadv2
+                            - pwritev2
+                            - pkey_mprotect
+                            - pkey_alloc
+                            - pkey_free
+                            - statx
+                            - io_pgetevents
+                            - rseq
+                            type: string
+                          type: array
+                      type: object
+                    type: array
+                  matchSyscalls:
+                    items:
+                      properties:
+                        fromSource:
+                          items:
+                            properties:
+                              dir:
+                                type: string
+                              path:
+                                maxLength: 200
+                                pattern: ^\/+.*[^\/]$
+                                type: string
+                              recursive:
+                                type: boolean
+                            type: object
+                          type: array
+                        syscall:
+                          items:
+                            enum:
+                            - read
+                            - write
+                            - open
+                            - close
+                            - stat
+                            - fstat
+                            - lstat
+                            - poll
+                            - lseek
+                            - mmap
+                            - mprotect
+                            - munmap
+                            - brk
+                            - rt_sigaction
+                            - rt_sigprocmask
+                            - rt_sigreturn
+                            - ioctl
+                            - pread64
+                            - pwrite64
+                            - readv
+                            - writev
+                            - access
+                            - pipe
+                            - select
+                            - sched_yield
+                            - mremap
+                            - msync
+                            - mincore
+                            - madvise
+                            - shmget
+                            - shmat
+                            - shmctl
+                            - dup
+                            - dup2
+                            - pause
+                            - nanosleep
+                            - getitimer
+                            - alarm
+                            - setitimer
+                            - getpid
+                            - sendfile
+                            - socket
+                            - connect
+                            - accept
+                            - sendto
+                            - recvfrom
+                            - sendmsg
+                            - recvmsg
+                            - shutdown
+                            - bind
+                            - listen
+                            - getsockname
+                            - getpeername
+                            - socketpair
+                            - setsockopt
+                            - getsockopt
+                            - clone
+                            - fork
+                            - vfork
+                            - execve
+                            - exit
+                            - wait4
+                            - kill
+                            - uname
+                            - semget
+                            - semop
+                            - semctl
+                            - shmdt
+                            - msgget
+                            - msgsnd
+                            - msgrcv
+                            - msgctl
+                            - fcntl
+                            - flock
+                            - fsync
+                            - fdatasync
+                            - truncate
+                            - ftruncate
+                            - getdents
+                            - getcwd
+                            - chdir
+                            - fchdir
+                            - rename
+                            - mkdir
+                            - rmdir
+                            - creat
+                            - link
+                            - unlink
+                            - symlink
+                            - readlink
+                            - chmod
+                            - fchmod
+                            - chown
+                            - fchown
+                            - lchown
+                            - umask
+                            - gettimeofday
+                            - getrlimit
+                            - getrusage
+                            - sysinfo
+                            - times
+                            - ptrace
+                            - getuid
+                            - syslog
+                            - getgid
+                            - setuid
+                            - setgid
+                            - geteuid
+                            - getegid
+                            - setpgid
+                            - getppid
+                            - getpgrp
+                            - setsid
+                            - setreuid
+                            - setregid
+                            - getgroups
+                            - setgroups
+                            - setresuid
+                            - getresuid
+                            - setresgid
+                            - getresgid
+                            - getpgid
+                            - setfsuid
+                            - setfsgid
+                            - getsid
+                            - capget
+                            - capset
+                            - rt_sigpending
+                            - rt_sigtimedwait
+                            - rt_sigqueueinfo
+                            - rt_sigsuspend
+                            - sigaltstack
+                            - utime
+                            - mknod
+                            - uselib
+                            - personality
+                            - ustat
+                            - statfs
+                            - fstatfs
+                            - sysfs
+                            - getpriority
+                            - setpriority
+                            - sched_setparam
+                            - sched_getparam
+                            - sched_setscheduler
+                            - sched_getscheduler
+                            - sched_get_priority_max
+                            - sched_get_priority_min
+                            - sched_rr_get_interval
+                            - mlock
+                            - munlock
+                            - mlockall
+                            - munlockall
+                            - vhangup
+                            - modify_ldt
+                            - pivot_root
+                            - _sysctl
+                            - prctl
+                            - arch_prctl
+                            - adjtimex
+                            - setrlimit
+                            - chroot
+                            - sync
+                            - acct
+                            - settimeofday
+                            - mount
+                            - umount2
+                            - swapon
+                            - swapoff
+                            - reboot
+                            - sethostname
+                            - setdomainname
+                            - iopl
+                            - ioperm
+                            - create_module
+                            - init_module
+                            - delete_module
+                            - get_kernel_syms
+                            - query_module
+                            - quotactl
+                            - nfsservctl
+                            - getpmsg
+                            - putpmsg
+                            - afs_syscall
+                            - tuxcall
+                            - security
+                            - gettid
+                            - readahead
+                            - setxattr
+                            - lsetxattr
+                            - fsetxattr
+                            - getxattr
+                            - lgetxattr
+                            - fgetxattr
+                            - listxattr
+                            - llistxattr
+                            - flistxattr
+                            - removexattr
+                            - lremovexattr
+                            - fremovexattr
+                            - tkill
+                            - time
+                            - futex
+                            - sched_setaffinity
+                            - sched_getaffinity
+                            - set_thread_area
+                            - io_setup
+                            - io_destroy
+                            - io_getevents
+                            - io_submit
+                            - io_cancel
+                            - get_thread_area
+                            - lookup_dcookie
+                            - epoll_create
+                            - epoll_ctl_old
+                            - epoll_wait_old
+                            - remap_file_pages
+                            - getdents64
+                            - set_tid_address
+                            - restart_syscall
+                            - semtimedop
+                            - fadvise64
+                            - timer_create
+                            - timer_settime
+                            - timer_gettime
+                            - timer_getoverrun
+                            - timer_delete
+                            - clock_settime
+                            - clock_gettime
+                            - clock_getres
+                            - clock_nanosleep
+                            - exit_group
+                            - epoll_wait
+                            - epoll_ctl
+                            - tgkill
+                            - utimes
+                            - vserver
+                            - mbind
+                            - set_mempolicy
+                            - get_mempolicy
+                            - mq_open
+                            - mq_unlink
+                            - mq_timedsend
+                            - mq_timedreceive
+                            - mq_notify
+                            - mq_getsetattr
+                            - kexec_load
+                            - waitid
+                            - add_key
+                            - request_key
+                            - keyctl
+                            - ioprio_set
+                            - ioprio_get
+                            - inotify_init
+                            - inotify_add_watch
+                            - inotify_rm_watch
+                            - migrate_pages
+                            - openat
+                            - mkdirat
+                            - mknodat
+                            - fchownat
+                            - futimesat
+                            - newfstatat
+                            - unlinkat
+                            - renameat
+                            - linkat
+                            - symlinkat
+                            - readlinkat
+                            - fchmodat
+                            - faccessat
+                            - pselect6
+                            - ppoll
+                            - unshare
+                            - set_robust_list
+                            - get_robust_list
+                            - splice
+                            - tee
+                            - sync_file_range
+                            - vmsplice
+                            - move_pages
+                            - utimensat
+                            - epoll_pwait
+                            - signalfd
+                            - timerfd_create
+                            - eventfd
+                            - fallocate
+                            - timerfd_settime
+                            - timerfd_gettime
+                            - accept4
+                            - signalfd4
+                            - eventfd2
+                            - epoll_create1
+                            - dup3
+                            - pipe2
+                            - inotify_init1
+                            - preadv
+                            - pwritev
+                            - rt_tgsigqueueinfo
+                            - perf_event_open
+                            - recvmmsg
+                            - fanotify_init
+                            - fanotify_mark
+                            - prlimit64
+                            - name_to_handle_at
+                            - open_by_handle_at
+                            - clock_adjtime
+                            - syncfs
+                            - sendmmsg
+                            - setns
+                            - getcpu
+                            - process_vm_readv
+                            - process_vm_writev
+                            - kcmp
+                            - finit_module
+                            - sched_setattr
+                            - sched_getattr
+                            - renameat2
+                            - seccomp
+                            - getrandom
+                            - memfd_create
+                            - kexec_file_load
+                            - bpf
+                            - execveat
+                            - userfaultfd
+                            - membarrier
+                            - mlock2
+                            - copy_file_range
+                            - preadv2
+                            - pwritev2
+                            - pkey_mprotect
+                            - pkey_alloc
+                            - pkey_free
+                            - statx
+                            - io_pgetevents
+                            - rseq
+                            type: string
+                          type: array
+                      type: object
+                    type: array
+                  message:
+                    type: string
+                  severity:
+                    maximum: 10
+                    minimum: 1
+                    type: integer
+                  tags:
+                    items:
+                      type: string
+                    type: array
+                type: object
+              tags:
+                items:
+                  type: string
+                type: array
+            type: object
+          status:
+            description: KubeArmorPolicyStatus defines the observed state of KubeArmorPolicy
+            properties:
+              status:
+                type: string
+            type: object
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.19.0
+  name: kubearmornetworkpolicies.security.kubearmor.com
+spec:
+  group: security.kubearmor.com
+  names:
+    kind: KubeArmorNetworkPolicy
+    listKind: KubeArmorNetworkPolicyList
+    plural: kubearmornetworkpolicies
+    shortNames:
+    - nsp
+    singular: kubearmornetworkpolicy
+  scope: Cluster
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    - jsonPath: .spec.action
+      name: Action
+      priority: 10
+      type: string
+    - jsonPath: .spec.nodeSelector.matchLabels
+      name: Selector
+      priority: 10
+      type: string
+    name: v1
+    schema:
+      openAPIV3Schema:
+        description: KubeArmorNetworkPolicy is the Schema for the kubearmornetworkpolicies
+          API
+        properties:
+          apiVersion:
+            description: 'APIVersion defines the versioned schema of this representation
+              of an object.
+
+              Servers should convert recognized schemas to the latest internal value,
+              and
+
+              may reject unrecognized values.
+
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources'
+            type: string
+          kind:
+            description: 'Kind is a string value representing the REST resource this
+              object represents.
+
+              Servers may infer this from the endpoint the client submits requests
+              to.
+
+              Cannot be updated.
+
+              In CamelCase.
+
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds'
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: KubeArmorNetworkPolicySpec defines the desired state of KubeArmorNetworkPolicy
+            properties:
+              action:
+                enum:
+                - Allow
+                - Audit
+                - Block
+                type: string
+              egress:
+                items:
+                  description: EgressType Structure
+                  properties:
+                    action:
+                      enum:
+                      - Allow
+                      - Audit
+                      - Block
+                      type: string
+                    duration:
+                      description: 'Duration defines how often the quota counter is
+                        reset.
+
+                        Accepts formats like "2h", "30m", "45s".'
+                      type: string
+                    iface:
+                      items:
+                        type: string
+                      type: array
+                    limit:
+                      description: 'Limit defines the outbound bandwidth quota. Accepts
+                        a value with unit suffix:
+
+                        e.g. "500MB", "2GB", "1024KB". Defaults to GB if no unit is
+                        given.'
+                      pattern: ^[0-9]+(KB|MB|GB|K|M|G)?$
+                      type: string
+                    message:
+                      type: string
+                    ports:
+                      items:
+                        description: PortType Structure
+                        properties:
+                          endPort:
+                            format: int32
+                            maximum: 65535
+                            minimum: 1
+                            type: integer
+                          port:
+                            type: string
+                          protocol:
+                            enum:
+                            - TCP
+                            - UDP
+                            - SCTP
+                            - tcp
+                            - udp
+                            - sctp
+                            type: string
+                        required:
+                        - port
+                        type: object
+                      type: array
+                    severity:
+                      type: integer
+                    tags:
+                      items:
+                        type: string
+                      type: array
+                    to:
+                      items:
+                        description: NetworkPeer Structure
+                        properties:
+                          ipBlock:
+                            description: IPBlock Structure
+                            properties:
+                              cidr:
+                                type: string
+                            required:
+                            - cidr
+                            type: object
+                        required:
+                        - ipBlock
+                        type: object
+                      type: array
+                  type: object
+                type: array
+              ingress:
+                items:
+                  description: IngressType Structure
+                  properties:
+                    action:
+                      enum:
+                      - Allow
+                      - Audit
+                      - Block
+                      type: string
+                    duration:
+                      description: 'Duration defines how often the quota counter is
+                        reset.
+
+                        Accepts formats like "2h", "30m", "45s".'
+                      type: string
+                    from:
+                      items:
+                        description: NetworkPeer Structure
+                        properties:
+                          ipBlock:
+                            description: IPBlock Structure
+                            properties:
+                              cidr:
+                                type: string
+                            required:
+                            - cidr
+                            type: object
+                        required:
+                        - ipBlock
+                        type: object
+                      type: array
+                    iface:
+                      items:
+                        type: string
+                      type: array
+                    limit:
+                      description: 'Limit defines the inbound bandwidth quota. Accepts
+                        a value with unit suffix:
+
+                        e.g. "500MB", "2GB", "1024KB".'
+                      pattern: ^[0-9]+(KB|MB|GB|K|M|G)?$
+                      type: string
+                    message:
+                      type: string
+                    ports:
+                      items:
+                        description: PortType Structure
+                        properties:
+                          endPort:
+                            format: int32
+                            maximum: 65535
+                            minimum: 1
+                            type: integer
+                          port:
+                            type: string
+                          protocol:
+                            enum:
+                            - TCP
+                            - UDP
+                            - SCTP
+                            - tcp
+                            - udp
+                            - sctp
+                            type: string
+                        required:
+                        - port
+                        type: object
+                      type: array
+                    severity:
+                      type: integer
+                    tags:
+                      items:
+                        type: string
+                      type: array
+                  type: object
+                type: array
+              level:
+                description: 'Level defines the quota enforcement level.
+
+                  Accepts "pod" or "policy". Defaults to "pod" if not specified.'
+                enum:
+                - pod
+                - policy
+                - Pod
+                - Policy
+                type: string
+              message:
+                type: string
+              nodeSelector:
+                properties:
+                  matchLabels:
+                    additionalProperties:
+                      type: string
+                    type: object
+                type: object
+              selector:
+                properties:
+                  matchExpressions:
+                    items:
+                      properties:
+                        key:
+                          enum:
+                          - label
+                          type: string
+                        operator:
+                          enum:
+                          - In
+                          - NotIn
+                          type: string
+                        values:
+                          items:
+                            type: string
+                          type: array
+                      type: object
+                    type: array
+                  matchLabels:
+                    additionalProperties:
+                      type: string
+                    type: object
+                type: object
+              severity:
+                maximum: 10
+                minimum: 1
+                type: integer
+              tags:
+                items:
+                  type: string
+                type: array
+            type: object
+            x-kubernetes-validations:
+            - message: A policy cannot target both containers and host nodes.
+              rule: '!(has(self.selector) && (has(self.selector.matchLabels) || has(self.selector.matchExpressions))
+                && has(self.nodeSelector))'
+            - message: Container policies strictly support only bandwidth quota rules;
+                all ingress rules must declare both 'limit' and 'duration' only
+              rule: '!(has(self.selector) && (has(self.selector.matchLabels) || has(self.selector.matchExpressions)))
+                || !has(self.ingress) || self.ingress.all(i, has(i.limit) && has(i.duration))'
+            - message: Container policies strictly support only bandwidth quota rules;
+                all egress rules must declare both 'limit' and 'duration' only
+              rule: '!(has(self.selector) && (has(self.selector.matchLabels) || has(self.selector.matchExpressions)))
+                || !has(self.egress) || self.egress.all(e, has(e.limit) && has(e.duration))'
+          status:
+            description: KubeArmorNetworkPolicyStatus defines the observed state of
+              KubeArmorNetworkPolicy
+            properties:
+              status:
+                type: string
+            type: object
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kubearmor-clusterrole
+rules:
+- apiGroups:
+  - ''
+  resources:
+  - namespaces
+  verbs:
+  - get
+  - list
+  - watch
+  - update
+- apiGroups:
+  - ''
+  resources:
+  - pods
+  - nodes
+  - configmaps
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - apps
+  resources:
+  - deployments
+  - replicasets
+  - daemonsets
+  - statefulsets
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - batch
+  resources:
+  - jobs
+  - cronjobs
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - security.kubearmor.com
+  resources:
+  - kubearmorpolicies
+  - kubearmorclusterpolicies
+  - kubearmorhostpolicies
+  - kubearmornetworkpolicies
+  verbs:
+  - get
+  - list
+  - watch
+  - update
+  - delete
+- nonResourceURLs:
+  - /apis
+  - /apis/*
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kubearmor-relay-clusterrole
+rules:
+- apiGroups:
+  - ''
+  resources:
+  - pods
+  - services
+  verbs:
+  - list
+  - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kubearmor-clusterrolebinding
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kubearmor-clusterrole
+subjects:
+- kind: ServiceAccount
+  name: kubearmor
+  namespace: kubearmor
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kubearmor-relay-clusterrolebinding
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kubearmor-relay-clusterrole
+subjects:
+- kind: ServiceAccount
+  name: kubearmor-relay
+  namespace: kubearmor
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    kubearmor-app: kubearmor-relay
+  name: kubearmor
+  namespace: kubearmor
+spec:
+  ports:
+  - port: 32767
+    protocol: TCP
+    targetPort: 32767
+  selector:
+    kubearmor-app: kubearmor-relay
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  labels:
+    kubearmor-app: kubearmor
+  name: kubearmor
+  namespace: kubearmor
+spec:
+  selector:
+    matchLabels:
+      kubearmor-app: kubearmor
+  template:
+    metadata:
+      labels:
+        kubearmor-app: kubearmor
+    spec:
+      containers:
+      - args:
+        - -gRPC=32767
+        - -procfsMount=/host/procfs
+        - -tlsEnabled=false
+        env:
+        - name: KUBEARMOR_NODENAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+        - name: KUBEARMOR_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        image: docker.io/kubearmor/kubearmor:stable
+        imagePullPolicy: Always
+        livenessProbe:
+          failureThreshold: 5
+          grpc:
+            port: 32766
+          initialDelaySeconds: 60
+          periodSeconds: 20
+          successThreshold: 1
+          timeoutSeconds: 5
+        name: kubearmor
+        ports:
+        - containerPort: 32767
+          name: grpc
+        - containerPort: 32766
+          name: grpc-health
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+        securityContext:
+          capabilities:
+            add:
+            - SETUID
+            - SETGID
+            - SETPCAP
+            - SYS_ADMIN
+            - SYS_PTRACE
+            - MAC_ADMIN
+            - NET_ADMIN
+            - SYS_RESOURCE
+            - IPC_LOCK
+            - CAP_DAC_OVERRIDE
+            - CAP_DAC_READ_SEARCH
+            drop:
+            - ALL
+          privileged: false
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /opt/kubearmor/BPF
+          name: bpf
+        - mountPath: /usr/src
+          name: usr-src-path
+          readOnly: true
+        - mountPath: /lib/modules
+          name: lib-modules-path
+          readOnly: true
+        - mountPath: /sys/kernel/security
+          name: sys-kernel-security-path
+        - mountPath: /sys/kernel/debug
+          name: sys-kernel-debug-path
+        - mountPath: /media/root/etc/os-release
+          name: os-release-path
+          readOnly: true
+        - mountPath: /etc/apparmor.d
+          name: etc-apparmor-d-path
+        - mountPath: /var/run/containerd/containerd.sock
+          name: containerd-sock-path
+          readOnly: true
+      dnsPolicy: ClusterFirstWithHostNet
+      hostNetwork: true
+      initContainers:
+      - image: docker.io/kubearmor/kubearmor-init:stable
+        imagePullPolicy: Always
+        name: init
+        securityContext:
+          capabilities:
+            add:
+            - SETUID
+            - SETGID
+            - SETPCAP
+            - SYS_ADMIN
+            - SYS_PTRACE
+            - MAC_ADMIN
+            - SYS_RESOURCE
+            - IPC_LOCK
+            - CAP_DAC_OVERRIDE
+            - CAP_DAC_READ_SEARCH
+            drop:
+            - ALL
+          privileged: false
+        volumeMounts:
+        - mountPath: /opt/kubearmor/BPF
+          name: bpf
+        - mountPath: /lib/modules
+          name: lib-modules-path
+          readOnly: true
+        - mountPath: /sys/kernel/security
+          name: sys-kernel-security-path
+        - mountPath: /sys/kernel/debug
+          name: sys-kernel-debug-path
+        - mountPath: /media/root/etc/os-release
+          name: os-release-path
+          readOnly: true
+        - mountPath: /usr/src
+          name: usr-src-path
+          readOnly: true
+      nodeSelector:
+        kubernetes.io/os: linux
+      restartPolicy: Always
+      securityContext:
+        appArmorProfile:
+          type: Unconfined
+      serviceAccountName: kubearmor
+      terminationGracePeriodSeconds: 30
+      volumes:
+      - emptyDir: {}
+        name: bpf
+      - hostPath:
+          path: /usr/src
+          type: Directory
+        name: usr-src-path
+      - hostPath:
+          path: /lib/modules
+          type: DirectoryOrCreate
+        name: lib-modules-path
+      - hostPath:
+          path: /sys/kernel/security
+          type: Directory
+        name: sys-kernel-security-path
+      - hostPath:
+          path: /sys/kernel/debug
+          type: Directory
+        name: sys-kernel-debug-path
+      - hostPath:
+          path: /etc/os-release
+          type: File
+        name: os-release-path
+      - hostPath:
+          path: /etc/apparmor.d
+          type: DirectoryOrCreate
+        name: etc-apparmor-d-path
+      - hostPath:
+          path: /var/run/containerd/containerd.sock
+          type: Socket
+        name: containerd-sock-path
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    kubearmor-app: kubearmor-relay
+  name: kubearmor-relay
+  namespace: kubearmor
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      kubearmor-app: kubearmor-relay
+  template:
+    metadata:
+      annotations:
+        kubearmor-policy: audited
+      labels:
+        kubearmor-app: kubearmor-relay
+    spec:
+      containers:
+      - args:
+        - --tlsEnabled=false
+        env:
+        - name: ENABLE_STDOUT_LOGS
+          value: 'false'
+        - name: ENABLE_STDOUT_ALERTS
+          value: 'false'
+        - name: ENABLE_STDOUT_MSGS
+          value: 'false'
+        image: docker.io/kubearmor/kubearmor-relay-server:latest
+        imagePullPolicy: Always
+        name: kubearmor-relay-server
+        ports:
+        - containerPort: 32767
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+      nodeSelector:
+        kubernetes.io/os: linux
+      serviceAccountName: kubearmor-relay
