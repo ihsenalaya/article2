@@ -1,0 +1,22 @@
+package main
+import (
+ "testing"
+ "github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/bpfobjs"
+)
+func TestE10SelectiveEvent(t *testing.T) {
+ e:=bpfobjs.AgentEvent{Type:3, TimestampNs:9876543210, CgroupId:19705, Tgid:129, Pid:231, HookMode:1, Decision:1, DestAddrV4:0x082a4d0a, DestPort:32181}
+ if s:=e10ConnectionLine(e);s!="E10_CONNECT_V1 9876543210 19705 129 231 1 1 10.77.42.8 32181" {t.Fatal(s)}
+ e.Decision=0
+ if s:=e10ConnectionLine(e);s!="E10_CONNECT_V1 9876543210 19705 129 231 1 0 10.77.42.8 32181" {t.Fatal(s)}
+ e.HookMode=0;e.Decision=1
+ if s:=e10ConnectionLine(e);s!="E10_CONNECT_V1 9876543210 19705 129 231 0 1 10.77.42.8 32181" {t.Fatal(s)}
+ for _,change:=range []func(*bpfobjs.AgentEvent){
+  func(z *bpfobjs.AgentEvent){z.Type=4},
+  func(z *bpfobjs.AgentEvent){z.DestPort=32182},
+  func(z *bpfobjs.AgentEvent){z.DestAddrV4++},
+  func(z *bpfobjs.AgentEvent){z.DestAddrV4=0x0a4d2a08},
+ } {
+  z:=e;change(&z)
+  if e10ConnectionLine(z)!="" {t.Fatal("unrelated event")}
+ }
+}
