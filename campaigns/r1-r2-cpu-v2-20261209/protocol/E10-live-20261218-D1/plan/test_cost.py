@@ -4,6 +4,8 @@ import tempfile
 import time
 import unittest
 import secrets
+import itertools
+from unittest.mock import patch
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ed25519,rsa
@@ -16,6 +18,12 @@ def put(p,x):
     p.write_bytes(x if type(x) is bytes else w.wire(x))
 
 def synth(folder,slots,docs):
+    # Synthetic timestamps must remain ordered on Windows as well as Linux.
+    # This fixture never supplies a clock to an acquisition or the replay validator.
+    with patch.object(w.time, "monotonic_ns", side_effect=itertools.count(100,50).__next__):
+        return build_synthetic(folder,slots,docs)
+
+def build_synthetic(folder,slots,docs):
     root,broker=folder/"transaction",folder/"e10-broker"
     root.mkdir(parents=True)
     broker.mkdir()
