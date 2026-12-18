@@ -235,6 +235,25 @@ class TestVerification(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.verify()
 
+    def test_age_profile(self):
+        p, facts = v.signature(REPORT, v.PINS[NODE])
+        self.assertEqual(p["behavior"]["device_access_denied"], 0)
+        policy = v.policy_fields(POLICY)
+        for age in (44, 45, 46):
+            result = v.appraise(REPORT, p, facts, policy, p["issued_at"] + age)
+            self.assertEqual(result["checks"]["freshness-max-age"], age <= 45)
+            # The signed authorization sync preceded issuance by one second.
+            self.assertEqual(result["checks"]["authorization-currency"], age <= 44)
+            self.assertEqual(result["valid"], age == 44)
+
+    def test_cross_attempt_and_e1(self):
+        self.events[0]["attempt"] = "elsewhere"
+        with self.assertRaisesRegex(ValueError, "attempt"):
+            self.verify()
+        (self.folder/"slot.json").write_text(json.dumps(dict(SLOT, series="E1")), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "only E4"):
+            self.verify()
+
     def test_exact_bytes(self):
         obj = '{"a":   1, "b":"é"}'
         raw = (' {"outer":{"obj":1}, "obj" : ' + obj + ', "x":true}').encode()

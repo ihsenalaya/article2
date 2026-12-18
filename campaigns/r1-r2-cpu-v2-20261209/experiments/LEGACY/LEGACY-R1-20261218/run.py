@@ -156,3 +156,208 @@ def archive(folder,d):
     save(d/'manifest.json',dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(),members=members))
     for f in ('events.csv','uid.csv'):
         if (folder/f).exists():shutil.copyfile(folder/f,d/f)
+
+def read(p):return json.loads(p.read_bytes())
+def stamp():return json.loads(ssh(A,setup_legacy.WORK+'stamp'))
+def node_view(name,pre=False):
+    first=stamp()
+    status=json.loads(kub('get node '+A+' -ojson'))['status']
+    pods=json.loads(kub('get pods -A --field-selector spec.nodeName='+A+' -ojson'))['items']
+    props=['cpu','pods']
+    last=stamp()
+    assert first['boot_id']==last['boot_id']==read(out/'setup.json')['node']['boot']
+    result=dict(session=session,attempt=name,node=A,boot_id=first['boot_id'],
+                read_ns=[first['read_ns'][0],last['read_ns'][1]],max_pods=int(status['capacity']['pods']),
+                capacity={k:status['capacity'][k] for k in props},allocatable={k:status['allocatable'][k] for k in props},
+                occupancy=[dict(uid=p['metadata']['uid'],namespace=p['metadata']['namespace'],name=p['metadata']['name'],
+                                phase=p['status']['phase']) for p in pods])
+    if pre:
+        system=sum(x['namespace'] in (setup_legacy.DS,'kube-system','calico-system','tigera-operator') for x in result['occupancy'])
+        result.update(system_pods=system,other_pods=len(pods)-system,previous_absent=True)
+        assert not result['other_pods'] and result['max_pods']==110
+    return result
+
+def capture(folder,slot):
+    name,ns=slot['attempt'],slot['namespace']
+    stop_path=nsdir+'/stop-'+name
+    marker=threading.Event()
+    pool=cf.ThreadPoolExecutor(4)
+    stopped=threading.Event()
+    pilot=None
+    def watch():
+        seq=read(private/'seq.json')
+        c=channel(A,setup_legacy.WORK+f'watch {session} {name} {ns} {seq} {stop_path}',timeout=70)
+        try:
+            records=[]
+            with (folder/'worker.jsonl').open('xb') as f:
+                for line in c.makefile('rb',262144):
+                    safe(line)
+                    f.write(line);f.flush()
+                    x=json.loads(line)
+                    if x['kind']=='ready':
+                        records.append(x)
+                        marker.set()
+                    if x['kind']=='closed':
+                        save(private/'seq.json',x['next_seq'])
+                        records.append(x)
+                    if x['kind']=='error':raise RuntimeError('worker '+str(x['reason'])[:110])
+            assert c.recv_exit_status()==0 and len(records)==2,'worker incomplete'
+            return records
+        finally:c.close()
+    def clock(label):
+        readings=clocks_legacy.sample(workers,folder,label)
+        lo,hi,_=readings[A]
+        assert hi-lo<=50000000
+    def during():
+        i=1
+        while not stopped.is_set():
+            clock('load'+str(i));i+=1
+            if stopped.wait(14):break
+    def hold(uids):
+        ready=next(json.loads(l) for l in (folder/'worker.jsonl').read_bytes().splitlines() if b'"kind":"ready"' in l)
+        req=dict(uids=uids,trial_start_ns=ready['window_ns'][0])
+        b=ssh(A,setup_legacy.WORK+f'hold {session} {name} {ns}',(json.dumps(req)+'\n').encode(),timeout=100)
+        safe(b);save(folder/'hold.jsonl',b)
+        row=json.loads(b.splitlines()[-1])
+        assert row['kind']=='held'
+        beat(name+' held '+str(row['confirmed']))
+    seq=read(private/'seq.json')
+    clock('before')
+    worker=pool.submit(watch)
+    clockjob=None
+    try:
+        until=time.monotonic()+65
+        while not marker.wait(.15):
+            if worker.done():worker.result();raise ValueError('worker stopped')
+            assert time.monotonic()<until,'worker startup'
+        pilot=channel(PILOT,'timeout 660 python3 -Bu '+bin+'/pilot.py',timeout=120)
+        closed=False
+        uids={}
+        vault=AESGCM((private/'archive.key').read_bytes())
+        last_beat=0
+        with (folder/'pilot.jsonl').open('xb') as journal:
+            def write(data):
+                raw=json.dumps(data,separators=(',',':')).encode()
+                safe(raw)
+                journal.write(raw+b'\n');journal.flush()
+            for raw in pilot.makefile('rb',65536):
+                msg=unpack(raw)
+                if worker.done():worker.result();raise ValueError('early worker close')
+                if msg['kind']!='request':
+                    write(msg)
+                    if msg['kind']=='created':uids[msg['name']]=msg['uid']
+                    if msg['kind']=='closed':closed=True
+                    if msg['kind']=='origin':
+                        beat(name+' creating')
+                        clockjob=pool.submit(during)
+                    if msg['kind']=='waiting' and time.monotonic()-last_beat>15:
+                        last_beat=time.monotonic()
+                        beat(name+' pending '+str(msg['count']))
+                    if msg['kind']=='freeze':
+                        beat(name+' active '+str(sum(r['outcome']=='active' for r in msg['rows'])))
+                    continue
+                op=msg['op']
+                val=True
+                if op=='slot':val=slot
+                elif op=='sign':
+                    assert all(v==1 and uids[n]==u and slot['names'][n]==A for n,u,v in msg['items'])
+                    val=[decisions.issue(ns,n,uid,A,LAB/'scheduler.keys.json') for n,uid,v in msg['items']]
+                    nonce=secrets.token_bytes(12)
+                    enc=nonce+vault.encrypt(nonce,json.dumps(val).encode(),name.encode())
+                    sha=hashlib.sha256(enc).hexdigest()
+                    save(private/(sha+'.gcm'),enc)
+                    write(dict(kind='batch',sha256=sha,items=msg['items']))
+                elif op=='freeze':
+                    assert set(uids.values())==set(msg['uids']) and len(uids)==slot['pods'] and slot['series']=='E4'
+                    hold(msg['uids'])
+                else:raise ValueError(op)
+                pilot.sendall(json.dumps(val,separators=(',',':')).encode()+b'\n')
+        assert pilot.recv_exit_status()==0 and closed,'pilot interrupted'
+    finally:
+        if pilot:pilot.close()
+        stopped.set()
+        try:
+            ssh(A,'touch '+stop_path)
+            worker.result(timeout=65)
+            if clockjob:clockjob.result()
+        finally:pool.shutdown(wait=True)
+    clock('after')
+    save(folder/'api-after.json',node_view(name))
+
+def attempt(row,pilot):
+    check()
+    setup_legacy.idle(workers)
+    assert setup_legacy.agent(A)==read(out/'setup.json')['agent'],'agent identity'
+    retire.prepare(pub,private,out,row['slot'],row['pods'])
+    prefix=secrets.token_hex(6)
+    tag='rgs-lg-'+prefix
+    ns='run-'+tag
+    name=('pilot-' if pilot else 'slot-')+row['slot']+'-'+prefix
+    beat(name+' setup')
+    d=out/name;d.mkdir()
+    folder=private/('data-'+name);folder.mkdir()
+    names={f'{tag}-{i:03d}':A for i in range(row['pods'])}
+    slot=dict(**row,names=names,namespace=ns,image=decisions.IMAGE,attempt=name,pilot=pilot)
+    save(d/'slot.json',slot)
+    save(folder/'slot.json',slot)
+    result=dict(slot=slot['slot'],attempt=name,pilot=pilot,status='invalid')
+    try:
+        save(folder/'api-before.json',node_view(name,True))
+        (private/ns).touch()
+        kub('create -f -',json.dumps(dict(kind='Namespace',apiVersion='v1',metadata=dict(name=ns,labels={'legacy-owner':session}))).encode())
+        capture(folder,slot)
+        assert setup_legacy.agent(A)==read(out/'setup.json')['agent']
+        import assess
+        values=assess.inspect_trial(folder)
+        result.update(status='ok',metrics=values)
+    except Exception as exc:
+        result.update(reason=type(exc).__name__+' during '+str(traceback.extract_tb(exc.__traceback__)[-1].name))
+        traceback.print_exc()
+    finally:
+        archive(folder,d)
+        save(d/'result.json',result)
+        clear(ns)
+        (private/ns).unlink(missing_ok=True)
+        save(d/'release.json',dict(namespace=ns,verified_absent=True,utc=time.time()))
+    if result['status']!='ok':raise RuntimeError('technical hold '+name)
+    import assess
+    assess.receipt(d,private,pub/'checkpoints'/'verified')
+    beat(name+' closed')
+
+def remaining():
+    import assess
+    done=assess.complete(pub)
+    for row in plan.plan():
+        if row['slot'] in done:continue
+        if time.time()+900>lease['start_cutoff']:
+            beat('segment boundary');break
+        attempt(row,False)
+    beat('segment finished')
+
+def calibration():
+    r=next(r for r in plan.plan() if r['series']=='E4')
+    r.update(pods=4,concurrency=4,converge_timeout_s=90)
+    attempt(r,True)
+    beat('calibrated')
+    deadline=time.monotonic()+480
+    while not (private/'pilot-reviewed').exists():
+        if time.monotonic()>deadline:raise TimeoutError('calibration review')
+        time.sleep(2)
+
+try:
+    if action=='collect':
+        stage()
+        calibration()
+        remaining()
+    elif action=='restore':restore()
+    elif action=='resume':
+        check()
+        assert setup_legacy.agent(A)==read(out/'setup.json')['agent']
+        assert not list(private.glob('run-rgs-lg-*')),'close interrupted namespace first'
+        remaining()
+    else:raise ValueError(action)
+except Exception as exc:
+    save(out/'hold.json',dict(action=action,utc=time.time(),reason=type(exc).__name__,step=traceback.extract_tb(exc.__traceback__)[-1].name))
+    raise
+finally:close()
+

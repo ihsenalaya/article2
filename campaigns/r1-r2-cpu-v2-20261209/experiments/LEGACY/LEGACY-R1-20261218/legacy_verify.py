@@ -242,7 +242,7 @@ def scan(folder, slot, counts):
             obj = event["obj"]
             meta = obj["metadata"]
             name = identifier(meta["name"])
-            key = name, identifier(str(meta["resourceVersion"]))
+            key = name, identifier(meta["resourceVersion"])
             check(name in names, f"unknown name at line {line}")
             if kind == "policy":
                 digest = archived_digest(raw)
@@ -278,7 +278,8 @@ def scan(folder, slot, counts):
     for key, body in snapshot_reports.items():
         check(key in reports and canonical(reports[key]["obj"]) == body, f"unmatched snapshot {key}")
     counts["snapshot_signed"] = len(snapshot_reports)
-    check(closed["verdicts"] == len(receipts), "verdict count at closure")
+    check(type(closed["verdicts"]) is int and closed["verdicts"] == len(receipts),
+          "verdict count at closure")
     check(reports.keys() == receipts.keys(), "missing or orphan verifier receipt")
     return created, policies, reports, receipts
 

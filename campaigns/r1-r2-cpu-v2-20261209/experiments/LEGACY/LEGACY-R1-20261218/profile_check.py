@@ -104,12 +104,13 @@ def check_node(api, data, attempt):
     return bounds(api["read_ns"])
 
 
-def validate(data):
+def validate(data, *, acquisition=False):
     check(text(data["session"]) and text(data["boot_id"]) and data["node"] == WORKER
           and data["vm_size"] == SKU, "worker reservation")
     check(type(data["attempts"]) is list and data["attempts"], "no attempts")
     previous = snapshot(data["baseline"], data, None, "baseline", 0)[0]
     seq, results, seen = 1, [], set()
+    if acquisition:seq=data["attempts"][0]["samples"][0]["seq"]
     for run in data["attempts"]:
         attempt = run["attempt"]
         check(text(attempt) and attempt not in seen, "missing or repeated attempt")
@@ -157,6 +158,7 @@ def validate(data):
                             unsampled_processes=[dict(uid=owners[k], pid=k[0], start_ticks=k[1])
                                                  for k in sorted(apps.keys() - observed)],
                             vanished_tasks=vanished))
+    if acquisition:return dict(status="acquisition_checked", attempts=results)
     restored = snapshot(data["restored"], data, None, "restored", seq)[0]
     check(restored[0] >= previous[1], "premature restoration")
     return dict(status="profile_checked", session=data["session"], cpu_online=8, user_cpus=2,

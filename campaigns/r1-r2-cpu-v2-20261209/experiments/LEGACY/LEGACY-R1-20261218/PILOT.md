@@ -1,6 +1,6 @@
 # LEGACY pilot and historical activation endpoint
 
-[The collector](pilot.py) runs on the CPU pilot. [The offline tests](test_pilot.py) use deterministic objects and local mocks. Run `python3 -B -m unittest -v test_pilot test_activation` from this directory. The tests do not contact Kubernetes.
+[The collector](pilot.py) runs on the CPU pilot. [The offline tests](test_pilot.py) use deterministic objects and local mocks. Run `python3 -B -m unittest -v test_pilot test_activation test_e1_check` from this directory. The tests do not contact Kubernetes.
 
 ## Workload and timing
 
@@ -31,3 +31,9 @@ The E9 controller transport uses a JSON object per line. A leading `Z` denotes a
 The `pilot` record supplies the boot ID. `origin` marks the start of cohort acquisition. `created`, `assignment_check`, `initial` and `poll` preserve the observation path. `freeze.rows` contains the normalized [activation inputs](activation.py). The parent controller adds independent occupancy, profile, cleanup and journal-completeness evidence. The collector removes object annotations and managed fields from watch objects before publication. It emits only digests of submitted tokens.
 
 Each distinct signed report revision receives one verification attempt against the matching policy generation. The verifier uses the pinned worker public key and 45 s age limits. Receipt and invocation times are distinct. A negative verifier result remains in the journal. `report_snapshot` records the final evidence objects for the named Pods. `closed.verdicts` counts all completed appraisals. Reconcile the raw records, report revisions and verifier outcomes before interpreting the overlap. A signed report alone cannot prove concurrent execution.
+
+## Independent activation replay
+
+Run `python3 -B e1_check.py ATTEMPT` on a directory containing `pilot.jsonl`, `slot.json` and `api-before.json`. [The replay](e1_check.py) rebuilds the submission outcome from the creation and placement records, checks the poll schedule and deadlines, then reconstructs the first observation of each stage. It compares all reconstructed rows with the frozen rows by name. A poll received after the freeze cannot change the denominator or supply an earlier missing stage. The command writes the result to standard output only.
+
+The summary retains the series and attempt identity through the original slot and attempt IDs. Formal E1 results are also checked against [activation.py](activation.py). E4 and four-Pod calibrations use the same stage definitions with their actual population and deadlines. A calibration remains excluded from the formal repetitions even when its slot label matches a planned position. The activation replay does not validate report signatures or establish a common execution window.
