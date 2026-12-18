@@ -1,0 +1,118 @@
+{
+  "apiVersion": "aiops.imperium.io/v1alpha1",
+  "kind": "RuntimeSecurityPolicy",
+  "metadata": {
+    "creationTimestamp": "2026-12-18T11:30:34Z",
+    "generation": 2,
+    "name": "rgs-b1-024-732601ca",
+    "namespace": "run-rgs-b1-024-732601ca",
+    "ownerReferences": [
+      {
+        "apiVersion": "aiops.imperium.io/v1alpha1",
+        "blockOwnerDeletion": true,
+        "controller": true,
+        "kind": "AIPlacementDecision",
+        "name": "rgs-b1-024-732601ca",
+        "uid": "a781ced9-f729-49f2-b185-71a561595d2f"
+      }
+    ],
+    "resourceVersion": "406618",
+    "uid": "333a3318-8f39-4ca2-8c0a-8c43cf3db63a"
+  },
+  "spec": {
+    "agentIntegrity": {
+      "expectedImageDigest": "localhost/runtimeguard-r-agent@sha256:9010d6c379bb18328447072243e474c70f1ed20b94589e438ddb7bced9dba3b4"
+    },
+    "binding": {
+      "decisionEpoch": 1,
+      "decisionID": "run-rgs-b1-024-732601ca/rgs-b1-024-732601ca",
+      "decisionNonce": "1797593433967747159",
+      "decisionVersion": 1,
+      "imageDigest": "docker.io/library/redis@sha256:e4ee3e03ce8f75471f40937a7c6b2b0e500390b6812fcdf5cb32c01295ded446",
+      "modelDigest": "test-model-digest",
+      "nodeIdentity": "runtimeguard-worker-a",
+      "podSpecHash": "test-pod-spec-hash",
+      "podUID": "a5208666-a3ee-41a6-b2cb-fe4c4a465513",
+      "runtimeClass": "kata-qemu-snp"
+    },
+    "bpfLock": {},
+    "derivation": {
+      "decisionHash": "eeaeb25805d582b68b03bdf1c64f69c495925f4897f8ef437fb6a64117ee7640",
+      "derivationVersion": "runtime-guard-policy-derivation/v1",
+      "evidenceHash": "test-evidence-hash",
+      "policyHash": "338d73165bbaa242b15f5816147578a5c68fd6d0db1c8966270722999d9502b7",
+      "tokenHash": "3164ef894573266cbf72a44551e6ceda466f8c73084c67d2dcf2b8d9f00ced6f",
+      "upstreamPolicyHash": "test-policy-hash"
+    },
+    "deviceAccess": {
+      "defaultAction": "deny"
+    },
+    "enforcementMode": "enforce",
+    "exec": {
+      "allowedPaths": [
+        "/bin/busybox",
+        "/bin/sleep",
+        "/bin/touch",
+        "/rgr/b1/rategen"
+      ],
+      "defaultAction": "deny"
+    },
+    "fileAccess": {
+      "defaultAction": "allow",
+      "deniedPathPrefixes": [
+        "/rgr/c/credentials",
+        "/rgr/c/protected"
+      ]
+    },
+    "networkEgress": {
+      "defaultAction": "deny"
+    },
+    "placementDecisionRef": {
+      "name": "rgs-b1-024-732601ca",
+      "namespace": "run-rgs-b1-024-732601ca"
+    },
+    "targetRef": {
+      "name": "rgs-b1-024-732601ca",
+      "namespace": "run-rgs-b1-024-732601ca"
+    }
+  },
+  "status": {
+    "appliedCgroupIDs": [
+      "17206",
+      "17127"
+    ],
+    "appliedNodeName": "runtimeguard-worker-a",
+    "appliedPolicyGeneration": 2,
+    "conditions": [
+      {
+        "lastTransitionTime": "2026-12-18T11:30:34Z",
+        "message": "placement token verified against trust anchor",
+        "reason": "Verified",
+        "status": "True",
+        "type": "Verified"
+      },
+      {
+        "lastTransitionTime": "2026-12-18T11:30:34Z",
+        "message": "policy schema accepted; agent integrity/enforcement status pending node agent (Phase 4)",
+        "reason": "PolicyAccepted",
+        "status": "True",
+        "type": "Ready"
+      },
+      {
+        "lastTransitionTime": "2026-12-18T11:30:34Z",
+        "message": "policy generation 2 applied to 2 cgroup(s) on node runtimeguard-worker-a",
+        "observedGeneration": 2,
+        "reason": "PolicyApplied",
+        "status": "True",
+        "type": "EnforcementReady"
+      }
+    ],
+    "decision": "active",
+    "enforcementReadyAt": "2026-12-18T11:30:34Z",
+    "enforcementReadyMonotonicNs": 3031432561133,
+    "evidenceMode": "real",
+    "firstObservedOperationMonotonicNs": 3063052831516,
+    "observedGeneration": 2,
+    "verificationStatus": "Verified"
+  }
+}
