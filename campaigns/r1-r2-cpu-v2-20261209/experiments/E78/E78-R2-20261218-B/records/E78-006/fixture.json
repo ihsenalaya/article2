@@ -1,0 +1,104 @@
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "name": "rgs-e78-006-6ab26b61",
+    "namespace": "run-rgs-e78-006-6ab26b61",
+    "labels": {
+      "e78": "rgs-e78-006-6ab26b61"
+    }
+  },
+  "spec": {
+    "nodeName": "runtimeguard-worker-a",
+    "restartPolicy": "Never",
+    "automountServiceAccountToken": false,
+    "terminationGracePeriodSeconds": 1,
+    "activeDeadlineSeconds": 330,
+    "containers": [
+      {
+        "name": "app",
+        "image": "docker.io/library/redis@sha256:e4ee3e03ce8f75471f40937a7c6b2b0e500390b6812fcdf5cb32c01295ded446",
+        "imagePullPolicy": "Never",
+        "command": [
+          "/bin/sleep",
+          "320"
+        ],
+        "securityContext": {
+          "runAsUser": 999,
+          "runAsGroup": 1000,
+          "runAsNonRoot": true,
+          "allowPrivilegeEscalation": false,
+          "capabilities": {
+            "drop": [
+              "ALL"
+            ]
+          }
+        },
+        "volumeMounts": [
+          {
+            "name": "e5",
+            "mountPath": "/rgr/e5",
+            "readOnly": true
+          },
+          {
+            "name": "x",
+            "mountPath": "/rgr/x",
+            "readOnly": true
+          },
+          {
+            "name": "c",
+            "mountPath": "/rgr/c",
+            "readOnly": false
+          },
+          {
+            "name": "m",
+            "mountPath": "/rgr/m",
+            "readOnly": false
+          },
+          {
+            "name": "e6",
+            "mountPath": "/rgr/e6/e6p",
+            "readOnly": true
+          }
+        ]
+      }
+    ],
+    "volumes": [
+      {
+        "name": "e5",
+        "hostPath": {
+          "path": "/var/tmp/rgp-e78-20261218-b/e5",
+          "type": "Directory"
+        }
+      },
+      {
+        "name": "x",
+        "hostPath": {
+          "path": "/var/tmp/rgp-e78-20261218-b/x",
+          "type": "Directory"
+        }
+      },
+      {
+        "name": "c",
+        "hostPath": {
+          "path": "/var/tmp/rgp-e78-20261218-b/c",
+          "type": "Directory"
+        }
+      },
+      {
+        "name": "m",
+        "hostPath": {
+          "path": "/var/tmp/rgp-e78-20261218-b/m",
+          "type": "Directory"
+        }
+      },
+      {
+        "name": "e6",
+        "hostPath": {
+          "path": "/var/tmp/rgp-e78-20261218-b/e6p",
+          "type": "File"
+        }
+      }
+    ]
+  }
+}
