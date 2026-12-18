@@ -45,3 +45,9 @@ A new [epoch](../../experiments/HCPU/E10-live-20261218-D1/q7/freeze.json) starts
 ### Offline verification
 
 The D1 companion replay reads a closed, private Pod directory with `python -B negative/d1/verify.py PATH --platform`. The [Q6 positive replay](../../experiments/HCPU/E10-live-20261218-D1/q6-positive-replay.json) checked 68 native report signatures, ten signed companion requests, ten recipient proofs and 100 classified records. The verifier rejected 15 substitutions per signed companion. These correlated, retrospective comparisons exercise message bindings and do not count as separate live KBS refusals. The stand-alone replay uses the archived key material. Trust in the original platform pinning and the enrollment channel requires the live archive.
+
+### Offline suite and classification measure
+
+The first clean extraction of the Q7 sources omitted the A11 negative ledger and reported one skip. The [replacement suite](../../experiments/HCPU/E10-live-20261218-D1/offline-83.json) includes the original 798 comparisons and makes the ledger mandatory. A subsequent [expanded suite](../../experiments/HCPU/E10-live-20261218-D1/offline-120.json) added continuation, authenticated status, conditional removal and offline comparison tests. No software test increments an experimental denominator.
+
+The [product check](../../protocol/E10-live-20261218-D1/plan/accuracy.py) is descriptive and post hoc. The HCPU selection uses a cyclic, sorted product order. The private check additionally reads the source CSV at the pinned hash and verifies all selected identifiers and product assignments. The first Q7 positive session matched 89 of 100 original product labels. There were eleven mismatches, including seven of 33 student loan records. No misclassification or unfavorable timing was discarded. This narrow, repeated corpus cannot estimate general classification accuracy. The four numerical sentinels are separate from product agreement.
