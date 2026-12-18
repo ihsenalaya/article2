@@ -1,0 +1,5 @@
+{"kind":"policy_active","generation":2,"mono":406946675252,"utc":1797553125915605108,"cgroups":["9474","9395"]}
+{"kind":"server","n":1,"label":"start","pod":"rgs-e5-003-533b215d","argv":["/usr/local/bin/redis-server","--port","6379","--bind","127.0.0.1","--save","","--appendonly","no","--dir","/tmp","--protected-mode","no"],"start_mono":406946918479,"start_utc":1797553125916178316}
+{"kind":"cmd","n":2,"label":"load","pod":"rgs-e5-003-533b215d","argv":["/usr/local/bin/redis-benchmark","-h","127.0.0.1","-p","6379","-c","30","-n","150000","-t","lpush,rpush,lpop,rpop,lrange_100","-d","128","-r","10000","--seed","2"],"start_mono":413045854038,"end_mono":424161345814,"start_utc":1797553132014783160,"rc":0,"out_bytes":20759,"err_bytes":0,"out_truncated":true}
+{"kind":"task","app":"redis","run":"val1","success":true,"facts":{"rc":0,"errors":0,"tests":6},"verify":null,"load_n":2,"load_start_mono":413045849488,"mono":424162616202,"utc":1797553143131545412,"server_alive":true}
+{"kind":"server_end","n":2,"rc":-15,"mono":437059526110}
