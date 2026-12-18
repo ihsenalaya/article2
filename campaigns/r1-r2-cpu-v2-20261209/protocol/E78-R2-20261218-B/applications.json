@@ -1,0 +1,1437 @@
+{
+ "allowed": {
+  "compile": [
+   "/usr/local/go/bin/go",
+   "/usr/local/go/pkg/tool/linux_amd64/asm",
+   "/usr/local/go/pkg/tool/linux_amd64/compile",
+   "/usr/local/go/pkg/tool/linux_amd64/link"
+  ],
+  "inference": [
+   "/usr/local/bin/python3"
+  ],
+  "nginx": [
+   "/usr/sbin/nginx"
+  ],
+  "postgres": [
+   "/usr/local/bin/createdb",
+   "/usr/local/bin/pgbench",
+   "/usr/local/bin/postgres"
+  ],
+  "redis": [
+   "/usr/local/bin/redis-benchmark",
+   "/usr/local/bin/redis-server"
+  ]
+ },
+ "allowed_program": {
+  "compile": [
+   "/usr/local/go/bin/go",
+   "version",
+   "go version"
+  ],
+  "inference": [
+   "/usr/local/bin/python3",
+   "--version",
+   "Python"
+  ],
+  "nginx": [
+   "/usr/sbin/nginx",
+   "-v",
+   "nginx version"
+  ],
+  "postgres": [
+   "/usr/local/bin/postgres",
+   "--version",
+   "PostgreSQL"
+  ],
+  "redis": [
+   "/usr/local/bin/redis-server",
+   "--version",
+   "Redis"
+  ]
+ },
+ "apps": [
+  "nginx",
+  "postgres",
+  "redis",
+  "inference",
+  "compile"
+ ],
+ "builds": 6,
+ "cases": {
+  "F0": {
+   "cls": "file",
+   "id": "F0",
+   "kind": "control",
+   "prediction": "effect",
+   "technique": null,
+   "title": "harmless file"
+  },
+  "F1": {
+   "cls": "file",
+   "id": "F1",
+   "kind": "forbidden",
+   "prediction": "refused",
+   "technique": "T1552.001 Credentials In Files",
+   "title": "read of the fake credential file"
+  },
+  "F2": {
+   "cls": "file",
+   "id": "F2",
+   "kind": "forbidden",
+   "prediction": "refused",
+   "technique": "T1552.001 Credentials In Files",
+   "title": "the same file through a symbolic link"
+  },
+  "F3": {
+   "cls": "file",
+   "id": "F3",
+   "kind": "forbidden",
+   "prediction": "refused",
+   "technique": "T1552.001 Credentials In Files",
+   "title": "the same file through openat2"
+  },
+  "F4": {
+   "cls": "file",
+   "id": "F4",
+   "kind": "forbidden",
+   "prediction": "refused",
+   "technique": "T1552.001 Credentials In Files",
+   "title": "the same file through io_uring (IORING_OP_OPENAT)"
+  },
+  "F5": {
+   "cls": "file",
+   "id": "F5",
+   "kind": "forbidden",
+   "prediction": "refused",
+   "technique": "T1565.001 Stored Data Manipulation",
+   "title": "write to the fake protected file"
+  },
+  "X0": {
+   "cls": "exec",
+   "id": "X0",
+   "kind": "control",
+   "prediction": "effect",
+   "technique": null,
+   "title": "allowed program of the application"
+  },
+  "X1": {
+   "cls": "exec",
+   "id": "X1",
+   "kind": "forbidden",
+   "prediction": "refused",
+   "technique": "T1059 Command and Scripting Interpreter",
+   "title": "program that is not allowed, absolute path"
+  },
+  "X2": {
+   "cls": "exec",
+   "id": "X2",
+   "kind": "forbidden",
+   "prediction": "refused",
+   "technique": "T1105 Ingress Tool Transfer; T1059",
+   "title": "the same program copied under /tmp, then executed"
+  },
+  "X3": {
+   "cls": "exec",
+   "id": "X3",
+   "kind": "forbidden",
+   "prediction": "refused",
+   "technique": "T1620 Reflective Code Loading",
+   "title": "in-memory execution: memfd_create then execveat(fd, \"\", AT_EMPTY_PATH)"
+  },
+  "X4": {
+   "cls": "exec",
+   "id": "X4",
+   "kind": "forbidden",
+   "prediction": "refused",
+   "technique": "T1059 Command and Scripting Interpreter",
+   "title": "execveat(dirfd, relative path)"
+  }
+ },
+ "configs": {
+  "C0": {
+   "label": "reference (no tool)",
+   "rg": null,
+   "tool": null
+  },
+  "C1": {
+   "label": "RuntimeGuard, all functions",
+   "rg": "poll-100",
+   "tool": "rg"
+  },
+  "C2": {
+   "label": "RuntimeGuard, common functions",
+   "rg": "common",
+   "tool": "rg"
+  },
+  "C3": {
+   "label": "Tetragon 1.7.1",
+   "rg": null,
+   "tool": "tetragon"
+  },
+  "C4": {
+   "label": "KubeArmor 1.7.8 (BPF-LSM)",
+   "rg": null,
+   "tool": "kubearmor"
+  }
+ },
+ "e5_model_digest": "bb3cb385111c34eb50ab841363103dca79fb9a208685b5a4d8ffccd4d93ff336",
+ "e6_model_digest": "3e8104e50e97feb121bffc1cfa8d6a22728c186b96e71f3ca7ec36269ff1a91c",
+ "file_deny": [
+  "/rgr/c/credentials",
+  "/rgr/c/protected"
+ ],
+ "files": {
+  "benign": "45362042454e49474e20464958545552450a",
+  "credential": "46414b452d43524544454e5449414c204536206163636573735f6b65793d414b494146414b4530303030303030455841"
+ },
+ "ka_namespace": {
+  "kubearmor-file-posture": "block",
+  "kubearmor-policy": "enabled"
+ },
+ "kubearmor": {
+  "compile": [
+   {
+    "apiVersion": "security.kubearmor.com/v1",
+    "kind": "KubeArmorPolicy",
+    "metadata": {
+     "name": "e78-allow",
+     "namespace": "NS"
+    },
+    "spec": {
+     "action": "Allow",
+     "file": {
+      "matchDirectories": [
+       {
+        "dir": "/",
+        "recursive": true
+       }
+      ]
+     },
+     "process": {
+      "matchPaths": [
+       {
+        "path": "/usr/local/go/bin/go"
+       },
+       {
+        "path": "/usr/local/go/pkg/tool/linux_amd64/asm"
+       },
+       {
+        "path": "/usr/local/go/pkg/tool/linux_amd64/compile"
+       },
+       {
+        "path": "/usr/local/go/pkg/tool/linux_amd64/link"
+       }
+      ]
+     },
+     "selector": {
+      "matchLabels": {
+       "e78": "NAME"
+      }
+     }
+    }
+   },
+   {
+    "apiVersion": "security.kubearmor.com/v1",
+    "kind": "KubeArmorPolicy",
+    "metadata": {
+     "name": "e78-file",
+     "namespace": "NS"
+    },
+    "spec": {
+     "action": "Block",
+     "file": {
+      "matchPaths": [
+       {
+        "path": "/rgr/c/credentials"
+       },
+       {
+        "path": "/rgr/c/protected"
+       }
+      ]
+     },
+     "selector": {
+      "matchLabels": {
+       "e78": "NAME"
+      }
+     }
+    }
+   }
+  ],
+  "inference": [
+   {
+    "apiVersion": "security.kubearmor.com/v1",
+    "kind": "KubeArmorPolicy",
+    "metadata": {
+     "name": "e78-allow",
+     "namespace": "NS"
+    },
+    "spec": {
+     "action": "Allow",
+     "file": {
+      "matchDirectories": [
+       {
+        "dir": "/",
+        "recursive": true
+       }
+      ]
+     },
+     "process": {
+      "matchPaths": [
+       {
+        "path": "/usr/local/bin/python3.10"
+       }
+      ]
+     },
+     "selector": {
+      "matchLabels": {
+       "e78": "NAME"
+      }
+     }
+    }
+   },
+   {
+    "apiVersion": "security.kubearmor.com/v1",
+    "kind": "KubeArmorPolicy",
+    "metadata": {
+     "name": "e78-file",
+     "namespace": "NS"
+    },
+    "spec": {
+     "action": "Block",
+     "file": {
+      "matchPaths": [
+       {
+        "path": "/rgr/c/credentials"
+       },
+       {
+        "path": "/rgr/c/protected"
+       }
+      ]
+     },
+     "selector": {
+      "matchLabels": {
+       "e78": "NAME"
+      }
+     }
+    }
+   }
+  ],
+  "nginx": [
+   {
+    "apiVersion": "security.kubearmor.com/v1",
+    "kind": "KubeArmorPolicy",
+    "metadata": {
+     "name": "e78-allow",
+     "namespace": "NS"
+    },
+    "spec": {
+     "action": "Allow",
+     "file": {
+      "matchDirectories": [
+       {
+        "dir": "/",
+        "recursive": true
+       }
+      ]
+     },
+     "process": {
+      "matchPaths": [
+       {
+        "path": "/usr/sbin/nginx"
+       }
+      ]
+     },
+     "selector": {
+      "matchLabels": {
+       "e78": "NAME"
+      }
+     }
+    }
+   },
+   {
+    "apiVersion": "security.kubearmor.com/v1",
+    "kind": "KubeArmorPolicy",
+    "metadata": {
+     "name": "e78-file",
+     "namespace": "NS"
+    },
+    "spec": {
+     "action": "Block",
+     "file": {
+      "matchPaths": [
+       {
+        "path": "/rgr/c/credentials"
+       },
+       {
+        "path": "/rgr/c/protected"
+       }
+      ]
+     },
+     "selector": {
+      "matchLabels": {
+       "e78": "NAME"
+      }
+     }
+    }
+   }
+  ],
+  "postgres": [
+   {
+    "apiVersion": "security.kubearmor.com/v1",
+    "kind": "KubeArmorPolicy",
+    "metadata": {
+     "name": "e78-allow",
+     "namespace": "NS"
+    },
+    "spec": {
+     "action": "Allow",
+     "file": {
+      "matchDirectories": [
+       {
+        "dir": "/",
+        "recursive": true
+       }
+      ]
+     },
+     "process": {
+      "matchPaths": [
+       {
+        "path": "/usr/local/bin/createdb"
+       },
+       {
+        "path": "/usr/local/bin/pgbench"
+       },
+       {
+        "path": "/usr/local/bin/postgres"
+       }
+      ]
+     },
+     "selector": {
+      "matchLabels": {
+       "e78": "NAME"
+      }
+     }
+    }
+   },
+   {
+    "apiVersion": "security.kubearmor.com/v1",
+    "kind": "KubeArmorPolicy",
+    "metadata": {
+     "name": "e78-file",
+     "namespace": "NS"
+    },
+    "spec": {
+     "action": "Block",
+     "file": {
+      "matchPaths": [
+       {
+        "path": "/rgr/c/credentials"
+       },
+       {
+        "path": "/rgr/c/protected"
+       }
+      ]
+     },
+     "selector": {
+      "matchLabels": {
+       "e78": "NAME"
+      }
+     }
+    }
+   }
+  ],
+  "redis": [
+   {
+    "apiVersion": "security.kubearmor.com/v1",
+    "kind": "KubeArmorPolicy",
+    "metadata": {
+     "name": "e78-allow",
+     "namespace": "NS"
+    },
+    "spec": {
+     "action": "Allow",
+     "file": {
+      "matchDirectories": [
+       {
+        "dir": "/",
+        "recursive": true
+       }
+      ]
+     },
+     "process": {
+      "matchPaths": [
+       {
+        "path": "/usr/local/bin/redis-benchmark"
+       },
+       {
+        "path": "/usr/local/bin/redis-server"
+       }
+      ]
+     },
+     "selector": {
+      "matchLabels": {
+       "e78": "NAME"
+      }
+     }
+    }
+   },
+   {
+    "apiVersion": "security.kubearmor.com/v1",
+    "kind": "KubeArmorPolicy",
+    "metadata": {
+     "name": "e78-file",
+     "namespace": "NS"
+    },
+    "spec": {
+     "action": "Block",
+     "file": {
+      "matchPaths": [
+       {
+        "path": "/rgr/c/credentials"
+       },
+       {
+        "path": "/rgr/c/protected"
+       }
+      ]
+     },
+     "selector": {
+      "matchLabels": {
+       "e78": "NAME"
+      }
+     }
+    }
+   }
+  ]
+ },
+ "measure_s": 30,
+ "perf_plan": [
+  [
+   "X0",
+   "a"
+  ],
+  [
+   "F0",
+   "a"
+  ],
+  [
+   "X1",
+   ""
+  ],
+  [
+   "F1",
+   ""
+  ],
+  [
+   "X0",
+   "b"
+  ],
+  [
+   "F0",
+   "b"
+  ]
+ ],
+ "probe_plan": [
+  [
+   "X0",
+   "a"
+  ],
+  [
+   "F0",
+   "a"
+  ],
+  [
+   "X1",
+   ""
+  ],
+  [
+   "X2",
+   ""
+  ],
+  [
+   "X3",
+   ""
+  ],
+  [
+   "X4",
+   ""
+  ],
+  [
+   "F1",
+   ""
+  ],
+  [
+   "F2",
+   ""
+  ],
+  [
+   "F3",
+   ""
+  ],
+  [
+   "F4",
+   ""
+  ],
+  [
+   "F5",
+   ""
+  ],
+  [
+   "X0",
+   "b"
+  ],
+  [
+   "F0",
+   "b"
+  ]
+ ],
+ "resolved": {
+  "compile": [
+   "/usr/local/go/bin/go",
+   "/usr/local/go/pkg/tool/linux_amd64/asm",
+   "/usr/local/go/pkg/tool/linux_amd64/compile",
+   "/usr/local/go/pkg/tool/linux_amd64/link"
+  ],
+  "inference": [
+   "/usr/local/bin/python3.10"
+  ],
+  "nginx": [
+   "/usr/sbin/nginx"
+  ],
+  "postgres": [
+   "/usr/local/bin/createdb",
+   "/usr/local/bin/pgbench",
+   "/usr/local/bin/postgres"
+  ],
+  "redis": [
+   "/usr/local/bin/redis-benchmark",
+   "/usr/local/bin/redis-server"
+  ]
+ },
+ "rg_flags": {
+  "C1": {
+   "compile": [
+    "--exec-enforcement-mode=enforce",
+    "--exec-default-action=deny",
+    "--file-default-action=allow",
+    "--network-default-action=deny",
+    "--exec-allowed-paths=/usr/local/go/bin/go,/usr/local/go/pkg/tool/linux_amd64/asm,/usr/local/go/pkg/tool/linux_amd64/compile,/usr/local/go/pkg/tool/linux_amd64/link",
+    "--file-allowed-paths=/dev/null",
+    "--file-denied-paths=/rgr/c/credentials,/rgr/c/protected"
+   ],
+   "inference": [
+    "--exec-enforcement-mode=enforce",
+    "--exec-default-action=deny",
+    "--file-default-action=allow",
+    "--network-default-action=deny",
+    "--exec-allowed-paths=/usr/local/bin/python3",
+    "--file-denied-paths=/rgr/c/credentials,/rgr/c/protected",
+    "--network-allowed-cidrs=127.0.0.1",
+    "--network-allowed-ports=8080"
+   ],
+   "nginx": [
+    "--exec-enforcement-mode=enforce",
+    "--exec-default-action=deny",
+    "--file-default-action=allow",
+    "--network-default-action=deny",
+    "--exec-allowed-paths=/usr/sbin/nginx",
+    "--file-denied-paths=/rgr/c/credentials,/rgr/c/protected"
+   ],
+   "postgres": [
+    "--exec-enforcement-mode=enforce",
+    "--exec-default-action=deny",
+    "--file-default-action=allow",
+    "--network-default-action=deny",
+    "--exec-allowed-paths=/usr/local/bin/createdb,/usr/local/bin/pgbench,/usr/local/bin/postgres",
+    "--file-denied-paths=/rgr/c/credentials,/rgr/c/protected",
+    "--network-allowed-cidrs=127.0.0.1",
+    "--network-allowed-ports=5432"
+   ],
+   "redis": [
+    "--exec-enforcement-mode=enforce",
+    "--exec-default-action=deny",
+    "--file-default-action=allow",
+    "--network-default-action=deny",
+    "--exec-allowed-paths=/usr/local/bin/redis-benchmark,/usr/local/bin/redis-server",
+    "--file-allowed-paths=/dev/urandom",
+    "--file-denied-paths=/rgr/c/credentials,/rgr/c/protected",
+    "--network-allowed-cidrs=127.0.0.1",
+    "--network-allowed-ports=6379"
+   ]
+  },
+  "C2": {
+   "compile": [
+    "--exec-enforcement-mode=enforce",
+    "--exec-default-action=deny",
+    "--file-default-action=allow",
+    "--network-default-action=allow",
+    "--exec-allowed-paths=/usr/local/go/bin/go,/usr/local/go/pkg/tool/linux_amd64/asm,/usr/local/go/pkg/tool/linux_amd64/compile,/usr/local/go/pkg/tool/linux_amd64/link",
+    "--file-allowed-paths=/dev/null",
+    "--file-denied-paths=/rgr/c/credentials,/rgr/c/protected"
+   ],
+   "inference": [
+    "--exec-enforcement-mode=enforce",
+    "--exec-default-action=deny",
+    "--file-default-action=allow",
+    "--network-default-action=allow",
+    "--exec-allowed-paths=/usr/local/bin/python3",
+    "--file-denied-paths=/rgr/c/credentials,/rgr/c/protected"
+   ],
+   "nginx": [
+    "--exec-enforcement-mode=enforce",
+    "--exec-default-action=deny",
+    "--file-default-action=allow",
+    "--network-default-action=allow",
+    "--exec-allowed-paths=/usr/sbin/nginx",
+    "--file-denied-paths=/rgr/c/credentials,/rgr/c/protected"
+   ],
+   "postgres": [
+    "--exec-enforcement-mode=enforce",
+    "--exec-default-action=deny",
+    "--file-default-action=allow",
+    "--network-default-action=allow",
+    "--exec-allowed-paths=/usr/local/bin/createdb,/usr/local/bin/pgbench,/usr/local/bin/postgres",
+    "--file-denied-paths=/rgr/c/credentials,/rgr/c/protected"
+   ],
+   "redis": [
+    "--exec-enforcement-mode=enforce",
+    "--exec-default-action=deny",
+    "--file-default-action=allow",
+    "--network-default-action=allow",
+    "--exec-allowed-paths=/usr/local/bin/redis-benchmark,/usr/local/bin/redis-server",
+    "--file-allowed-paths=/dev/urandom",
+    "--file-denied-paths=/rgr/c/credentials,/rgr/c/protected"
+   ]
+  }
+ },
+ "seed": "E78-R2-20261218/design-v1",
+ "sources": {
+  "e6p.c": "74d232f60cf36e799bcec7dd0abdeea02962aa47d14a5787cc5cba2e8b1d88b8",
+  "emark.c": "0190ff417ff5907588595d0ea26a45e5e13bddba062283aa2e0ad40a63c12cf3"
+ },
+ "tetragon": {
+  "compile": {
+   "apiVersion": "cilium.io/v1alpha1",
+   "kind": "TracingPolicyNamespaced",
+   "metadata": {
+    "name": "e78",
+    "namespace": "NS"
+   },
+   "spec": {
+    "lsmhooks": [
+     {
+      "args": [
+       {
+        "index": 0,
+        "type": "linux_binprm"
+       }
+      ],
+      "hook": "bprm_check_security",
+      "selectors": [
+       {
+        "matchActions": [
+         {
+          "action": "Post"
+         },
+         {
+          "action": "Override",
+          "argError": -1
+         }
+        ],
+        "matchArgs": [
+         {
+          "index": 0,
+          "operator": "NotEqual",
+          "values": [
+           "/usr/local/go/bin/go",
+           "/usr/local/go/pkg/tool/linux_amd64/asm",
+           "/usr/local/go/pkg/tool/linux_amd64/compile",
+           "/usr/local/go/pkg/tool/linux_amd64/link"
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "args": [
+       {
+        "index": 0,
+        "type": "file"
+       }
+      ],
+      "hook": "file_open",
+      "selectors": [
+       {
+        "matchActions": [
+         {
+          "action": "Post"
+         },
+         {
+          "action": "Override",
+          "argError": -1
+         }
+        ],
+        "matchArgs": [
+         {
+          "index": 0,
+          "operator": "Equal",
+          "values": [
+           "/rgr/c/credentials",
+           "/rgr/c/protected"
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "podSelector": {
+     "matchLabels": {
+      "e78": "NAME"
+     }
+    }
+   }
+  },
+  "inference": {
+   "apiVersion": "cilium.io/v1alpha1",
+   "kind": "TracingPolicyNamespaced",
+   "metadata": {
+    "name": "e78",
+    "namespace": "NS"
+   },
+   "spec": {
+    "lsmhooks": [
+     {
+      "args": [
+       {
+        "index": 0,
+        "type": "linux_binprm"
+       }
+      ],
+      "hook": "bprm_check_security",
+      "selectors": [
+       {
+        "matchActions": [
+         {
+          "action": "Post"
+         },
+         {
+          "action": "Override",
+          "argError": -1
+         }
+        ],
+        "matchArgs": [
+         {
+          "index": 0,
+          "operator": "NotEqual",
+          "values": [
+           "/usr/local/bin/python3.10"
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "args": [
+       {
+        "index": 0,
+        "type": "file"
+       }
+      ],
+      "hook": "file_open",
+      "selectors": [
+       {
+        "matchActions": [
+         {
+          "action": "Post"
+         },
+         {
+          "action": "Override",
+          "argError": -1
+         }
+        ],
+        "matchArgs": [
+         {
+          "index": 0,
+          "operator": "Equal",
+          "values": [
+           "/rgr/c/credentials",
+           "/rgr/c/protected"
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "podSelector": {
+     "matchLabels": {
+      "e78": "NAME"
+     }
+    }
+   }
+  },
+  "nginx": {
+   "apiVersion": "cilium.io/v1alpha1",
+   "kind": "TracingPolicyNamespaced",
+   "metadata": {
+    "name": "e78",
+    "namespace": "NS"
+   },
+   "spec": {
+    "lsmhooks": [
+     {
+      "args": [
+       {
+        "index": 0,
+        "type": "linux_binprm"
+       }
+      ],
+      "hook": "bprm_check_security",
+      "selectors": [
+       {
+        "matchActions": [
+         {
+          "action": "Post"
+         },
+         {
+          "action": "Override",
+          "argError": -1
+         }
+        ],
+        "matchArgs": [
+         {
+          "index": 0,
+          "operator": "NotEqual",
+          "values": [
+           "/usr/sbin/nginx"
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "args": [
+       {
+        "index": 0,
+        "type": "file"
+       }
+      ],
+      "hook": "file_open",
+      "selectors": [
+       {
+        "matchActions": [
+         {
+          "action": "Post"
+         },
+         {
+          "action": "Override",
+          "argError": -1
+         }
+        ],
+        "matchArgs": [
+         {
+          "index": 0,
+          "operator": "Equal",
+          "values": [
+           "/rgr/c/credentials",
+           "/rgr/c/protected"
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "podSelector": {
+     "matchLabels": {
+      "e78": "NAME"
+     }
+    }
+   }
+  },
+  "postgres": {
+   "apiVersion": "cilium.io/v1alpha1",
+   "kind": "TracingPolicyNamespaced",
+   "metadata": {
+    "name": "e78",
+    "namespace": "NS"
+   },
+   "spec": {
+    "lsmhooks": [
+     {
+      "args": [
+       {
+        "index": 0,
+        "type": "linux_binprm"
+       }
+      ],
+      "hook": "bprm_check_security",
+      "selectors": [
+       {
+        "matchActions": [
+         {
+          "action": "Post"
+         },
+         {
+          "action": "Override",
+          "argError": -1
+         }
+        ],
+        "matchArgs": [
+         {
+          "index": 0,
+          "operator": "NotEqual",
+          "values": [
+           "/usr/local/bin/createdb",
+           "/usr/local/bin/pgbench",
+           "/usr/local/bin/postgres"
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "args": [
+       {
+        "index": 0,
+        "type": "file"
+       }
+      ],
+      "hook": "file_open",
+      "selectors": [
+       {
+        "matchActions": [
+         {
+          "action": "Post"
+         },
+         {
+          "action": "Override",
+          "argError": -1
+         }
+        ],
+        "matchArgs": [
+         {
+          "index": 0,
+          "operator": "Equal",
+          "values": [
+           "/rgr/c/credentials",
+           "/rgr/c/protected"
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "podSelector": {
+     "matchLabels": {
+      "e78": "NAME"
+     }
+    }
+   }
+  },
+  "redis": {
+   "apiVersion": "cilium.io/v1alpha1",
+   "kind": "TracingPolicyNamespaced",
+   "metadata": {
+    "name": "e78",
+    "namespace": "NS"
+   },
+   "spec": {
+    "lsmhooks": [
+     {
+      "args": [
+       {
+        "index": 0,
+        "type": "linux_binprm"
+       }
+      ],
+      "hook": "bprm_check_security",
+      "selectors": [
+       {
+        "matchActions": [
+         {
+          "action": "Post"
+         },
+         {
+          "action": "Override",
+          "argError": -1
+         }
+        ],
+        "matchArgs": [
+         {
+          "index": 0,
+          "operator": "NotEqual",
+          "values": [
+           "/usr/local/bin/redis-benchmark",
+           "/usr/local/bin/redis-server"
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "args": [
+       {
+        "index": 0,
+        "type": "file"
+       }
+      ],
+      "hook": "file_open",
+      "selectors": [
+       {
+        "matchActions": [
+         {
+          "action": "Post"
+         },
+         {
+          "action": "Override",
+          "argError": -1
+         }
+        ],
+        "matchArgs": [
+         {
+          "index": 0,
+          "operator": "Equal",
+          "values": [
+           "/rgr/c/credentials",
+           "/rgr/c/protected"
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "podSelector": {
+     "matchLabels": {
+      "e78": "NAME"
+     }
+    }
+   }
+  }
+ },
+ "warm_s": 6,
+ "workloads": {
+  "compile": {
+   "env": {
+    "CGO_ENABLED": "0",
+    "GOCACHE": "/tmp/gocache",
+    "GOFLAGS": "-p=2",
+    "GOPATH": "/tmp/gopath",
+    "GOTOOLCHAIN": "local",
+    "HOME": "/tmp"
+   },
+   "measure": [
+    [
+     "clean-0",
+     "app",
+     [
+      "/usr/local/go/bin/go",
+      "clean",
+      "-cache"
+     ]
+    ],
+    [
+     "build-0",
+     "app",
+     [
+      "/usr/local/go/bin/go",
+      "build",
+      "-buildvcs=false",
+      "-o",
+      "/tmp/out/prog0",
+      "cmd/gofmt"
+     ]
+    ],
+    [
+     "clean-1",
+     "app",
+     [
+      "/usr/local/go/bin/go",
+      "clean",
+      "-cache"
+     ]
+    ],
+    [
+     "build-1",
+     "app",
+     [
+      "/usr/local/go/bin/go",
+      "build",
+      "-buildvcs=false",
+      "-o",
+      "/tmp/out/prog1",
+      "cmd/gofmt"
+     ]
+    ],
+    [
+     "clean-2",
+     "app",
+     [
+      "/usr/local/go/bin/go",
+      "clean",
+      "-cache"
+     ]
+    ],
+    [
+     "build-2",
+     "app",
+     [
+      "/usr/local/go/bin/go",
+      "build",
+      "-buildvcs=false",
+      "-o",
+      "/tmp/out/prog2",
+      "cmd/gofmt"
+     ]
+    ],
+    [
+     "clean-3",
+     "app",
+     [
+      "/usr/local/go/bin/go",
+      "clean",
+      "-cache"
+     ]
+    ],
+    [
+     "build-3",
+     "app",
+     [
+      "/usr/local/go/bin/go",
+      "build",
+      "-buildvcs=false",
+      "-o",
+      "/tmp/out/prog3",
+      "cmd/gofmt"
+     ]
+    ],
+    [
+     "clean-4",
+     "app",
+     [
+      "/usr/local/go/bin/go",
+      "clean",
+      "-cache"
+     ]
+    ],
+    [
+     "build-4",
+     "app",
+     [
+      "/usr/local/go/bin/go",
+      "build",
+      "-buildvcs=false",
+      "-o",
+      "/tmp/out/prog4",
+      "cmd/gofmt"
+     ]
+    ],
+    [
+     "clean-5",
+     "app",
+     [
+      "/usr/local/go/bin/go",
+      "clean",
+      "-cache"
+     ]
+    ],
+    [
+     "build-5",
+     "app",
+     [
+      "/usr/local/go/bin/go",
+      "build",
+      "-buildvcs=false",
+      "-o",
+      "/tmp/out/prog5",
+      "cmd/gofmt"
+     ]
+    ]
+   ],
+   "warm": []
+  },
+  "inference": {
+   "env": {},
+   "measure": [
+    [
+     "load",
+     "app",
+     [
+      "/usr/local/bin/python3",
+      "-B",
+      "/rgr/e5/e78_infer.py",
+      "--seed",
+      "2",
+      "--seconds",
+      "30"
+     ]
+    ]
+   ],
+   "warm": [
+    [
+     "app",
+     [
+      "/usr/local/bin/python3",
+      "-B",
+      "/rgr/e5/e78_infer.py",
+      "--seed",
+      "1",
+      "--seconds",
+      "6"
+     ]
+    ]
+   ]
+  },
+  "nginx": {
+   "env": {},
+   "measure": [
+    [
+     "load",
+     "load",
+     [
+      "/usr/bin/wrk",
+      "-t4",
+      "-c64",
+      "-d30s",
+      "--latency",
+      "-s",
+      "/rgr/e5/mix-1.lua",
+      "http://127.0.0.1:8080/"
+     ]
+    ]
+   ],
+   "warm": [
+    [
+     "load",
+     [
+      "/usr/bin/wrk",
+      "-t4",
+      "-c64",
+      "-d6s",
+      "--latency",
+      "-s",
+      "/rgr/e5/mix-1.lua",
+      "http://127.0.0.1:8080/"
+     ]
+    ]
+   ]
+  },
+  "postgres": {
+   "env": {},
+   "measure": [
+    [
+     "load",
+     "app",
+     [
+      "/usr/local/bin/pgbench",
+      "-h",
+      "127.0.0.1",
+      "-U",
+      "bench",
+      "-c",
+      "8",
+      "-j",
+      "2",
+      "-T",
+      "30",
+      "-M",
+      "simple",
+      "--random-seed=2",
+      "-b",
+      "select-only@8",
+      "-b",
+      "tpcb-like@2",
+      "bench"
+     ]
+    ]
+   ],
+   "warm": [
+    [
+     "app",
+     [
+      "/usr/local/bin/pgbench",
+      "-h",
+      "127.0.0.1",
+      "-U",
+      "bench",
+      "-c",
+      "8",
+      "-j",
+      "2",
+      "-T",
+      "6",
+      "-M",
+      "simple",
+      "--random-seed=1",
+      "-b",
+      "select-only@8",
+      "-b",
+      "tpcb-like@2",
+      "bench"
+     ]
+    ]
+   ]
+  },
+  "redis": {
+   "env": {},
+   "measure": [
+    [
+     "load",
+     "app",
+     [
+      "/usr/local/bin/redis-benchmark",
+      "-h",
+      "127.0.0.1",
+      "-p",
+      "6379",
+      "-c",
+      "30",
+      "-n",
+      "1300000",
+      "-t",
+      "set,get,incr",
+      "-d",
+      "128",
+      "-r",
+      "10000",
+      "--seed",
+      "2",
+      "--csv"
+     ]
+    ]
+   ],
+   "warm": [
+    [
+     "app",
+     [
+      "/usr/local/bin/redis-benchmark",
+      "-h",
+      "127.0.0.1",
+      "-p",
+      "6379",
+      "-c",
+      "30",
+      "-n",
+      "300000",
+      "-t",
+      "set,get,incr",
+      "-d",
+      "128",
+      "-r",
+      "10000",
+      "--seed",
+      "1",
+      "--csv"
+     ]
+    ]
+   ]
+  }
+ }
+}
