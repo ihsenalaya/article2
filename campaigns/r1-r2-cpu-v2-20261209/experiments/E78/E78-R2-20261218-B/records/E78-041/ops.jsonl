@@ -1,0 +1,10 @@
+{"kind":"helper","mono":3743116337797,"utc":1797575697765262916,"ready":{"ready":1,"ip6":1,"n0":0,"uid":101,"pid":7}}
+{"kind":"rules_created","config":"C3","mono":3743864372351,"utc":1797575698513296843}
+{"kind":"armed","config":"C3","attempts":5,"seconds":1.072952679,"mono":3744875480157,"utc":1797575699524404592}
+{"kind":"server","n":1,"label":"start","pod":"rgs-e78-041-ae68aee4","argv":["/usr/sbin/nginx","-c","/rgr/e5/nginx.conf","-g","daemon off;"],"start_mono":3745386511037,"start_utc":1797575700035995344}
+{"kind":"cmd","n":2,"label":"warm","pod":"rgs-e78-041-ae68aee4-load","argv":["/usr/bin/wrk","-t4","-c64","-d6s","--latency","-s","/rgr/e5/mix-1.lua","http://192.168.254.28:8080/"],"start_mono":3751500893501,"end_mono":3757705267409,"start_utc":1797575706149818236,"rc":0,"out_bytes":449,"err_bytes":0,"out_truncated":false}
+{"kind":"sample","label":"load-start","mono":3758271970049,"utc":1797575712920895389}
+{"kind":"cmd","n":3,"label":"load","pod":"rgs-e78-041-ae68aee4-load","argv":["/usr/bin/wrk","-t4","-c64","-d30s","--latency","-s","/rgr/e5/mix-1.lua","http://192.168.254.28:8080/"],"start_mono":3758272166737,"end_mono":3788457595109,"start_utc":1797575712921089826,"rc":0,"out_bytes":453,"err_bytes":0,"out_truncated":false}
+{"kind":"sample","label":"load-end","mono":3789134507758,"utc":1797575743783433727}
+{"kind":"task","app":"nginx","config":"C3","success":true,"metrics":{"perf":95548.04,"p50_ms":0.335,"p99_ms":0.96,"n":2876013},"facts":{"total":2876013,"bad":0,"socket_errors":false,"non2xx":false},"mono":3789135203775,"utc":1797575743784127089}
+{"kind":"server_end","n":1,"rc":-15,"mono":3794382538419}
