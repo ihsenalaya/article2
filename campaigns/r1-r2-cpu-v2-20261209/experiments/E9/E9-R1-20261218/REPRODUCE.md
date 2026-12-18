@@ -1,13 +1,17 @@
 # Reproducing E9
 
-Run from a checkout of this E9 directory. Use Python 3.12 with cryptography (tested with 44.0.1) for the public verification. Install ReportLab and the fonts listed in [PDF.md](PDF.md) for the PDF export. Use a fresh output directory.
+Run from a checkout of this E9 directory. Use Python 3.12 with cryptography (final replay environment 3.12.14 and 51.0.1) for the public verification. Install ReportLab 4.4.9 and the fonts listed in [PDF.md](PDF.md) for the PDF export. Use a fresh output directory.
 
 ```sh
+python3 -B integrity.py
 python3 -B -m unittest discover -s . -q
 python3 -B bundle.py ../e9-replay
+python3 -B integrity.py ../e9-replay
 ```
 
-With only the scientific dependencies installed use `python3 -B bundle.py ../e9-replay --no-pdf`. This still generates the vector SVG figures. The replay makes no calls to Azure, Kubernetes, GitHub or SSH. No scheduler keys, worker keys or cluster configuration are required. The offline unit tests use enrolled public keys and synthetic inputs. Any collector modules referenced by tests must remain inert.
+Use a checkout with Git line-ending conversion disabled. The SHA-256 file covers the frozen package, including per-attempt receipts. It omits itself and the rolling timestamped Git checkpoints. The final command compares every generated result byte for byte, including PDFs, on the same platform with matching fonts and library versions. The separately published publication.csv lists independently checked remote commit IDs through the pre-final checkpoint, in UTC. The final commit cannot list its own ID.
+
+With only the scientific dependencies installed use `python3 -B bundle.py ../e9-replay --no-pdf`. This still generates the vector SVG figures. The full byte comparison requires PDFs. The replay makes no calls to Azure, Kubernetes, GitHub or SSH. No scheduler keys, worker keys or cluster configuration are required. The offline unit tests use enrolled public keys and synthetic inputs. Any collector modules referenced by tests must remain inert.
 
 The full bundle expects every session to have closed. The program fails on a partial archive or inconsistent evidence. An incomplete roster produces status 2. When all trials are present, it checks reservation closure and confirms that the only included trials are three distinct deployments in each of 16 configurations. The submission order uses reservation then release time. Random attempt suffixes can put an interrupted attempt after its retry in directory order.
 
@@ -23,6 +27,8 @@ The full bundle expects every session to have closed. The program fails on a par
 
 ## Source lineage
 
-The [agent build](agent/build.sh) specifies the frozen baseline, six-hook extension, revision, instrumented cycle counter, test suite and OCI packaging. See [workload](workload/README.md) for the generator. See [amendment 1](AMENDMENT-1.md), [amendment 2](AMENDMENT-2.md), [amendment 3](AMENDMENT-3.md) and [workstation recovery](RECOVERY.md) for exclusions, implementation changes and the affected slots. The registered design remains in [README.md](README.md) and [roster.csv](roster.csv). The estimates use the same generator v2 across all included trials.
+The [agent build](agent/build.sh) specifies the frozen baseline, six-hook extension, revision, instrumented cycle counter, test suite and OCI packaging. See [workload](workload/README.md) for the generator. The registered design remains in [README.md](README.md) and [roster.csv](roster.csv). The estimates use the same generator v2 across all included trials.
+
+The sequence of operating changes is documented in [generator transport](AMENDMENT-1.md), [sandbox readiness](AMENDMENT-2.md), [clock collection](AMENDMENT-3.md), [workstation recovery](RECOVERY.md), [ledger space](AMENDMENT-4.md), [serial initial requests](AMENDMENT-5.md) and [waiting for initial verification](AMENDMENT-6.md). Each record links the affected attempts or gives their identifiers. The final pilot driver incorporates these changes. The measured update stream remains separate from the preparation phase.
 
 The deployment code is specific to the four enrolled VMs and the campaign's exclusive reservation ledger. It is not part of offline reproduction. Do not execute it for replay.
