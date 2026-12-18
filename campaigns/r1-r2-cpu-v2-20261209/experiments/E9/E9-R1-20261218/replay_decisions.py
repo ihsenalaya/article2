@@ -10,7 +10,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from decisions import ANNOTATION,requests
 from replay import check,digest,get
 
-def inspect(directory,private):
+def inspect(directory,private,verified=None):
     pre=get(directory.parent/'preflight.json')
     public=Ed25519PublicKey.from_public_bytes(bytes.fromhex(pre['scheduler_public']))
     slot=get(directory/'slot.json')
@@ -52,6 +52,7 @@ def inspect(directory,private):
                           p['decision_epoch']==1 and p['runtime_class']=='rgstartup' and p['image_digest']==slot['image']
                           and p['expires_at']>p['issued_at'],'signed fields')
                     check(all(p[k]==v for k,v in requests(version,slot['rules']).items()),'signed policy inputs')
+                    if verified is not None:verified(p)
                     canonical=json.dumps(token,sort_keys=True,separators=(',',':')).encode()
                     issued[name,version]=digest(wire.encode()),digest(canonical)
             if kind in ('initial','update'):

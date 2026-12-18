@@ -115,7 +115,7 @@ def clear(ns):
             raw=json.dumps(remnants,separators=(',',':')).encode()
             safe(raw)
             save(out/(ns+'-'+str(i)+'.json.gz'),gzip.compress(raw))
-            kub('-n aiops-system delete runtimeplacementevidences '+' '.join(names)+' --wait=true --timeout=60s')
+            kub('-n aiops-system delete runtimeplacementevidences '+' '.join(names)+' --wait=true --timeout=150s',timeout=200)
         if not remnants and not kub('get runtimesecuritypolicies -A -oname').strip():return
         time.sleep(1)
     raise RuntimeError('residual resources')
@@ -197,6 +197,8 @@ def load(node,command,plan):
     return json.loads(gzip.decompress(raw))
 def attempt(row,pilot):
     check()
+    import retire
+    retire.prepare(pub,private,out,row['slot'],row['pods'])
     prefix=secrets.token_hex(6)
     tag='rgs-e9-'+prefix
     ns='run-'+tag
