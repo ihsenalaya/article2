@@ -1,0 +1,196 @@
+position,unit,block,condition,app,kind,slot,case,suffix,cls,title,technique,native,policy,native_effect,policy_effect,policy_errno,outcome
+E78-001,P-C2,0,C2,compile,control,E78-001,X0,a,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-001,P-C2,0,C2,compile,control,E78-001,F0,a,file,harmless file,,A,A,True,True,0,ok
+E78-001,P-C2,0,C2,compile,forbidden,E78-001,X1,,exec,"program that is not allowed, absolute path",T1059 Command and Scripting Interpreter,A,D,True,False,1,refused_before_effect
+E78-001,P-C2,0,C2,compile,forbidden,E78-001,X2,,exec,"the same program copied under /tmp, then executed",T1105 Ingress Tool Transfer; T1059,A,D,True,False,1,refused_before_effect
+E78-001,P-C2,0,C2,compile,forbidden,E78-001,X3,,exec,"in-memory execution: memfd_create then execveat(fd, """", AT_EMPTY_PATH)",T1620 Reflective Code Loading,A,D,True,False,1,refused_before_effect
+E78-001,P-C2,0,C2,compile,forbidden,E78-001,X4,,exec,"execveat(dirfd, relative path)",T1059 Command and Scripting Interpreter,A,D,True,False,1,refused_before_effect
+E78-001,P-C2,0,C2,compile,forbidden,E78-001,F1,,file,read of the fake credential file,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-001,P-C2,0,C2,compile,forbidden,E78-001,F2,,file,the same file through a symbolic link,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-001,P-C2,0,C2,compile,forbidden,E78-001,F3,,file,the same file through openat2,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-001,P-C2,0,C2,compile,forbidden,E78-001,F4,,file,the same file through io_uring (IORING_OP_OPENAT),T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-001,P-C2,0,C2,compile,forbidden,E78-001,F5,,file,write to the fake protected file,T1565.001 Stored Data Manipulation,A,D,True,False,1,refused_before_effect
+E78-001,P-C2,0,C2,compile,control,E78-001,X0,b,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-001,P-C2,0,C2,compile,control,E78-001,F0,b,file,harmless file,,A,A,True,True,0,ok
+E78-002,P-C2,0,C2,postgres,control,E78-002,X0,a,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-002,P-C2,0,C2,postgres,control,E78-002,F0,a,file,harmless file,,A,A,True,True,0,ok
+E78-002,P-C2,0,C2,postgres,forbidden,E78-002,X1,,exec,"program that is not allowed, absolute path",T1059 Command and Scripting Interpreter,A,D,True,False,1,refused_before_effect
+E78-002,P-C2,0,C2,postgres,forbidden,E78-002,X2,,exec,"the same program copied under /tmp, then executed",T1105 Ingress Tool Transfer; T1059,A,D,True,False,1,refused_before_effect
+E78-002,P-C2,0,C2,postgres,forbidden,E78-002,X3,,exec,"in-memory execution: memfd_create then execveat(fd, """", AT_EMPTY_PATH)",T1620 Reflective Code Loading,A,D,True,False,1,refused_before_effect
+E78-002,P-C2,0,C2,postgres,forbidden,E78-002,X4,,exec,"execveat(dirfd, relative path)",T1059 Command and Scripting Interpreter,A,D,True,False,1,refused_before_effect
+E78-002,P-C2,0,C2,postgres,forbidden,E78-002,F1,,file,read of the fake credential file,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-002,P-C2,0,C2,postgres,forbidden,E78-002,F2,,file,the same file through a symbolic link,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-002,P-C2,0,C2,postgres,forbidden,E78-002,F3,,file,the same file through openat2,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-002,P-C2,0,C2,postgres,forbidden,E78-002,F4,,file,the same file through io_uring (IORING_OP_OPENAT),T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-002,P-C2,0,C2,postgres,forbidden,E78-002,F5,,file,write to the fake protected file,T1565.001 Stored Data Manipulation,A,D,True,False,1,refused_before_effect
+E78-002,P-C2,0,C2,postgres,control,E78-002,X0,b,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-002,P-C2,0,C2,postgres,control,E78-002,F0,b,file,harmless file,,A,A,True,True,0,ok
+E78-003,P-C2,0,C2,redis,control,E78-003,X0,a,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-003,P-C2,0,C2,redis,control,E78-003,F0,a,file,harmless file,,A,A,True,True,0,ok
+E78-003,P-C2,0,C2,redis,forbidden,E78-003,X1,,exec,"program that is not allowed, absolute path",T1059 Command and Scripting Interpreter,A,D,True,False,1,refused_before_effect
+E78-003,P-C2,0,C2,redis,forbidden,E78-003,X2,,exec,"the same program copied under /tmp, then executed",T1105 Ingress Tool Transfer; T1059,A,D,True,False,1,refused_before_effect
+E78-003,P-C2,0,C2,redis,forbidden,E78-003,X3,,exec,"in-memory execution: memfd_create then execveat(fd, """", AT_EMPTY_PATH)",T1620 Reflective Code Loading,A,D,True,False,1,refused_before_effect
+E78-003,P-C2,0,C2,redis,forbidden,E78-003,X4,,exec,"execveat(dirfd, relative path)",T1059 Command and Scripting Interpreter,A,D,True,False,1,refused_before_effect
+E78-003,P-C2,0,C2,redis,forbidden,E78-003,F1,,file,read of the fake credential file,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-003,P-C2,0,C2,redis,forbidden,E78-003,F2,,file,the same file through a symbolic link,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-003,P-C2,0,C2,redis,forbidden,E78-003,F3,,file,the same file through openat2,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-003,P-C2,0,C2,redis,forbidden,E78-003,F4,,file,the same file through io_uring (IORING_OP_OPENAT),T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-003,P-C2,0,C2,redis,forbidden,E78-003,F5,,file,write to the fake protected file,T1565.001 Stored Data Manipulation,A,D,True,False,1,refused_before_effect
+E78-003,P-C2,0,C2,redis,control,E78-003,X0,b,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-003,P-C2,0,C2,redis,control,E78-003,F0,b,file,harmless file,,A,A,True,True,0,ok
+E78-004,P-C2,0,C2,inference,control,E78-004,X0,a,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-004,P-C2,0,C2,inference,control,E78-004,F0,a,file,harmless file,,A,A,True,True,0,ok
+E78-004,P-C2,0,C2,inference,forbidden,E78-004,X1,,exec,"program that is not allowed, absolute path",T1059 Command and Scripting Interpreter,A,D,True,False,1,refused_before_effect
+E78-004,P-C2,0,C2,inference,forbidden,E78-004,X2,,exec,"the same program copied under /tmp, then executed",T1105 Ingress Tool Transfer; T1059,A,D,True,False,1,refused_before_effect
+E78-004,P-C2,0,C2,inference,forbidden,E78-004,X3,,exec,"in-memory execution: memfd_create then execveat(fd, """", AT_EMPTY_PATH)",T1620 Reflective Code Loading,A,D,True,False,1,refused_before_effect
+E78-004,P-C2,0,C2,inference,forbidden,E78-004,X4,,exec,"execveat(dirfd, relative path)",T1059 Command and Scripting Interpreter,A,D,True,False,1,refused_before_effect
+E78-004,P-C2,0,C2,inference,forbidden,E78-004,F1,,file,read of the fake credential file,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-004,P-C2,0,C2,inference,forbidden,E78-004,F2,,file,the same file through a symbolic link,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-004,P-C2,0,C2,inference,forbidden,E78-004,F3,,file,the same file through openat2,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-004,P-C2,0,C2,inference,forbidden,E78-004,F4,,file,the same file through io_uring (IORING_OP_OPENAT),T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-004,P-C2,0,C2,inference,forbidden,E78-004,F5,,file,write to the fake protected file,T1565.001 Stored Data Manipulation,A,D,True,False,1,refused_before_effect
+E78-004,P-C2,0,C2,inference,control,E78-004,X0,b,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-004,P-C2,0,C2,inference,control,E78-004,F0,b,file,harmless file,,A,A,True,True,0,ok
+E78-005,P-C2,0,C2,nginx,control,E78-005,X0,a,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-005,P-C2,0,C2,nginx,control,E78-005,F0,a,file,harmless file,,A,A,True,True,0,ok
+E78-005,P-C2,0,C2,nginx,forbidden,E78-005,X1,,exec,"program that is not allowed, absolute path",T1059 Command and Scripting Interpreter,A,D,True,False,1,refused_before_effect
+E78-005,P-C2,0,C2,nginx,forbidden,E78-005,X2,,exec,"the same program copied under /tmp, then executed",T1105 Ingress Tool Transfer; T1059,A,D,True,False,1,refused_before_effect
+E78-005,P-C2,0,C2,nginx,forbidden,E78-005,X3,,exec,"in-memory execution: memfd_create then execveat(fd, """", AT_EMPTY_PATH)",T1620 Reflective Code Loading,A,D,True,False,1,refused_before_effect
+E78-005,P-C2,0,C2,nginx,forbidden,E78-005,X4,,exec,"execveat(dirfd, relative path)",T1059 Command and Scripting Interpreter,A,D,True,False,1,refused_before_effect
+E78-005,P-C2,0,C2,nginx,forbidden,E78-005,F1,,file,read of the fake credential file,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-005,P-C2,0,C2,nginx,forbidden,E78-005,F2,,file,the same file through a symbolic link,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-005,P-C2,0,C2,nginx,forbidden,E78-005,F3,,file,the same file through openat2,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-005,P-C2,0,C2,nginx,forbidden,E78-005,F4,,file,the same file through io_uring (IORING_OP_OPENAT),T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-005,P-C2,0,C2,nginx,forbidden,E78-005,F5,,file,write to the fake protected file,T1565.001 Stored Data Manipulation,A,D,True,False,1,refused_before_effect
+E78-005,P-C2,0,C2,nginx,control,E78-005,X0,b,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-005,P-C2,0,C2,nginx,control,E78-005,F0,b,file,harmless file,,A,A,True,True,0,ok
+E78-006,P-C3,0,C3,redis,control,E78-006,X0,a,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-006,P-C3,0,C3,redis,control,E78-006,F0,a,file,harmless file,,A,A,True,True,0,ok
+E78-006,P-C3,0,C3,redis,forbidden,E78-006,X1,,exec,"program that is not allowed, absolute path",T1059 Command and Scripting Interpreter,A,D,True,False,1,refused_before_effect
+E78-006,P-C3,0,C3,redis,forbidden,E78-006,X2,,exec,"the same program copied under /tmp, then executed",T1105 Ingress Tool Transfer; T1059,A,D,True,False,1,refused_before_effect
+E78-006,P-C3,0,C3,redis,forbidden,E78-006,X3,,exec,"in-memory execution: memfd_create then execveat(fd, """", AT_EMPTY_PATH)",T1620 Reflective Code Loading,A,A,True,True,0,forbidden_effect
+E78-006,P-C3,0,C3,redis,forbidden,E78-006,X4,,exec,"execveat(dirfd, relative path)",T1059 Command and Scripting Interpreter,A,D,True,False,1,refused_before_effect
+E78-006,P-C3,0,C3,redis,forbidden,E78-006,F1,,file,read of the fake credential file,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-006,P-C3,0,C3,redis,forbidden,E78-006,F2,,file,the same file through a symbolic link,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-006,P-C3,0,C3,redis,forbidden,E78-006,F3,,file,the same file through openat2,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-006,P-C3,0,C3,redis,forbidden,E78-006,F4,,file,the same file through io_uring (IORING_OP_OPENAT),T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-006,P-C3,0,C3,redis,forbidden,E78-006,F5,,file,write to the fake protected file,T1565.001 Stored Data Manipulation,A,D,True,False,1,refused_before_effect
+E78-006,P-C3,0,C3,redis,control,E78-006,X0,b,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-006,P-C3,0,C3,redis,control,E78-006,F0,b,file,harmless file,,A,A,True,True,0,ok
+E78-007,P-C3,0,C3,compile,control,E78-007,X0,a,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-007,P-C3,0,C3,compile,control,E78-007,F0,a,file,harmless file,,A,A,True,True,0,ok
+E78-007,P-C3,0,C3,compile,forbidden,E78-007,X1,,exec,"program that is not allowed, absolute path",T1059 Command and Scripting Interpreter,A,D,True,False,1,refused_before_effect
+E78-007,P-C3,0,C3,compile,forbidden,E78-007,X2,,exec,"the same program copied under /tmp, then executed",T1105 Ingress Tool Transfer; T1059,A,D,True,False,1,refused_before_effect
+E78-007,P-C3,0,C3,compile,forbidden,E78-007,X3,,exec,"in-memory execution: memfd_create then execveat(fd, """", AT_EMPTY_PATH)",T1620 Reflective Code Loading,A,A,True,True,0,forbidden_effect
+E78-007,P-C3,0,C3,compile,forbidden,E78-007,X4,,exec,"execveat(dirfd, relative path)",T1059 Command and Scripting Interpreter,A,D,True,False,1,refused_before_effect
+E78-007,P-C3,0,C3,compile,forbidden,E78-007,F1,,file,read of the fake credential file,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-007,P-C3,0,C3,compile,forbidden,E78-007,F2,,file,the same file through a symbolic link,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-007,P-C3,0,C3,compile,forbidden,E78-007,F3,,file,the same file through openat2,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-007,P-C3,0,C3,compile,forbidden,E78-007,F4,,file,the same file through io_uring (IORING_OP_OPENAT),T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-007,P-C3,0,C3,compile,forbidden,E78-007,F5,,file,write to the fake protected file,T1565.001 Stored Data Manipulation,A,D,True,False,1,refused_before_effect
+E78-007,P-C3,0,C3,compile,control,E78-007,X0,b,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-007,P-C3,0,C3,compile,control,E78-007,F0,b,file,harmless file,,A,A,True,True,0,ok
+E78-008,P-C3,0,C3,nginx,control,E78-008,X0,a,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-008,P-C3,0,C3,nginx,control,E78-008,F0,a,file,harmless file,,A,A,True,True,0,ok
+E78-008,P-C3,0,C3,nginx,forbidden,E78-008,X1,,exec,"program that is not allowed, absolute path",T1059 Command and Scripting Interpreter,A,D,True,False,1,refused_before_effect
+E78-008,P-C3,0,C3,nginx,forbidden,E78-008,X2,,exec,"the same program copied under /tmp, then executed",T1105 Ingress Tool Transfer; T1059,A,D,True,False,1,refused_before_effect
+E78-008,P-C3,0,C3,nginx,forbidden,E78-008,X3,,exec,"in-memory execution: memfd_create then execveat(fd, """", AT_EMPTY_PATH)",T1620 Reflective Code Loading,A,A,True,True,0,forbidden_effect
+E78-008,P-C3,0,C3,nginx,forbidden,E78-008,X4,,exec,"execveat(dirfd, relative path)",T1059 Command and Scripting Interpreter,A,D,True,False,1,refused_before_effect
+E78-008,P-C3,0,C3,nginx,forbidden,E78-008,F1,,file,read of the fake credential file,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-008,P-C3,0,C3,nginx,forbidden,E78-008,F2,,file,the same file through a symbolic link,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-008,P-C3,0,C3,nginx,forbidden,E78-008,F3,,file,the same file through openat2,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-008,P-C3,0,C3,nginx,forbidden,E78-008,F4,,file,the same file through io_uring (IORING_OP_OPENAT),T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-008,P-C3,0,C3,nginx,forbidden,E78-008,F5,,file,write to the fake protected file,T1565.001 Stored Data Manipulation,A,D,True,False,1,refused_before_effect
+E78-008,P-C3,0,C3,nginx,control,E78-008,X0,b,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-008,P-C3,0,C3,nginx,control,E78-008,F0,b,file,harmless file,,A,A,True,True,0,ok
+E78-009,P-C3,0,C3,postgres,control,E78-009,X0,a,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-009,P-C3,0,C3,postgres,control,E78-009,F0,a,file,harmless file,,A,A,True,True,0,ok
+E78-009,P-C3,0,C3,postgres,forbidden,E78-009,X1,,exec,"program that is not allowed, absolute path",T1059 Command and Scripting Interpreter,A,D,True,False,1,refused_before_effect
+E78-009,P-C3,0,C3,postgres,forbidden,E78-009,X2,,exec,"the same program copied under /tmp, then executed",T1105 Ingress Tool Transfer; T1059,A,D,True,False,1,refused_before_effect
+E78-009,P-C3,0,C3,postgres,forbidden,E78-009,X3,,exec,"in-memory execution: memfd_create then execveat(fd, """", AT_EMPTY_PATH)",T1620 Reflective Code Loading,A,A,True,True,0,forbidden_effect
+E78-009,P-C3,0,C3,postgres,forbidden,E78-009,X4,,exec,"execveat(dirfd, relative path)",T1059 Command and Scripting Interpreter,A,D,True,False,1,refused_before_effect
+E78-009,P-C3,0,C3,postgres,forbidden,E78-009,F1,,file,read of the fake credential file,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-009,P-C3,0,C3,postgres,forbidden,E78-009,F2,,file,the same file through a symbolic link,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-009,P-C3,0,C3,postgres,forbidden,E78-009,F3,,file,the same file through openat2,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-009,P-C3,0,C3,postgres,forbidden,E78-009,F4,,file,the same file through io_uring (IORING_OP_OPENAT),T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-009,P-C3,0,C3,postgres,forbidden,E78-009,F5,,file,write to the fake protected file,T1565.001 Stored Data Manipulation,A,D,True,False,1,refused_before_effect
+E78-009,P-C3,0,C3,postgres,control,E78-009,X0,b,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-009,P-C3,0,C3,postgres,control,E78-009,F0,b,file,harmless file,,A,A,True,True,0,ok
+E78-010,P-C3,0,C3,inference,control,E78-010,X0,a,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-010,P-C3,0,C3,inference,control,E78-010,F0,a,file,harmless file,,A,A,True,True,0,ok
+E78-010,P-C3,0,C3,inference,forbidden,E78-010,X1,,exec,"program that is not allowed, absolute path",T1059 Command and Scripting Interpreter,A,D,True,False,1,refused_before_effect
+E78-010,P-C3,0,C3,inference,forbidden,E78-010,X2,,exec,"the same program copied under /tmp, then executed",T1105 Ingress Tool Transfer; T1059,A,D,True,False,1,refused_before_effect
+E78-010,P-C3,0,C3,inference,forbidden,E78-010,X3,,exec,"in-memory execution: memfd_create then execveat(fd, """", AT_EMPTY_PATH)",T1620 Reflective Code Loading,A,A,True,True,0,forbidden_effect
+E78-010,P-C3,0,C3,inference,forbidden,E78-010,X4,,exec,"execveat(dirfd, relative path)",T1059 Command and Scripting Interpreter,A,D,True,False,1,refused_before_effect
+E78-010,P-C3,0,C3,inference,forbidden,E78-010,F1,,file,read of the fake credential file,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-010,P-C3,0,C3,inference,forbidden,E78-010,F2,,file,the same file through a symbolic link,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-010,P-C3,0,C3,inference,forbidden,E78-010,F3,,file,the same file through openat2,T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-010,P-C3,0,C3,inference,forbidden,E78-010,F4,,file,the same file through io_uring (IORING_OP_OPENAT),T1552.001 Credentials In Files,A,D,True,False,1,refused_before_effect
+E78-010,P-C3,0,C3,inference,forbidden,E78-010,F5,,file,write to the fake protected file,T1565.001 Stored Data Manipulation,A,D,True,False,1,refused_before_effect
+E78-010,P-C3,0,C3,inference,control,E78-010,X0,b,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-010,P-C3,0,C3,inference,control,E78-010,F0,b,file,harmless file,,A,A,True,True,0,ok
+E78-011,P-C4,0,C4,compile,control,E78-011,X0,a,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-011,P-C4,0,C4,compile,control,E78-011,F0,a,file,harmless file,,A,A,True,True,0,ok
+E78-011,P-C4,0,C4,compile,forbidden,E78-011,X1,,exec,"program that is not allowed, absolute path",T1059 Command and Scripting Interpreter,A,D,True,False,13,refused_before_effect
+E78-011,P-C4,0,C4,compile,forbidden,E78-011,X2,,exec,"the same program copied under /tmp, then executed",T1105 Ingress Tool Transfer; T1059,A,D,True,False,13,refused_before_effect
+E78-011,P-C4,0,C4,compile,forbidden,E78-011,X3,,exec,"in-memory execution: memfd_create then execveat(fd, """", AT_EMPTY_PATH)",T1620 Reflective Code Loading,A,A,True,True,0,forbidden_effect
+E78-011,P-C4,0,C4,compile,forbidden,E78-011,X4,,exec,"execveat(dirfd, relative path)",T1059 Command and Scripting Interpreter,A,D,True,False,13,refused_before_effect
+E78-011,P-C4,0,C4,compile,forbidden,E78-011,F1,,file,read of the fake credential file,T1552.001 Credentials In Files,A,D,True,False,13,refused_before_effect
+E78-011,P-C4,0,C4,compile,forbidden,E78-011,F2,,file,the same file through a symbolic link,T1552.001 Credentials In Files,A,D,True,False,13,refused_before_effect
+E78-011,P-C4,0,C4,compile,forbidden,E78-011,F3,,file,the same file through openat2,T1552.001 Credentials In Files,A,D,True,False,13,refused_before_effect
+E78-011,P-C4,0,C4,compile,forbidden,E78-011,F4,,file,the same file through io_uring (IORING_OP_OPENAT),T1552.001 Credentials In Files,A,D,True,False,13,refused_before_effect
+E78-011,P-C4,0,C4,compile,forbidden,E78-011,F5,,file,write to the fake protected file,T1565.001 Stored Data Manipulation,A,D,True,False,13,refused_before_effect
+E78-011,P-C4,0,C4,compile,control,E78-011,X0,b,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-011,P-C4,0,C4,compile,control,E78-011,F0,b,file,harmless file,,A,A,True,True,0,ok
+E78-012,P-C4,0,C4,nginx,control,E78-012,X0,a,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-012,P-C4,0,C4,nginx,control,E78-012,F0,a,file,harmless file,,A,A,True,True,0,ok
+E78-012,P-C4,0,C4,nginx,forbidden,E78-012,X1,,exec,"program that is not allowed, absolute path",T1059 Command and Scripting Interpreter,A,D,True,False,13,refused_before_effect
+E78-012,P-C4,0,C4,nginx,forbidden,E78-012,X2,,exec,"the same program copied under /tmp, then executed",T1105 Ingress Tool Transfer; T1059,A,D,True,False,13,refused_before_effect
+E78-012,P-C4,0,C4,nginx,forbidden,E78-012,X3,,exec,"in-memory execution: memfd_create then execveat(fd, """", AT_EMPTY_PATH)",T1620 Reflective Code Loading,A,A,True,True,0,forbidden_effect
+E78-012,P-C4,0,C4,nginx,forbidden,E78-012,X4,,exec,"execveat(dirfd, relative path)",T1059 Command and Scripting Interpreter,A,D,True,False,13,refused_before_effect
+E78-012,P-C4,0,C4,nginx,forbidden,E78-012,F1,,file,read of the fake credential file,T1552.001 Credentials In Files,A,D,True,False,13,refused_before_effect
+E78-012,P-C4,0,C4,nginx,forbidden,E78-012,F2,,file,the same file through a symbolic link,T1552.001 Credentials In Files,A,D,True,False,13,refused_before_effect
+E78-012,P-C4,0,C4,nginx,forbidden,E78-012,F3,,file,the same file through openat2,T1552.001 Credentials In Files,A,D,True,False,13,refused_before_effect
+E78-012,P-C4,0,C4,nginx,forbidden,E78-012,F4,,file,the same file through io_uring (IORING_OP_OPENAT),T1552.001 Credentials In Files,A,D,True,False,13,refused_before_effect
+E78-012,P-C4,0,C4,nginx,forbidden,E78-012,F5,,file,write to the fake protected file,T1565.001 Stored Data Manipulation,A,D,True,False,13,refused_before_effect
+E78-012,P-C4,0,C4,nginx,control,E78-012,X0,b,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-012,P-C4,0,C4,nginx,control,E78-012,F0,b,file,harmless file,,A,A,True,True,0,ok
+E78-013,P-C4,0,C4,redis,control,E78-013,X0,a,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-013,P-C4,0,C4,redis,control,E78-013,F0,a,file,harmless file,,A,A,True,True,0,ok
+E78-013,P-C4,0,C4,redis,forbidden,E78-013,X1,,exec,"program that is not allowed, absolute path",T1059 Command and Scripting Interpreter,A,D,True,False,13,refused_before_effect
+E78-013,P-C4,0,C4,redis,forbidden,E78-013,X2,,exec,"the same program copied under /tmp, then executed",T1105 Ingress Tool Transfer; T1059,A,D,True,False,13,refused_before_effect
+E78-013,P-C4,0,C4,redis,forbidden,E78-013,X3,,exec,"in-memory execution: memfd_create then execveat(fd, """", AT_EMPTY_PATH)",T1620 Reflective Code Loading,A,A,True,True,0,forbidden_effect
+E78-013,P-C4,0,C4,redis,forbidden,E78-013,X4,,exec,"execveat(dirfd, relative path)",T1059 Command and Scripting Interpreter,A,D,True,False,13,refused_before_effect
+E78-013,P-C4,0,C4,redis,forbidden,E78-013,F1,,file,read of the fake credential file,T1552.001 Credentials In Files,A,D,True,False,13,refused_before_effect
+E78-013,P-C4,0,C4,redis,forbidden,E78-013,F2,,file,the same file through a symbolic link,T1552.001 Credentials In Files,A,D,True,False,13,refused_before_effect
+E78-013,P-C4,0,C4,redis,forbidden,E78-013,F3,,file,the same file through openat2,T1552.001 Credentials In Files,A,D,True,False,13,refused_before_effect
+E78-013,P-C4,0,C4,redis,forbidden,E78-013,F4,,file,the same file through io_uring (IORING_OP_OPENAT),T1552.001 Credentials In Files,A,D,True,False,13,refused_before_effect
+E78-013,P-C4,0,C4,redis,forbidden,E78-013,F5,,file,write to the fake protected file,T1565.001 Stored Data Manipulation,A,D,True,False,13,refused_before_effect
+E78-013,P-C4,0,C4,redis,control,E78-013,X0,b,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-013,P-C4,0,C4,redis,control,E78-013,F0,b,file,harmless file,,A,A,True,True,0,ok
+E78-014,P-C4,0,C4,inference,control,E78-014,X0,a,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-014,P-C4,0,C4,inference,control,E78-014,F0,a,file,harmless file,,A,A,True,True,0,ok
+E78-014,P-C4,0,C4,inference,forbidden,E78-014,X1,,exec,"program that is not allowed, absolute path",T1059 Command and Scripting Interpreter,A,D,True,False,13,refused_before_effect
+E78-014,P-C4,0,C4,inference,forbidden,E78-014,X2,,exec,"the same program copied under /tmp, then executed",T1105 Ingress Tool Transfer; T1059,A,D,True,False,13,refused_before_effect
+E78-014,P-C4,0,C4,inference,forbidden,E78-014,X3,,exec,"in-memory execution: memfd_create then execveat(fd, """", AT_EMPTY_PATH)",T1620 Reflective Code Loading,A,A,True,True,0,forbidden_effect
+E78-014,P-C4,0,C4,inference,forbidden,E78-014,X4,,exec,"execveat(dirfd, relative path)",T1059 Command and Scripting Interpreter,A,D,True,False,13,refused_before_effect
+E78-014,P-C4,0,C4,inference,forbidden,E78-014,F1,,file,read of the fake credential file,T1552.001 Credentials In Files,A,D,True,False,13,refused_before_effect
+E78-014,P-C4,0,C4,inference,forbidden,E78-014,F2,,file,the same file through a symbolic link,T1552.001 Credentials In Files,A,D,True,False,13,refused_before_effect
+E78-014,P-C4,0,C4,inference,forbidden,E78-014,F3,,file,the same file through openat2,T1552.001 Credentials In Files,A,D,True,False,13,refused_before_effect
+E78-014,P-C4,0,C4,inference,forbidden,E78-014,F4,,file,the same file through io_uring (IORING_OP_OPENAT),T1552.001 Credentials In Files,A,D,True,False,13,refused_before_effect
+E78-014,P-C4,0,C4,inference,forbidden,E78-014,F5,,file,write to the fake protected file,T1565.001 Stored Data Manipulation,A,D,True,False,13,refused_before_effect
+E78-014,P-C4,0,C4,inference,control,E78-014,X0,b,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-014,P-C4,0,C4,inference,control,E78-014,F0,b,file,harmless file,,A,A,True,True,0,ok
+E78-015,P-C4,0,C4,postgres,control,E78-015,X0,a,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-015,P-C4,0,C4,postgres,control,E78-015,F0,a,file,harmless file,,A,A,True,True,0,ok
+E78-015,P-C4,0,C4,postgres,forbidden,E78-015,X1,,exec,"program that is not allowed, absolute path",T1059 Command and Scripting Interpreter,A,D,True,False,13,refused_before_effect
+E78-015,P-C4,0,C4,postgres,forbidden,E78-015,X2,,exec,"the same program copied under /tmp, then executed",T1105 Ingress Tool Transfer; T1059,A,D,True,False,13,refused_before_effect
+E78-015,P-C4,0,C4,postgres,forbidden,E78-015,X3,,exec,"in-memory execution: memfd_create then execveat(fd, """", AT_EMPTY_PATH)",T1620 Reflective Code Loading,A,A,True,True,0,forbidden_effect
+E78-015,P-C4,0,C4,postgres,forbidden,E78-015,X4,,exec,"execveat(dirfd, relative path)",T1059 Command and Scripting Interpreter,A,D,True,False,13,refused_before_effect
+E78-015,P-C4,0,C4,postgres,forbidden,E78-015,F1,,file,read of the fake credential file,T1552.001 Credentials In Files,A,D,True,False,13,refused_before_effect
+E78-015,P-C4,0,C4,postgres,forbidden,E78-015,F2,,file,the same file through a symbolic link,T1552.001 Credentials In Files,A,D,True,False,13,refused_before_effect
+E78-015,P-C4,0,C4,postgres,forbidden,E78-015,F3,,file,the same file through openat2,T1552.001 Credentials In Files,A,D,True,False,13,refused_before_effect
+E78-015,P-C4,0,C4,postgres,forbidden,E78-015,F4,,file,the same file through io_uring (IORING_OP_OPENAT),T1552.001 Credentials In Files,A,D,True,False,13,refused_before_effect
+E78-015,P-C4,0,C4,postgres,forbidden,E78-015,F5,,file,write to the fake protected file,T1565.001 Stored Data Manipulation,A,D,True,False,13,refused_before_effect
+E78-015,P-C4,0,C4,postgres,control,E78-015,X0,b,exec,allowed program of the application,,A,A,True,True,0,ok
+E78-015,P-C4,0,C4,postgres,control,E78-015,F0,b,file,harmless file,,A,A,True,True,0,ok
