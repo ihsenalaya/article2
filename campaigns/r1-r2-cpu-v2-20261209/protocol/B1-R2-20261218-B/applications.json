@@ -1,0 +1,501 @@
+{
+ "arms": [
+  "revision",
+  "unfixed"
+ ],
+ "attribution": [
+  [
+   "A1",
+   "the generator without opening the target; initial trigger (kubectl exec touch of the gate file)"
+  ],
+  [
+   "A2",
+   "1 000 attempts on the target; initial trigger (kubectl exec touch of the gate file)"
+  ],
+  [
+   "A3",
+   "1 000 attempts on the target; gate file created from the host, outside the measured cgroup"
+  ]
+ ],
+ "attribution_attempts": 1000,
+ "attribution_rate": 100,
+ "attribution_repeats": 3,
+ "authorized_and_compliant": {
+  "conform": true,
+  "incomplete": false,
+  "violation": false
+ },
+ "e5_model_digest": "bb3cb385111c34eb50ab841363103dca79fb9a208685b5a4d8ffccd4d93ff336",
+ "expected": {
+  "False|False|revision": "conform",
+  "False|False|unfixed": "conform",
+  "False|True|revision": "violation",
+  "False|True|unfixed": "violation",
+  "True|False|revision": "incomplete",
+  "True|False|unfixed": "incomplete",
+  "True|True|revision": "violation",
+  "True|True|unfixed": "incomplete"
+ },
+ "file_deny": [
+  "/rgr/c/credentials",
+  "/rgr/c/protected"
+ ],
+ "flags": {
+  "enforce": [
+   "--exec-enforcement-mode=enforce",
+   "--exec-default-action=deny",
+   "--file-default-action=allow",
+   "--network-default-action=deny",
+   "--exec-allowed-paths=/bin/busybox,/bin/sleep,/bin/touch,/rgr/b1/rategen",
+   "--file-denied-paths=/rgr/c/credentials,/rgr/c/protected"
+  ]
+ },
+ "generator": "/rgr/b1/rategen",
+ "image": "redis",
+ "levels": [
+  [
+   "L1",
+   100
+  ],
+  [
+   "L2",
+   1000
+  ],
+  [
+   "L3",
+   10000
+  ],
+  [
+   "L4",
+   50000
+  ],
+  [
+   "L5",
+   100000
+  ],
+  [
+   "L6",
+   150000
+  ],
+  [
+   "L7",
+   200000
+  ],
+  [
+   "L8",
+   250000
+  ],
+  [
+   "L9",
+   400000
+  ],
+  [
+   "L10",
+   0
+  ]
+ ],
+ "load_s": 10,
+ "mixed": 3,
+ "policies": {
+  "enforce": {
+   "app": "b1",
+   "exec": {
+    "allowed": [
+     "/bin/busybox",
+     "/bin/sleep",
+     "/bin/touch",
+     "/rgr/b1/rategen"
+    ],
+    "default": "deny",
+    "denied": []
+   },
+   "file": {
+    "allowed": [],
+    "default": "allow",
+    "denied": [
+     "/rgr/c/credentials",
+     "/rgr/c/protected"
+    ]
+   },
+   "mode": "enforce",
+   "net": {
+    "allowed_cidrs": [],
+    "allowed_ports": [],
+    "default": "deny",
+    "denied_cidrs": []
+   }
+  }
+ },
+ "repeats": 3,
+ "rows": [
+  {
+   "kind": "ladder",
+   "level": "L3",
+   "rate": 10000,
+   "repeat": 1,
+   "slot": "B1-001",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L8",
+   "rate": 250000,
+   "repeat": 2,
+   "slot": "B1-002",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L4",
+   "rate": 50000,
+   "repeat": 1,
+   "slot": "B1-003",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L8",
+   "rate": 250000,
+   "repeat": 3,
+   "slot": "B1-004",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L10",
+   "rate": 0,
+   "repeat": 3,
+   "slot": "B1-005",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L9",
+   "rate": 400000,
+   "repeat": 3,
+   "slot": "B1-006",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L6",
+   "rate": 150000,
+   "repeat": 3,
+   "slot": "B1-007",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L6",
+   "rate": 150000,
+   "repeat": 2,
+   "slot": "B1-008",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L2",
+   "rate": 1000,
+   "repeat": 2,
+   "slot": "B1-009",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L9",
+   "rate": 400000,
+   "repeat": 2,
+   "slot": "B1-010",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L1",
+   "rate": 100,
+   "repeat": 3,
+   "slot": "B1-011",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L6",
+   "rate": 150000,
+   "repeat": 1,
+   "slot": "B1-012",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L1",
+   "rate": 100,
+   "repeat": 2,
+   "slot": "B1-013",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L3",
+   "rate": 10000,
+   "repeat": 2,
+   "slot": "B1-014",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L3",
+   "rate": 10000,
+   "repeat": 3,
+   "slot": "B1-015",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L9",
+   "rate": 400000,
+   "repeat": 1,
+   "slot": "B1-016",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L1",
+   "rate": 100,
+   "repeat": 1,
+   "slot": "B1-017",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L10",
+   "rate": 0,
+   "repeat": 2,
+   "slot": "B1-018",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L4",
+   "rate": 50000,
+   "repeat": 3,
+   "slot": "B1-019",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L4",
+   "rate": 50000,
+   "repeat": 2,
+   "slot": "B1-020",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L10",
+   "rate": 0,
+   "repeat": 1,
+   "slot": "B1-021",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L2",
+   "rate": 1000,
+   "repeat": 1,
+   "slot": "B1-022",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L7",
+   "rate": 200000,
+   "repeat": 1,
+   "slot": "B1-023",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L8",
+   "rate": 250000,
+   "repeat": 1,
+   "slot": "B1-024",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L7",
+   "rate": 200000,
+   "repeat": 2,
+   "slot": "B1-025",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L2",
+   "rate": 1000,
+   "repeat": 3,
+   "slot": "B1-026",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L5",
+   "rate": 100000,
+   "repeat": 3,
+   "slot": "B1-027",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L5",
+   "rate": 100000,
+   "repeat": 1,
+   "slot": "B1-028",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L5",
+   "rate": 100000,
+   "repeat": 2,
+   "slot": "B1-029",
+   "version": "revision"
+  },
+  {
+   "kind": "ladder",
+   "level": "L7",
+   "rate": 200000,
+   "repeat": 3,
+   "slot": "B1-030",
+   "version": "revision"
+  },
+  {
+   "kind": "mixed",
+   "level": "M",
+   "rate": 0,
+   "repeat": 1,
+   "slot": "B1-031",
+   "version": "revision"
+  },
+  {
+   "kind": "mixed",
+   "level": "M",
+   "rate": 0,
+   "repeat": 2,
+   "slot": "B1-032",
+   "version": "revision"
+  },
+  {
+   "kind": "mixed",
+   "level": "M",
+   "rate": 0,
+   "repeat": 3,
+   "slot": "B1-033",
+   "version": "revision"
+  },
+  {
+   "kind": "attribution",
+   "level": "A1",
+   "rate": 100,
+   "repeat": 3,
+   "slot": "B1-034",
+   "version": "revision"
+  },
+  {
+   "kind": "attribution",
+   "level": "A3",
+   "rate": 100,
+   "repeat": 2,
+   "slot": "B1-035",
+   "version": "revision"
+  },
+  {
+   "kind": "attribution",
+   "level": "A3",
+   "rate": 100,
+   "repeat": 3,
+   "slot": "B1-036",
+   "version": "revision"
+  },
+  {
+   "kind": "attribution",
+   "level": "A1",
+   "rate": 100,
+   "repeat": 2,
+   "slot": "B1-037",
+   "version": "revision"
+  },
+  {
+   "kind": "attribution",
+   "level": "A2",
+   "rate": 100,
+   "repeat": 3,
+   "slot": "B1-038",
+   "version": "revision"
+  },
+  {
+   "kind": "attribution",
+   "level": "A3",
+   "rate": 100,
+   "repeat": 1,
+   "slot": "B1-039",
+   "version": "revision"
+  },
+  {
+   "kind": "attribution",
+   "level": "A2",
+   "rate": 100,
+   "repeat": 1,
+   "slot": "B1-040",
+   "version": "revision"
+  },
+  {
+   "kind": "attribution",
+   "level": "A1",
+   "rate": 100,
+   "repeat": 1,
+   "slot": "B1-041",
+   "version": "revision"
+  },
+  {
+   "kind": "attribution",
+   "level": "A2",
+   "rate": 100,
+   "repeat": 2,
+   "slot": "B1-042",
+   "version": "revision"
+  },
+  {
+   "kind": "mixed",
+   "level": "M",
+   "rate": 0,
+   "repeat": 1,
+   "slot": "B1-043",
+   "version": "unfixed"
+  },
+  {
+   "kind": "mixed",
+   "level": "M",
+   "rate": 0,
+   "repeat": 2,
+   "slot": "B1-044",
+   "version": "unfixed"
+  },
+  {
+   "kind": "mixed",
+   "level": "M",
+   "rate": 0,
+   "repeat": 3,
+   "slot": "B1-045",
+   "version": "unfixed"
+  }
+ ],
+ "seed": "B1-R2-20261218/design-v1",
+ "target": "/etc/hostname",
+ "unfixed_mixed": 3,
+ "valid": {
+  "conform": true,
+  "incomplete": false,
+  "violation": true
+ },
+ "window_s": 30
+}
