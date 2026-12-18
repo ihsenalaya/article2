@@ -1,0 +1,125 @@
+#!/bin/bash
+set -euo pipefail
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
+umask 077
+cd /var/lib/runtimeguard-h0/install-261218-a1
+here=$PWD
+host=/opt/runtimeguard/h100
+units=/etc/systemd/system
+kconf=/var/lib/rancher/k3s/agent/etc/containerd
+sha=d9378866cc9ccc95f5180d17b7ebf683fe40db53bf552925f67a1a12e3f4d2c8
+mark(){ printf '%s %s\n' "$(date -u +%FT%TZ)" "$*"; }
+k(){ k3s kubectl --request-timeout=12s "$@"; }
+ctr(){ k3s ctr --namespace k8s.io "$@"; }
+trap 'echo "install stopped at $LINENO" >&2' ERR
+mark 'begin H0 service installation'
+[[ "$(id -u)" == 0 && "$(uname -r)" == 7.0.0-1019-azure-fde ]]
+[[ "$(cat /sys/module/nvidia/version)" == 595.91.07 ]]
+grep -Eq '(^|,)bpf(,|$)' /sys/kernel/security/lsm
+test -c /dev/tpmrm0
+for i in {1..60};do systemctl is-active --quiet k3s && break; sleep 2;done
+systemctl is-active --quiet k3s
+k3s --version | head -1
+[[ "$(k3s --version |head -1)" == *v1.37.4+k3s1* ]]
+[[ $(df -Pm /|tail -1|awk '{print $4}') -gt 1024 ]]
+[[ ! -e "$host" && ! -L "$host" && ! -L /opt/runtimeguard && ! -e "$units/rg-h0-relay.service" ]]
+[[ -d /var/lib/runtimeguard-h0/qwen-a09a3545/model && -d /var/lib/runtimeguard-h0/verified-01 ]]
+echo "$sha  guest.tar" | sha256sum --quiet -c -
+mkdir -m 700 payload prior
+tar --no-same-owner -xf guest.tar -C payload
+(cd payload; sha256sum --quiet -c SHA256SUMS)
+mark 'authenticated local package received'
+for i in {1..50}; do
+ if k get nodes -o name >prior/nodes.list 2>/dev/null && [[ $(wc -l <prior/nodes.list) == 1 ]]; then break; fi
+ sleep 2
+done
+[[ $(wc -l <prior/nodes.list) == 1 ]]
+k get nodes -o json >prior/nodes.json
+k get pods -A -o json >prior/pods.json
+k -n kube-system get ds nvidia-device-plugin -o json >prior/plugin.json
+k get crd -o name >prior/crd.list
+k get runtimeclasses -o json >prior/runtimes.json
+ctr images list -q >prior/images.list
+cp -p "$kconf/config.toml" prior/active.toml
+if [[ -f "$kconf/config-v3.toml.tmpl" ]];then cp -p "$kconf/config-v3.toml.tmpl" prior/template;fi
+sha256sum prior/active.toml
+[[ -f /usr/bin/python3 && -x /usr/bin/nvidia-container-runtime ]]
+if ! dpkg-query -W -f='${Status}' python3-cryptography 2>/dev/null |grep -q 'install ok installed'; then
+ export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l
+ apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -y --no-install-recommends --no-upgrade install python3-cryptography >crypto-install.log 2>&1
+fi
+dpkg-query -W python3-cryptography
+mkdir -p -m 755 /opt/runtimeguard
+install -d -m 755 "$host"
+for name in h0_entry.py startup.py plugin_gate.py observe-assignment relay.py;do
+ install -o root -g root -m 0755 "payload/opt/runtimeguard/h100/$name" "$host/$name"
+done
+for name in runtime.py plugin-gate.sha256 rendered.sha256 bundle-root; do
+ install -o root -g root -m 0644 "payload/opt/runtimeguard/h100/$name" "$host/$name"
+done
+install -m 0644 payload/pending/relay.service "$units/rg-h0-relay.service"
+systemctl daemon-reload
+install -d -o root -g root -m 0700 /var/lib/runtime-guard-agent
+mark 'installed OCI host wrappers, relay unit inactive and GPU assignment observer'
+for name in agent manager; do
+ image=$(python3 -IB -c 'import json,sys;print(json.load(open("payload/images.json"))[sys.argv[1]]["image"])' "$name")
+ tag=$(python3 -IB -c 'import json,sys;print(json.load(open("payload/images.json"))[sys.argv[1]]["tag"])' "$name")
+ if grep -Fqx "$tag" prior/images.list || grep -Fqx "$image" prior/images.list; then echo 'existing local image' >&2;exit 1;fi
+ ctr images import --digests "payload/images/$name.oci.tar" >"$name-import.log" 2>&1 || { tail -4 "$name-import.log" >&2;exit 1; }
+ ctr images list -q >"$name-names.list"
+ if ! grep -Fxq "$image" "$name-names.list";then ctr images tag "$tag" "$image" >/dev/null;fi
+ ctr images list >"$name-inventory"
+ awk -v ref="$image" -v hash="${image#*@}" '$1==ref && $3==hash{seen++}END{exit (seen!=1)}' "$name-inventory"
+ mark "$image"
+done
+mark 'installing missing CRDs and isolated namespace'
+k get ns -o name >prior/ns.list
+k get clusterroles -o name >prior/roles.list
+for file in payload/pending/crds/*.yaml;do
+ res=$(awk '/^  name: /{print $2; exit}' "$file")
+ case "$res" in
+  aiplacementdecisions.aiops.imperium.io|runtimeplacementevidences.aiops.imperium.io|runtimesecuritypolicies.aiops.imperium.io) ;;
+  *) exit 2;;
+ esac
+ if grep -Fqx "customresourcedefinition.apiextensions.k8s.io/$res" prior/crd.list;then
+  mark "preserved existing CRD $res"
+ else
+  k create -f "$file" |tee -a new-resources.list
+  k wait "--for=condition=Established" "crd/$res" --timeout=45s
+ fi
+done
+if ! grep -Fxq 'namespace/rg-h0' prior/ns.list;then
+ k create -f payload/pending/isolation.json |tee -a new-resources.list
+else
+ mark 'preserved existing rg-h0 namespace'
+fi
+python3 -IB - <<'PY'
+import json,re
+from pathlib import Path
+plan=json.load(open('payload/pending/agent-manager.json.in'))
+node=json.load(open('prior/nodes.json'))['items'][0]['metadata']
+assert node['labels']['kubernetes.io/hostname']==node['name']
+assert re.fullmatch('[a-z0-9][a-z0-9.-]{0,62}',node['name'])
+out=Path('bound');out.mkdir(mode=0o700)
+for name in ['agent-manager','transformers.pod','vllm.pod']:
+ data=Path('payload/pending/'+name+'.json.in').read_text().replace('__H0_NODE__',node['name'])
+ (out/(name+'.json.pending')).write_text(data)
+# No binding of cluster privileges before credentials and admission controls are in place.
+for item in plan['items']:
+ if item['kind'] in ('ServiceAccount','ClusterRole'):
+  (out/(item['kind']+'-'+item['metadata']['name']+'.json')).write_text(json.dumps(item))
+PY
+if ! grep -Fxq 'namespace/aiops-system' prior/ns.list; then
+ k create namespace aiops-system |tee -a new-resources.list
+ for f in bound/ServiceAccount-*.json;do k create -f "$f" |tee -a new-resources.list; done
+fi
+if ! grep -Fxq 'clusterrole.rbac.authorization.k8s.io/h0-agent' prior/roles.list && ! k get clusterrolebindings -o json | grep -Eq '"name":[ ]*"h0-agent"';then
+ k create -f bound/ClusterRole-h0-agent.json |tee -a new-resources.list
+fi
+k get pods -A -o json >after-pods.json
+k get crds -o name >after-crds
+sha256sum "$kconf/config.toml"
+cmp -s "$kconf/config.toml" prior/active.toml
+systemctl show k3s -p ActiveState -p MainPID
+systemctl show rg-h0-relay.service -p ActiveState -p LoadState -p UnitFileState
+mark 'installation complete, no active admission or workload'
