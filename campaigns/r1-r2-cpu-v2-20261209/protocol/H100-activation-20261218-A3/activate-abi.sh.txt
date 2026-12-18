@@ -1,0 +1,45 @@
+set -euo pipefail
+cd /var/lib/runtimeguard-h0/act3
+k(){ k3s kubectl --request-timeout=12s "$@"; }
+ctr(){ k3s ctr --namespace k8s.io "$@"; }
+k -n aiops-system get pods -o json >failed-pods.json
+k -n aiops-system logs ds/h0-agent --tail=-1 >old-agent.log || true
+test "$(k -n rg-h0 get pods -o name|wc -l)" = 0
+test "$(k -n rg-h0 get runtimesecuritypolicies -o name|wc -l)" = 0
+sha256sum --quiet -c abi.sum
+ctr images import --digests agent-abi4.oci.tar >abi-import.log 2>&1
+tag=$(cat tag-abi4)
+want=$(cat image-abi4)
+digest="${want#*@}"
+ctr images list >imported-abi4
+test "$(awk -v t="$tag" '$1==t{print $3}' imported-abi4)" = "$digest"
+if ! grep -Fq "$want " imported-abi4;then ctr images tag "$tag" "$want";fi
+ctr images list >aliased-abi4
+test "$(awk -v t="$want" '$1==t{print $3}' aliased-abi4)" = "$digest"
+python3 -IB - <<'PY'
+import json
+from pathlib import Path
+src=json.load(open("activation.json"))
+old=Path('image-agent').read_text().strip()
+new=Path('image-abi4').read_text().strip()
+for it in src['items']:
+ if it['kind'] not in ('DaemonSet','Deployment'):continue
+ c,=it['spec']['template']['spec']['containers']
+ assert c['env'][0]==dict(name="AGENT_IMAGE_DIGEST",value=old)
+ patch=[dict(op='test',path='/spec/template/spec/containers/0/env/0/value',value=old),dict(op='replace',path='/spec/template/spec/containers/0/env/0/value',value=new)]
+ if it['kind']=='DaemonSet':
+  patch.extend([dict(op='test',path='/spec/template/spec/containers/0/image',value=old),dict(op='replace',path='/spec/template/spec/containers/0/image',value=new)])
+ Path(it['kind']+'.patch').write_text(json.dumps(patch))
+PY
+k -n aiops-system patch deployment h0-manager --type=json --patch-file Deployment.patch
+k -n aiops-system patch ds h0-agent --type=json --patch-file DaemonSet.patch
+k -n aiops-system rollout status deployment/h0-manager --timeout=45s
+k -n aiops-system rollout status ds/h0-agent --timeout=45s
+sleep 3
+k -n aiops-system get pods -o json >abi-pods.json
+k -n aiops-system logs ds/h0-agent --tail=-1 >abi-start.log
+bpftool -j map show >abi-maps.json
+bpftool -j link show >abi-links.json
+bpftool -j prog show >abi-prog.json
+grep 'determined enforcement mode' abi-start.log|grep 'mode=enforce'
+test "$(grep -c 'failed to load' abi-start.log)" = 0

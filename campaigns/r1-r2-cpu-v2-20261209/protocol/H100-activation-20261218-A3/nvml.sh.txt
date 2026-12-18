@@ -1,0 +1,21 @@
+set -eu
+cd /usr/local/lib/local_gpu_verifier
+.venv/bin/python -IB - <<'PY'
+import pynvml as n, json,base64,hashlib
+n.nvmlInit()
+try:
+ assert n.nvmlDeviceGetCount()==1
+ gpu=n.nvmlDeviceGetHandleByIndex(0)
+ raw=n.nvmlDeviceGetConfComputeGpuAttestationReport(gpu,bytes.fromhex('%s'))
+ cert=n.nvmlDeviceGetConfComputeGpuCertificate(gpu)
+ evidence={}
+ for o,key in [(raw,'attestationReport'),(raw,'cecAttestationReport'),(cert,'certChain'),(cert,'attestationCertChain')]:
+  data=getattr(o,key)
+  size=getattr(o,key+'Size')
+  assert size<=len(data)
+  evidence[key]=base64.b64encode(bytes(data[:size])).decode()
+ ident=n.nvmlDeviceGetUUID(gpu)
+ evidence['uuid_sha256']=hashlib.sha256(ident.encode() if isinstance(ident,str) else ident).hexdigest()
+ print(json.dumps(evidence))
+finally:n.nvmlShutdown()
+PY

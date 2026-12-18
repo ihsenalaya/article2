@@ -1,0 +1,94 @@
+#!/bin/bash
+set -euo pipefail
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
+umask 077
+cd /var/lib/runtimeguard-h0/act3
+old=/var/lib/runtimeguard-h0/install-261218-a1
+h=/opt/runtimeguard/h100
+k(){ k3s kubectl --request-timeout=12s "$@"; }
+ctr(){ k3s ctr --namespace k8s.io "$@"; }
+for i in {1..70};do if systemctl is-active --quiet k3s && k get nodes -o json >nodes 2>/dev/null && grep -q 'nvidia.com/gpu' nodes;then break;fi;sleep 2;done
+test "$(uname -r)" = '7.0.0-1019-azure-fde'
+grep -Eq '(^|,)bpf(,|$)' /sys/kernel/security/lsm
+test -c /dev/tpmrm0
+nvidia-smi conf-compute -f |grep -Eq 'CC status: +ON$'
+nvidia-smi conf-compute -grs|grep -Eiq 'Ready state: +ready$'
+test -z "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader)"
+test -f "$h/enrolled-a2.json"
+test -f "$h/relay.key"
+sha256sum --quiet -c SHA256SUMS
+install -m 755 device guest_device.py live_bridge.py "$h/"
+install -d -m 700 /run/rg-h0-agent /run/rg-h0
+install -m 600 decision.pub /run/rg-h0-agent/decision.pub
+k get pods -A -o json >prepods.json
+bpftool -j map show >premaps.json
+bpftool -j link show >prelinks.json
+bpftool -j prog show >preprog.json
+ctr images list -q >images-pre
+if ! grep -Fxq "$(cat image-manager)" images-pre;then
+ ctr images import --digests "$old/payload/images/manager.oci.tar" >manager.log 2>&1
+fi
+if ! grep -Fxq "$(cat image-agent)" images-pre;then
+ ctr images import --digests agent-events.oci.tar >agent.log 2>&1
+fi
+ctr images list >imported
+for file in image-agent image-manager;do
+ want=$(cat "$file")
+ tag="${want%@*}:7101769f387f"
+ digest="${want#*@}"
+ test "$(awk -v t="$tag" '$1==t{print $3}' imported)" = "$digest"
+ if ! awk -v t="$want" '$1==t{print $1}' imported |grep -Fxq "$want";then
+  ctr images tag "$tag" "$want"
+ fi
+done
+ctr images list >aliased
+for file in image-agent image-manager;do
+ want=$(cat "$file")
+ test "$(awk -v t="$want" '$1==t{print $3}' aliased)" = "${want#*@}"
+done
+ctr images list -q >images-post
+for x in image-agent image-manager;do grep -Fxq "$(cat "$x")" images-post;done
+if ! k get clusterrole h0-manager >/dev/null 2>&1;then
+ sed 's/name: manager-role$/name: h0-manager/' "$old/payload/pending/manager-role.yaml" | k create -f -
+fi
+python3 -IB - <<'PY'
+import json
+from pathlib import Path
+src=Path("/var/lib/runtimeguard-h0/install-261218-a1/bound/agent-manager.json.pending")
+plan=json.loads(src.read_bytes())
+pub=Path("decision.pub").read_text().strip()
+env=json.loads(Path("env.json").read_bytes())
+agent=Path("image-agent").read_text().strip()
+items=[]
+def config(name,payload):
+ return dict(apiVersion="v1",kind="ConfigMap",metadata=dict(namespace="aiops-system",name=name),data=payload)
+items.append(config("attestation-scheduler-public-key",dict(publicKeyHex=pub)))
+items.append(config("h0-live-assignment",env))
+for item in plan["items"]:
+ kind=item["kind"]
+ if kind=="ClusterRoleBinding":
+  if item["roleRef"]["name"]=="manager-role":item["roleRef"]["name"]="h0-manager"
+ elif kind in ("Deployment","DaemonSet"):
+  ctr,=item["spec"]["template"]["spec"]["containers"]
+  for e in ctr["env"]:
+   if e["name"]=="AGENT_IMAGE_DIGEST":e["value"]=agent
+  if kind=="DaemonSet":
+   ctr["image"]=agent
+   ctr["args"].append("--evidence-interval=2s")
+ else:continue
+ items.append(item)
+Path("activation.json").write_text(json.dumps(dict(apiVersion="v1",kind="List",items=items)))
+PY
+if [[ ! -e created ]]; then
+ k create -f activation.json
+ touch created
+fi
+k -n aiops-system rollout status deployment/h0-manager --timeout=90s
+k -n aiops-system rollout status ds/h0-agent --timeout=90s
+k -n aiops-system get pods -o json >postpods.json
+k -n aiops-system logs ds/h0-agent --tail=40 >agent-start.log
+bpftool -j map show >maps.json
+bpftool -j link show >links.json
+bpftool -j prog show >prog.json
+grep 'determined enforcement mode' agent-start.log | grep 'mode=enforce'
+echo 'workloads up'

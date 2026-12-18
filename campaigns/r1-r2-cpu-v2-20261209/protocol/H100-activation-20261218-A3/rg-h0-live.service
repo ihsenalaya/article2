@@ -1,0 +1,33 @@
+[Unit]
+Description=RuntimeGuard one-shot H0 Pod-to-verifier bridge
+After=k3s.service network-online.target
+Requires=k3s.service
+AssertPathExists=/opt/runtimeguard/h100/launch-private.json
+AssertPathExists=/opt/runtimeguard/h100/host.json
+AssertPathExists=/run/rg-h0/launch/context.json
+AssertPathExists=/opt/runtimeguard/h100/relay.json
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/python3 -IB /opt/runtimeguard/h100/live_bridge.py
+User=root
+Group=root
+UMask=0077
+Restart=no
+RuntimeMaxSec=40
+TimeoutStopSec=3
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ReadWritePaths=/run/rg-h0/launch
+StandardOutput=null
+StandardError=journal
