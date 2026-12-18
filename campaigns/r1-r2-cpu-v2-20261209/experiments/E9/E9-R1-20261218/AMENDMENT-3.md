@@ -5,3 +5,7 @@
 The controller now appends human-readable progress outside the publication path. A transient access conflict on that optional log cannot stop sampling. Required writes retain strict validation and retry transient rename conflicts for up to 4.5 s. A failure before the generator is armed no longer requests a nonexistent worker statistics file. No change affects the agent, generator, recorded endpoints, deployment plan or inclusion thresholds.
 
 The collector and [independent replay](check_trial.py) run separately. A [receipt](checkpoints/verified/) contains the archive digest, cryptographic and UID reconciliations, clock checks and selected counters for a completed measurement. For invalid attempts the receipt instead identifies the interruption and retains the available checks. A finished journal by itself does not qualify a trial.
+
+## Baseline readiness
+
+The [next preflight](sessions/20261218T155600Z-solo/) timed out before instrument installation. No LSM links were observed at the subsequent check. The startup check now waits up to 265 s for a consistent baseline agent, its three hooks and empty rule tables together, instead of allowing 45 s for maps after the first Ready indication. All baseline requirements still apply before setup.

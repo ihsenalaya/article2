@@ -215,6 +215,17 @@ def hooks(host, extended):
                 maps={k: dict(id=m["id"], capacity=m["max_entries"]) for k, m in maps.items()})
 
 
+def baseline(host):
+    """Recheck the agent and its maps together after an asynchronous VM boot."""
+    snapshot = agent(host, BASE["agent"])
+    if not snapshot:
+        return None
+    observed = hooks(host, False)
+    if observed and agent(host, BASE["agent"]) == snapshot:
+        return dict(original_agent=snapshot, original_maps=observed)
+    return None
+
+
 def inspect_worker(host):
     n = wait(lambda: node(host), "worker readiness")
     require(n["cpu"] == 8, "eight vCPU required")
@@ -226,8 +237,7 @@ def inspect_worker(host):
     ssh(host, "sudo -n test ! -e /opt/rg-s && sudo -n test ! -e /run/rg-s")
     n.update(public_pin=PINS[host], ntp=True,
              kubelet_sha256=ssh(host, "sudo -n sha256sum /var/lib/kubelet/config.yaml").decode().split()[0],
-             original_agent=wait(lambda: agent(host, BASE["agent"]), "baseline agent"),
-             original_maps=wait(lambda: hooks(host, False), "baseline maps", 45))
+             **wait(lambda: baseline(host), "baseline agent, three hooks and empty maps", 265))
     return n
 
 
