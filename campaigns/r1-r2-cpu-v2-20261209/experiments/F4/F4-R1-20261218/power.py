@@ -1,7 +1,7 @@
 """Windows F4 power supervisor, separate from collection.
 
 power.py check
-power.py solo 18000
+power.py solo 10800
 
 power.py release YYYYMMDDTHHMMSSZ-solo
 
