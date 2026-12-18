@@ -1,4 +1,4 @@
-"""Custodian-only verification of the private E9 decision batches.
+"""Custodian-only verification of the private LEGACY decision batches.
 
 No deployment credential, token, private key or decrypted payload is exported.
 Public readers can replay the signed reports without this step.

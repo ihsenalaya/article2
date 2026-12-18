@@ -64,18 +64,62 @@ def inspect_trial(folder):
         hold=list(stream(folder/'hold.jsonl'))
         h=hold[-1]
         check(h['kind']=='held' and h['boot_id']==boot,'worker identity')
-        trial=closed['window_ns']
-        # The certified observation period for the new namespace starts with
-        # an empty ledger. No UID existed before the pilot opened the watches.
-        timestamps=[r for r in worker+hold if 'utc_ns' in r and 'mono_ns' in r]
-        offsets=[r['utc_ns']-r['mono_ns'] for r in timestamps]
-        check(max(offsets)-min(offsets)<50_000_000,'worker wall step')
-        check(ready['window_ns'][0]==trial[0] and h['window_ns'][1]<=trial[1],'hold nesting')
+        outer=closed['window_ns']
+        origin,=[r for r in events if r['kind']=='origin']
+        freeze,=[r for r in events if r['kind']=='freeze']
+        follow,=[r for r in events if r['kind']=='followup']
+        snapshot,=[r for r in events if r['kind']=='snapshot']
+        done,=[r for r in events if r['kind']=='closed']
+        created={r['uid']:r['begin_ns'] for r in events if r['kind']=='created'}
+        first=next(r for r in worker if r['kind']=='inventory')
+        check(not first['containers'] and not first['processes'] and len(created)==slot['pods']
+              and origin['mono_ns']<=min(created.values())<=max(created.values())<=freeze['freeze_ns']
+              and freeze['freeze_ns']==follow['freeze_ns']<=follow['mono_ns']<=snapshot['received_ns']
+              <=done['mono_ns'],'report capture order')
+        check(all(r['boot_id']==boot and r['attempt']==slot['attempt'] for r in [ready,closed,h,first])
+              and ready['window_ns'][0]==outer[0]<=first['mono_ns']<=ready['mono_ns']<h['planned_ns']
+              <h['window_ns'][1]<=h['mono_ns']<outer[1],'hold nesting')
+        # Report observation closes at the pilot listing or the last watch
+        # delivery. Preserve the uncertainty of that endpoint. The worker's
+        # later shutdown bounds it by causality, it is not the watch close.
+        end=max([snapshot['received_ns']]+[r['mono_ns'] for r in events if r['kind']=='report'])
+        check(end<=done['mono_ns'],'report after closure')
+        guard=50_000_000
+        lo_offset=min(t['lower_ns'] for t in clock)-guard
+        hi_offset=max(t['upper_ns'] for t in clock)+guard
+        offsets=[]
+        for r in [ready,h,closed]+[r for r in hold if r['kind']=='planned']:
+            offsets.extend(r['utc_ns']-t for t in r['read_ns'])
+        packets=[]
+        for t in clock:
+            obs=get(folder/'clocks'/(t['label']+'.json'))['observations'][0]
+            pair=obs['worker']['clock']
+            offsets.extend(pair['realtime_ns']-pair[k] for k in ('monotonic_ns','end_ns'))
+            packets.extend(tuple(x[k]['monotonic_ns'] for k in ('t1','t2','t3','t4'))
+                           for x in obs['samples'] if 't4' in x)
+        check(max(offsets)-min(offsets)<guard,'worker wall step')
+        def limits(x):
+            low=max([x+lo_offset]+[c for a,b,c,z in packets if z<x])
+            high=min([x+hi_offset]+[b for a,b,c,z in packets if a>x])
+            check(low<=high,'inconsistent causal order')
+            return low,high
+        end_lo,end_hi=limits(end)
+        end_range=[max(h['mono_ns'],end_lo),min(outer[1]-1,end_hi)]
+        check(end_range[0]<=end_range[1],'watch close bracket')
+        trial=[outer[0],end_range[1]+1]
+        f_lo,f_hi=limits(freeze['freeze_ns'])
+        left=h['window_ns'][0]
+        d['watch']=dict(empty_prefix_ns=[outer[0],ready['mono_ns']],origin_pilot_ns=origin['mono_ns'],
+                        snapshot_pilot_ns=snapshot['received_ns'],end_pilot_ns=end,end_worker_ns=end_range,
+                        worker_hold_return_ns=h['mono_ns'],guard_ns=guard,worker_utc_offset_ns=[min(offsets),max(offsets)],
+                        freeze_to_window_ns=[max(0,left-f_hi),left-f_lo],offset_ns=[lo_offset,hi_offset])
+        d['lifecycles']=h['lifecycles']
         def project(issued_s,received_ns,uid):
             # Authoring time is encoded as a whole UTC second. Bound signing
             # by the earliest possible authoring time and the pilot receipt.
-            lo=max(trial[0],issued_s*N-max(offsets)-50_000_000)
-            hi=min(trial[1]-1,received_ns+max(t['upper_ns'] for t in clock)+50_000_000)
+            lo=max(ready['mono_ns'],limits(created[uid])[0],issued_s*N-max(offsets)-guard)
+            hi=min(trial[1]-1,limits(received_ns)[1])
+            if received_ns<=freeze['freeze_ns']:hi=min(hi,h['planned_ns'])
             return lo,hi
         proof=legacy_verify.verify(folder,boot_id=boot,project=project)
         check(all(r['mode']=='simulated' for r in proof['audit']),'unexpected evidence mode')
@@ -87,7 +131,8 @@ def inspect_trial(folder):
         d['e4']=overlap._analyze(data,len(uids)) if slot['pilot'] else overlap.analyze(data)
         d['audit']=proof['audit']
         d['appraisals']=proof['counts']
-    return d
+    # Store tuples of bounds as JSON arrays on acquisition and on replay.
+    return json.loads(json.dumps(d,allow_nan=False))
 
 def receipt(directory,private,dest):
     import replay_decisions

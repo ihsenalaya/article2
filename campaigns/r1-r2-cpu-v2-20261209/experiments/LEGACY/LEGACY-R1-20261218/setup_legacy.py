@@ -208,12 +208,15 @@ def audit():
     require(t['containers'][0]['args']==FLAGS,'audit selection')
     return dict(agent=p,tracepoints=live,flags=FLAGS,template_sha256=sha(encode(t)))
 
+def configured():
+    return ssh(A,'for s in init.scope system.slice user.slice kubepods.slice; do cat /sys/fs/cgroup/$s/cpuset.cpus; done').decode().splitlines()
+
 def mask(requested):
-    assert requested in ('0-7','0-1')
+    assert requested in ('0-7','0-1','')
     code="for s in init.scope system.slice user.slice kubepods.slice; do echo "+requested+" > /sys/fs/cgroup/$s/cpuset.cpus || exit 1; done"
     ssh(A,"sudo -n sh -c '"+code+"'")
     got=ssh(A,'for s in init.scope system.slice user.slice kubepods.slice; do cat /sys/fs/cgroup/$s/cpuset.cpus.effective; done').decode().splitlines()
-    require(got==[requested]*4,'effective cpuset')
+    require(got==[requested or '0-7']*4 and configured()==[requested]*4,'effective cpuset')
     return got
 
 def setup(private,out,session):
@@ -229,6 +232,9 @@ def setup(private,out,session):
     profile_check.snapshot(photo,dict(session=session,boot_id=n['boot']),None,'baseline',0)
     save(out/'baseline.json',photo)
     save(out/'pre-audit.json',dict(leader=leader,worker=n,**before))
+    initial=configured()
+    require(initial in (['']*4,['0-7']*4),'initial cpu configuration')
+    save(private/'configured.json',dict(configured=initial,node=A,boot=n['boot']))
     (private/'instrument').touch()
     patch=switch(A,dict(uid=uid,template=t))
     inspected=wait(audit,'audit startup',130)
@@ -239,16 +245,37 @@ def setup(private,out,session):
 
 def restore(private,out,session):
     steps={}
+    failures={}
     if (private/'restricted').exists():
-        steps['mask']=mask('0-7')
-        seq=json.loads((private/'seq.json').read_bytes()) if (private/'seq.json').exists() else 1
-        photo=json.loads(ssh(A,WORK+'photo '+session+' restored '+str(seq)))
-        save(out/'restored-profile.json',photo)
+        try:
+            prior=json.loads((private/'configured.json').read_bytes())
+            steps['prior_masks']=prior
+            steps['mask']=mask(prior['configured'][0])
+        except Exception as exc:
+            failures['mask']=type(exc).__name__
     if (private/'instrument').exists():
-        snap=json.loads((private/'prior.json').read_bytes())
-        steps['original_template']=switch(A,snap,True)
-        steps['baseline']=wait(lambda:baseline(A),'base agent restoration',265)
-        steps['worker']=node(A,110)
-        require(steps['worker']['cpu']==8 and steps['original_template']['sha256']==steps['original_template']['original'],'restore')
+        try:
+            snap=json.loads((private/'prior.json').read_bytes())
+            steps['original_template']=switch(A,snap,True)
+            steps['baseline']=wait(lambda:baseline(A),'base agent restoration',265)
+            steps['worker']=node(A,110)
+            require(steps['worker']['cpu']==8 and steps['original_template']['sha256']==steps['original_template']['original'],'restore')
+        except Exception as exc:
+            failures['template']=type(exc).__name__
+    if (private/'restricted').exists():
+        try:
+            if 'mask' in failures:
+                steps['mask']=mask(prior['configured'][0])
+                del failures['mask']
+            steps['configured']=configured()
+            require(steps['configured']==prior['configured'] and steps['worker']['boot']==prior['boot'],'masked state')
+            seq=json.loads((private/'seq.json').read_bytes()) if (private/'seq.json').exists() else 1
+            photo=json.loads(ssh(A,WORK+'photo '+session+' restored '+str(seq)))
+            save(out/'restored-profile.json',photo)
+            profile_check.snapshot(photo,dict(session=session,boot_id=steps['worker']['boot']),None,'restored',seq)
+        except Exception as exc:
+            failures['profile']=type(exc).__name__
+    if failures:steps['failures']=failures
     save(out/'restored.json',steps)
+    require(not failures,'restoration check '+str(failures))
 
