@@ -1,0 +1,25 @@
+pgbench (17.12)
+transaction type: multiple scripts
+scaling factor: 2
+query mode: simple
+number of clients: 8
+number of threads: 2
+maximum number of tries: 1
+duration: 30 s
+number of transactions actually processed: 1147802
+number of failed transactions: 0 (0.000%)
+latency average = 0.209 ms
+initial connection time = 9.596 ms
+tps = 38266.801624 (without initial connection time)
+SQL script 1: <builtin: select only>
+ - weight: 8 (targets 80.0% of total)
+ - 917593 transactions (79.9% of total, tps = 30591.817493)
+ - number of failed transactions: 0 (0.000%)
+ - latency average = 0.092 ms
+ - latency stddev = 0.029 ms
+SQL script 2: <builtin: TPC-B (sort of)>
+ - weight: 2 (targets 20.0% of total)
+ - 230021 transactions (20.0% of total, tps = 7668.716361)
+ - number of failed transactions: 0 (0.000%)
+ - latency average = 0.648 ms
+ - latency stddev = 0.196 ms
