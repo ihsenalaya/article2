@@ -15,7 +15,7 @@ function Publish-Checkpoint {
   $row|ConvertTo-Json|Set-Content "$area/checkpoints/$($stamp.ToString('yyyyMMddTHHmmssZ')).json" -Encoding utf8NoBOM
   git add -f -- "$area/checkpoints"
   if((Test-Path "$area/sessions")) {
-    Get-ChildItem "$area/sessions" -Recurse -File | Where-Object { $_.Name -match '^(power\.jsonl|setup\.jsonl|restore\.jsonl|runtimeguard-worker-[ab]-invocations\.jsonl|runtimeguard-worker-[ab]-probe\.json|progress\.json|setup\.json|restored\.json|limits\.jsonl|preflight\.json|result\.json|manifest\.json|raw\.tar\.gz|uid\.csv|events\.csv|release\.json|clock-check\.json|slot\.json|hold\.json)$' } | ForEach-Object {
+    Get-ChildItem "$area/sessions" -Recurse -File | Where-Object { $_.Name -match '^(power\.jsonl|run-rgs-e9-[a-f0-9]+-[0-9]+\.json\.gz|setup\.jsonl|restore\.jsonl|runtimeguard-worker-[ab]-invocations\.jsonl|runtimeguard-worker-[ab]-probe\.json|progress\.json|setup\.json|restored\.json|limits\.jsonl|preflight\.json|result\.json|manifest\.json|raw\.tar\.gz|uid\.csv|events\.csv|release\.json|clock-check\.json|slot\.json|hold\.json)$' } | ForEach-Object {
       if($_.Length -gt 90MB){throw 'oversize observation'}
       git add -f -- $_.FullName
       if($LASTEXITCODE){throw 'add failed'}

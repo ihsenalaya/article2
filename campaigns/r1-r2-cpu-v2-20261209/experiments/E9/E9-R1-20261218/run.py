@@ -87,12 +87,20 @@ def stage():
 def clear(ns):
     assert re.fullmatch('run-rgs-e9-[a-f0-9]{12}',ns)
     obj=kub(f'get namespace {ns} -ojson --ignore-not-found')
-    if not obj:return
-    assert json.loads(obj)['metadata']['labels']['e9-owner']==session
-    kub('delete namespace '+ns+' --wait=true --timeout=150s',timeout=170)
+    if obj:
+        assert json.loads(obj)['metadata']['labels']['e9-owner']==session
+        kub('delete namespace '+ns+' --wait=true --timeout=150s',timeout=170)
+    time.sleep(2.2)
     for i in range(60):
         ev=json.loads(kub('get runtimeplacementevidences -n aiops-system -o json'))['items']
         remnants=[v for v in ev if v.get('spec',{}).get('targetRef',{}).get('namespace')==ns]
+        if remnants:
+            names=[v['metadata']['name'] for v in remnants]
+            assert all(re.fullmatch(ns[4:]+'-[0-9]{3}',n) and v['spec']['policyRef']==v['spec']['targetRef']=={'name':n,'namespace':ns} for n,v in zip(names,remnants))
+            raw=json.dumps(remnants,separators=(',',':')).encode()
+            safe(raw)
+            save(out/(ns+'-'+str(i)+'.json.gz'),gzip.compress(raw))
+            kub('-n aiops-system delete runtimeplacementevidences '+' '.join(names)+' --wait=true --timeout=60s')
         if not remnants and not kub('get runtimesecuritypolicies -A -oname').strip():return
         time.sleep(1)
     raise RuntimeError('residual resources')
