@@ -85,7 +85,8 @@ def main(out):
                               expected_during=d['expected'],violation_in_during=d['violation'],verifier_valid_during=d['verifier']['valid'],verifier_authorized_and_compliant_during=d['verifier']['authorized_and_compliant']))
         else:
             t=r['trace']
-            attr.append(dict(base,iterations=r['load']['iterations'],opens_attempted=r['load']['attempted'],counted_opens=ac['counted_opens'],counted_off_target=ac['counted_off_target'],trace_total=t['total'],
+            opens_total=sum(r['windows']['after']['behavior'].get(k,0) for k in ('fileOpenAllowed','fileOpenDenied'))   # cumulative count of the last report, issued after the load; the `during` report of these slots may be taken before the load ends
+            attr.append(dict(base,iterations=r['load']['iterations'],opens_attempted=r['load']['attempted'],counted_opens=opens_total,counted_off_target=opens_total-r['load']['attempted'],counted_opens_during_report=ac['counted_opens'],node_generated=ac['node_generated'],node_generated_minus_trace=ac['node_generated']-t['total'],trace_total=t['total'],
                              trace_generator=t['generator_opens'],trace_off_target=t['other_opens'],trace_by_thread=json.dumps(t['by_thread'],sort_keys=True),during=d['conformance'],
                              exec_denied=r['windows']['during']['behavior'].get('execDenied',0)))
     # --- one row per offered rate
