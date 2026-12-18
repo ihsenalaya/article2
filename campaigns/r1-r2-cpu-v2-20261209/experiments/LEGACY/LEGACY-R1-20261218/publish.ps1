@@ -10,7 +10,7 @@ function Publish-Checkpoint {
   $stamp=[DateTimeOffset]::UtcNow
   if (!(Test-Path "$area/checkpoints")) {New-Item -ItemType Directory "$area/checkpoints" | Out-Null}
   $slots=@(Get-ChildItem "$area/sessions/*/*/result.json" -File -ErrorAction SilentlyContinue | Where-Object {Test-Path -LiteralPath (Join-Path $_.DirectoryName 'release.json')} | ForEach-Object {Get-Content -Raw -LiteralPath $_.FullName | ConvertFrom-Json})
-  $count=@($slots | Where-Object { $_.status -eq 'ok' -and !$_.pilot }).Count
+  $count=@(Get-ChildItem "$area/checkpoints/verified/slot-*.json" -File -ErrorAction SilentlyContinue).Count
   $row=@{utc=$stamp.ToString('o');previous=$old;completed=$count;planned=25;closed_attempts=$slots.Count}
   $row|ConvertTo-Json|Set-Content "$area/checkpoints/$($stamp.ToString('yyyyMMddTHHmmssZ')).json" -Encoding utf8NoBOM
   git add -f -- "$area/checkpoints"
@@ -27,7 +27,7 @@ function Publish-Checkpoint {
   }
   $other=git diff --cached --name-only | Where-Object {!$_.StartsWith("$area/")}
   if ($other){throw 'staged path outside LEGACY'}
-  git -c gc.auto=0 commit -q -m "LEGACY checkpoint $($stamp.ToString('u')) · $count/25 evaluable slots"
+  git -c gc.auto=0 commit -q -m "LEGACY checkpoint $($stamp.ToString('u')) Â· $count/25 evaluable slots"
   if ($LASTEXITCODE){throw 'commit failed'}
   $head=git rev-parse HEAD
   git -c credential.helper= -c "credential.helper=!gh auth git-credential" push origin "HEAD:refs/heads/$branch"

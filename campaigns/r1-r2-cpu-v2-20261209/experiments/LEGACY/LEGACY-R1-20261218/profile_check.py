@@ -49,6 +49,8 @@ def topology(cpu, restricted):
     mask = "0-1" if restricted else "0-7"
     check(cpu["online"] == "0-7", "eight CPUs must stay online")
     check(cpu["slices"] == {s: mask for s in SLICES}, "effective cgroup masks")
+    if "azure_mask" in cpu:
+        check(cpu["azure_mask"] == mask, "Azure group affinity")
     if restricted:
         check(cpu["siblings"] == "0-1", "unexpected SMT topology")
     return mask

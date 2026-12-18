@@ -27,6 +27,12 @@ def receipt(s, i):
                        verified_window="yes" if j == 0 else "indeterminate" if j == 1 else "no")
                   for j, r in enumerate(details)]
         left, right = stats.NS * 10, stats.NS * 50
+        m["watch"] = dict(freeze_to_window_ns=[1000, 1300])
+        m["lifecycles"] = [dict(uid=r["uid"], attempt=attempt, node="worker", boot_id="boot",
+                                observed_ns=[0, right+1000], complete=True, spans=[
+                                    dict(cid="cid-"+r["uid"], start_ns=[0, left+1 if j == 1 else left-1],
+                                         end_ns=[right, right+20], end_kind="observed_running")])
+                           for j, r in enumerate(details)]
         reports = []
         for j, bounds in enumerate(([left, left+10], [right-10, right], [right, right+1], None)):
             r = details[j]
@@ -68,6 +74,7 @@ class Statistics(unittest.TestCase):
             self.assertEqual(result["requested"], 1305)
             self.assertEqual(result["e4_rejected_reports"], 5)
             self.assertEqual(len(read(folder/"uids.csv")), 1305)
+            self.assertTrue(read(folder/"uids.csv")[-1]["spans"])
             deployments = read(folder/"deployments.csv")
             self.assertEqual(len(deployments), 25)
             self.assertEqual((deployments[-1]["running_40s"], deployments[-1]["running_upper"]), ("99", "100"))

@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 from statistics import mean, median, stdev
 
+from overlap import running_state
 from plan import plan
 
 NS = 10**9
@@ -68,6 +69,12 @@ def evidence(key, m, people, reports):
           "E4 window or counter bounds")
     states = {x["uid"]: x for x in e["by_uid"]}
     check(len(states) == len(e["by_uid"]) and states.keys() == people.keys(), "E4 UID coverage")
+    life = {x["uid"]: x for x in m["lifecycles"]}
+    check(len(life) == len(m["lifecycles"]) and life.keys() == people.keys(), "E4 lifecycle coverage")
+    seen_cids = set()
+    watch = m["watch"]
+    gap_lo, gap_hi = watch["freeze_to_window_ns"]
+    check(0 <= gap_lo <= gap_hi, "freeze-to-window bounds")
     per_uid, causes, rejected, seen = defaultdict(Counter), Counter(), set(), set()
     for r in m["audit"]:
         uid, digest = r["uid"], r["sha256"]
@@ -105,6 +112,10 @@ def evidence(key, m, people, reports):
         counts = per_uid[uid]
         totals.update(counts)
         running = state["running"]
+        record = life[uid]
+        check(all(record[k] == e[k] for k in ("attempt", "node", "boot_id")) and
+              running_state(record, e["window_ns"], e["trial_ns"], seen_cids) == running,
+              "inconsistent container lifetime")
         verified = "yes" if counts["inside"] else "indeterminate" if counts["boundary"] else "no"
         check(running in ("yes", "no", "indeterminate") and state["verified_window"] == verified
               and state["verified_trial"] is bool(counts["valid"])
@@ -119,6 +130,10 @@ def evidence(key, m, people, reports):
         totals["joint_upper"] += int(running != "no" and verified != "no")
         people[uid].update(running_40s=running, verified_trial=state["verified_trial"],
                            verified_40s=verified, positive_40s=state["positive_window"],
+                           worker_boot_id=record["boot_id"], window_start_ns=left, window_end_ns=right,
+                           observed_ns=record["observed_ns"], spans=record["spans"],
+                           **({"span_"+k:v for k,v in record["spans"][0].items()}
+                              if len(record["spans"]) == 1 else {}),
                            **{"reports_"+k: counts[k] for k in ("signed", "signature_verified", "valid",
                               "rejected", "positive", "inside", "boundary", "outside", "positive_inside")})
     for status in ("signed", "signature_verified", "valid", "rejected", "positive"):
@@ -126,6 +141,8 @@ def evidence(key, m, people, reports):
     for status in flags:
         check(totals[status] == e[status], "UID count " + status)
     return dict(worker=e["node"], worker_boot_id=e["boot_id"], trial_start_ns=first, trial_end_ns=last,
+                freeze_gap_low_ns=gap_lo, freeze_gap_high_ns=gap_hi,
+                **{"watch_"+k:v for k,v in watch.items()},
                 window_start_ns=left, window_end_ns=right, counter_pre_low_ns=a, counter_pre_high_ns=b,
                 counter_post_low_ns=c, counter_post_high_ns=d,
                 running_40s=totals["running"], running_indeterminate=totals["running_indeterminate"],
@@ -245,9 +262,11 @@ def tables(deployments, summary):
     count = lambda k: sum(r[k] for r in e4)
     parts = [
         "# R2.12 · Historical scale experiments on worker A",
-        f"Across five E4 deployments, all 100 application containers ran throughout the same 40 s in "
-        f"**{sum(r['running_40s'] == 100 for r in e4)}/5** deployments. All 100 also had at least one valid "
-        f"report with signing time bounded inside that interval in **{sum(r['joint_40s'] == 100 for r in e4)}/5**. "
+        f"In **{sum(r['running_40s'] == 100 for r in e4)}/5** E4 deployments, the evidence confirms that all "
+        "100 application containers ran throughout the same 40 s. Every one of those 100 UIDs also had a valid report "
+        f"in the same trial in **{sum(r['running_and_verified_trial'] == 100 for r in e4)}/5** deployments. "
+        f"The stricter requirement of joint execution and reporting within the hold was met for all 100 UIDs in "
+        f"**{sum(r['joint_40s'] == 100 for r in e4)}/5** deployments. "
         "These counts require affirmative evidence. The individual bounds below retain ambiguous cases.",
         "The worker had eight online vCPUs, with user space confined to logical CPUs 0 and 1, two SMT siblings. "
         "Kubernetes advertised eight CPUs and 110 Pod slots. The audit workload ran `sleep 3600`. "
@@ -281,11 +300,18 @@ def tables(deployments, summary):
         "lifetime or a valid report whose signing bounds are wholly inside the window, as applicable. "
         "The upper count includes candidates with uncertain boundary membership. Joint coverage requires both conditions "
         "for the same UID. The last column uses only UIDs definitely running for 40 s as its denominator.",
-        table(["Repetition", "Running 40 s", "Valid in trial", "Valid in 40 s", "Joint in 40 s",
+        table(["Repetition", "Running 40 s", "Valid in trial", "Running with trial report", "Valid in 40 s", "Joint in 40 s",
                "Joint / definitely running"],
               ([r["repetition"], bounds(r, "running_40s", "running_upper"), fraction(r, "verified_trial"),
-                bounds(r, "verified_40s", "verified_upper"), bounds(r, "joint_40s", "joint_upper"),
+                fraction(r, "running_and_verified_trial"), bounds(r, "verified_40s", "verified_upper"),
+                bounds(r, "joint_40s", "joint_upper"),
                 f"{r['joint_40s']}/{r['running_40s']}" if r["running_40s"] else "—"] for r in e4)),
+        "The worker started its fixed interval after the pilot froze the activation results. "
+        "The bounds on the gap between these events account for uncertainty across hosts. "
+        "Worker times are monotonic within each recorded boot.",
+        table(["Repetition", "Minimum gap (ms)", "Maximum gap (ms)", "Worker start (ns)", "Worker end (ns)"],
+              ([r["repetition"], r["freeze_gap_low_ns"]/1e6, r["freeze_gap_high_ns"]/1e6,
+                r["window_start_ns"], r["window_end_ns"]] for r in e4)),
         "## E4 · Appraisal of signed revisions",
         f"The verifier rejected {count('reports_rejected')} of {count('reports_signed')} signed revisions "
         "across the five trials. Revisions may repeat per UID. The positive count additionally requires authorization "

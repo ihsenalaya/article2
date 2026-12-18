@@ -87,7 +87,7 @@ class WorkerTest(unittest.TestCase):
 
     def masks(self, value):
         self.write("proc/self/status", "Cpus_allowed_list:\t"+value)
-        for unit in w.profile.SLICES:
+        for unit in w.profile.SLICES + ("azure.slice",):
             self.write(f"sys/fs/cgroup/{unit}/cpuset.cpus.effective", value)
 
     def test_watch_and_profile_replay(self):

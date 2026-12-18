@@ -1,0 +1,7 @@
+# Excluded first calibration
+
+The [first session](sessions/20261218T222644Z-solo) ran one four-Pod E4 probe. All four policies activated, all four application processes spanned the 40 s interval and four UIDs had verified reports within the window. The acquisition result records this observation. It is ineligible for analysis. No formal position or verification receipt was assigned.
+
+The subsequent CPU validation rejected 112 out-of-profile observations, the same seven threads across all 16 scans. The recorded cgroup digest equals SHA-256 of /azure.slice/walinuxagent.service. The other 5,732 user thread observations had CPU affinity 0–1. All raw scans are in the archive. The initial cgroup setting was empty, inherited from the parent. The kernel refused to reapply an empty setting during restoration (I/O error). The original agent template, hooks and eight online CPUs were checked. The supervisor recorded incomplete restoration and deallocated the three allocated machines. A cold start and an independent preflight are required before repeating calibration. The initial failed attempt must stay visible.
+
+The amendment extends confinement to the remaining guest management group and verifies its effective CPU list in the same scans. Restoration writes explicit 0–7. The agent service is neither restarted nor reconfigured. During E4 follow-up the controller now continues reading the pilot channel while waiting for the worker. Trial count, load, deadlines, report checks and the fixed 40 s measurement are unchanged.

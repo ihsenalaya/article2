@@ -165,7 +165,7 @@ def node_view(name,pre=False):
     pods=json.loads(kub('get pods -A --field-selector spec.nodeName='+A+' -ojson'))['items']
     props=['cpu','pods']
     last=stamp()
-    assert first['boot_id']==last['boot_id']==read(out/'setup.json')['node']['boot']
+    assert first['boot_id']==last['boot_id']==status['nodeInfo']['bootID']==read(out/'setup.json')['node']['boot']
     result=dict(session=session,attempt=name,node=A,boot_id=first['boot_id'],
                 read_ns=[first['read_ns'][0],last['read_ns'][1]],max_pods=int(status['capacity']['pods']),
                 capacity={k:status['capacity'][k] for k in props},allocatable={k:status['allocatable'][k] for k in props},
@@ -224,7 +224,7 @@ def capture(folder,slot):
     seq=read(private/'seq.json')
     clock('before')
     worker=pool.submit(watch)
-    clockjob=None
+    clockjob=holdjob=None
     try:
         until=time.monotonic()+65
         while not marker.wait(.15):
@@ -269,9 +269,19 @@ def capture(folder,slot):
                     write(dict(kind='batch',sha256=sha,items=msg['items']))
                 elif op=='freeze':
                     assert set(uids.values())==set(msg['uids']) and len(uids)==slot['pods'] and slot['series']=='E4'
-                    hold(msg['uids'])
+                    assert holdjob is None
+                    def follow(ids):
+                        try:
+                            hold(ids)
+                            pilot.sendall(b'true\n')
+                        except Exception:
+                            pilot.sendall(b'false\n')
+                            raise
+                    holdjob=pool.submit(follow,msg['uids'])
+                    continue
                 else:raise ValueError(op)
                 pilot.sendall(json.dumps(val,separators=(',',':')).encode()+b'\n')
+        if holdjob:holdjob.result()
         assert pilot.recv_exit_status()==0 and closed,'pilot interrupted'
     finally:
         if pilot:pilot.close()

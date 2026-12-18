@@ -26,6 +26,7 @@ def topology(root):
         online=read(cpus / "online"),
         siblings=read(cpus / "cpu0/topology/thread_siblings_list"),
         slices={name: read(cgroups / name / "cpuset.cpus.effective") for name in SLICES},
+        azure_mask=read(cgroups / "azure.slice/cpuset.cpus.effective") if (cgroups / "azure.slice").is_dir() else None,
         reader_mask=affinity(root / "proc/self/status"),
     )
 
