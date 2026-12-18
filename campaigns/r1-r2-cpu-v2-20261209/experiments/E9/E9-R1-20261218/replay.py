@@ -58,13 +58,27 @@ def recompute(d):
             check((folder/name).read_bytes()==(d/name).read_bytes(),'recomputed table mismatch')
         check(values==result['metrics']==get(folder/'metrics.json'),'metrics mismatch')
     return result
+def ordered_attempts(root):
+    """Within a serial reservation, acquisition order is the order of cleanup.
+
+    The random suffix in the directory name does not sort retries by time.
+    No following deployment can start until cleanup has been confirmed.
+    """
+    paths=list((root/'sessions').glob('*/*/result.json'))
+    def key(path):
+        release=get(path.parent/'release.json')
+        check(release['verified_absent'],'missing namespace release')
+        return (path.parent.parent.name,release['utc'])
+    check(len({key(p) for p in paths})==len(paths),'ambiguous attempt order')
+    return sorted(paths,key=key)
+
 def analyze(root,dest):
     plan={r['slot']:r for r in roster.roster()}
     with (root/'roster.csv').open() as f:
         check(list(csv.DictReader(f))==[{k:str(v) for k,v in r.items()} for r in plan.values()],'roster mismatch')
     dest.mkdir(parents=True,exist_ok=False)
     with (dest/'attempts.jsonl').open('x',encoding='utf8',newline='\n') as out:
-        for path in sorted((root/'sessions').glob('*/*/result.json')):
+        for path in ordered_attempts(root):
             d=path.parent
             result=recompute(d)
             print(d.name,result['status'],flush=True)
