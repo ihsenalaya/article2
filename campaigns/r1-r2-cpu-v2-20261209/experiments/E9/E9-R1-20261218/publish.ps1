@@ -9,21 +9,25 @@ function Publish-Checkpoint {
   $old=git rev-parse HEAD
   $stamp=[DateTimeOffset]::UtcNow
   if (!(Test-Path "$area/checkpoints")) {New-Item -ItemType Directory "$area/checkpoints" | Out-Null}
-  $slots=@(Get-ChildItem "$area/sessions/*/*/result.json" -File -ErrorAction SilentlyContinue | ForEach-Object {Get-Content -Raw -LiteralPath $_.FullName | ConvertFrom-Json})
+  $slots=@(Get-ChildItem "$area/sessions/*/*/result.json" -File -ErrorAction SilentlyContinue | Where-Object {Test-Path -LiteralPath (Join-Path $_.DirectoryName 'release.json')} | ForEach-Object {Get-Content -Raw -LiteralPath $_.FullName | ConvertFrom-Json})
   $count=@($slots | Where-Object { $_.status -eq 'ok' -and !$_.pilot }).Count
   $row=@{utc=$stamp.ToString('o');previous=$old;completed=$count;planned=48;closed_attempts=$slots.Count}
   $row|ConvertTo-Json|Set-Content "$area/checkpoints/$($stamp.ToString('yyyyMMddTHHmmssZ')).json" -Encoding utf8NoBOM
   git add -f -- "$area/checkpoints"
   if((Test-Path "$area/sessions")) {
-    Get-ChildItem "$area/sessions" -Recurse -File | Where-Object { $_.Name -match '^(power\.jsonl|run-rgs-e9-[a-f0-9]+-[0-9]+\.json\.gz|setup\.jsonl|restore\.jsonl|runtimeguard-worker-[ab]-invocations\.jsonl|runtimeguard-worker-[ab]-probe\.json|progress\.json|setup\.json|restored\.json|limits\.jsonl|preflight\.json|result\.json|manifest\.json|raw\.tar\.gz|uid\.csv|events\.csv|release\.json|clock-check\.json|slot\.json|hold\.json)$' } | ForEach-Object {
+    $files=@(Get-ChildItem "$area/sessions" -Recurse -File | Where-Object { $_.Name -match '^(power\.jsonl|run-rgs-e9-[a-f0-9]+-[0-9]+\.json\.gz|setup\.jsonl|restore\.jsonl|runtimeguard-worker-[ab]-invocations\.jsonl|runtimeguard-worker-[ab]-probe\.json|progress\.json|setup\.json|restored\.json|limits\.jsonl|preflight\.json|result\.json|manifest\.json|raw\.tar\.gz|uid\.csv|events\.csv|release\.json|clock-check\.json|slot\.json|hold\.json|admission(-anchors|-summary)?\.json)$' } | ForEach-Object {
       if($_.Length -gt 90MB){throw 'oversize observation'}
-      git add -f -- $_.FullName
+      $_.FullName
+    })
+    for($i=0;$i -lt $files.Count;$i+=50){
+      $paths=$files[$i..([Math]::Min($i+49,$files.Count-1))]
+      git add -f -- @paths
       if($LASTEXITCODE){throw 'add failed'}
     }
   }
   $other=git diff --cached --name-only | Where-Object {!$_.StartsWith("$area/")}
   if ($other){throw 'staged path outside E9'}
-  git commit -q -m "E9 checkpoint $($stamp.ToString('u')) · $count/48 evaluable slots"
+  git -c gc.auto=0 commit -q -m "E9 checkpoint $($stamp.ToString('u')) · $count/48 evaluable slots"
   if ($LASTEXITCODE){throw 'commit failed'}
   $head=git rev-parse HEAD
   git -c credential.helper= -c "credential.helper=!gh auth git-credential" push origin "HEAD:refs/heads/$branch"
