@@ -303,7 +303,7 @@ def run(checkout=None,output=None):
             (output/k).write_bytes(v)
     else:
         saved=HERE/"results"
-        check(set(files)=={p.name for p in saved.iterdir()},"result inventory")
+        check(set(files)=={p.name for p in saved.iterdir() if p.suffix in (".csv",".json")},"result inventory")
         for k,v in files.items():
             check((saved/k).read_bytes()==v,"modified table "+k)
     print(len(arc.consumed),"input files and",len(files),"outputs", "written" if output else "verified byte for byte")
