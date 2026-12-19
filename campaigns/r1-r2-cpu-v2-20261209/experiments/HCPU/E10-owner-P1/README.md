@@ -586,3 +586,70 @@ r=experiments/HCPU/E10-owner-P1
 (cd "$p" && python3 -B -m unittest -q r214_identity_test r214_preflight_test)
 python3 -B "$p/r214_identity_replay.py" "$STATE" "$FORMAL_P1" "$r/P8-preflight.json"
 ```
+
+### Offline enrollment review
+
+The [eight diagnostic records](P8-enrollment-review.json) explain why
+changing a GPU reference alone would leave the original verifier unable
+to accept the later acquisitions. Each row represents two device probes
+with distinct requests, challenges and signed T reports on the same boot.
+
+| Probe pair | VM identifier, PCR, AK and T key | GPU UUID, UEID and certificate chain | AMD VCEK | Active NRAS signing keys outside the original set |
+|---|---|---|---|---:|
+| N10 | Same | Same | Same | 0 of 2 |
+| P4 | Same | Different | Different | 2 of 2 |
+| P6 | Same | Different | Different | 2 of 2 |
+| P8 | Same | Different | Different | 2 of 2 |
+
+The original fixed pins reject both proof families for the six later
+diagnostic records. This is a retrospective compatibility check. The P8
+application attempt itself stopped before challenge creation. It collected
+no application proof and supplies no hardware refusal for cases 4 through 7.
+
+The [reviewer](../../../protocol/E10-owner-P1/enrollment_review.py)
+compares both observations to the frozen VM and software requirements.
+It checks each active NRAS signer against the exact intermediate certificate
+from the committed N10 pilot JWKS, certificate time and key usage. It checks
+the active public key against both the JWKS and the verifier. Other keys in
+the snapshot gain no authority. The [Go replay](../../../protocol/E10-owner-P1/enrollment_snapshot.go)
+uses the campaign platform library with embedded AMD roots to check the VCEK
+chain, chip identity, TCB, report, vTPM proof, GPU evidence and T signature
+at the recorded signature time. Each pair includes a grant and a withheld
+operation, distinct probes on a single boot with at most 180 seconds from
+the first issuance to the second signature. This limit applies to the
+offline review. The original proof age limits still apply individually.
+
+All eight records pass the signature checks with their recorded material.
+Historical replay cannot refresh revocation status, reproduce a live TLS
+exchange, independently witness physical assignment or grant owner approval.
+No original anchor, application result or active controller was changed.
+
+The [separate CPU exercise](P8-enrollment-cpu.json) uses the measurement
+values from the P8 device diagnostics with ephemeral test principals. OPA,
+OpenBao Transit, policy derivation and the agent comparison ran locally.
+Proof presentation, device state and application starts were simulated.
+All seven routes and 17 additional checks matched the expected results.
+
+A new owner revision would need to state whether the independently
+verified H100 assigned to this VM is eligible. A permitted enrollment
+would precede the six measurements, use separate probes and freeze one
+exact identity and one owner plan for the whole series. Issuer validation
+must stay independent of the Pod. A change of device during measurement
+must stop the series. No application request can approve its own reference.
+
+The public verifier checks source commitments, links to the six later
+diagnostic receipts and the reported outcomes. Operators with the original
+records can reproduce the signature review from the campaign root.
+Use a fresh private output directory and a Go module cache populated for
+the existing platform module. The optional CPU phase uses the tool directory
+produced by the CPU rehearsal. Randomized test identifiers change each run.
+
+```sh
+p="$PWD/protocol/E10-owner-P1"
+r="$PWD/experiments/HCPU/E10-owner-P1"
+(cd "$p" && python3 -B -m unittest -q enrollment_test)
+(cd protocol/HCPU-Trust-20261217/platform &&
+  GOPROXY=off go build -mod=readonly -trimpath -o "$PRIVATE_CHECKER" "$p/enrollment_snapshot.go")
+python3 -B "$p/enrollment_replay.py" "$STATE" "$FORMAL_P1" "$PRIVATE_CHECKER" "$PRIVATE_OUTPUT" --cpu-tools "$CPU_TOOLS"
+python3 -B "$r/verify.py" --opa "$CPU_TOOLS/opa"
+```

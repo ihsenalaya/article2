@@ -388,6 +388,62 @@ def check_identity_replay():
                           local_matches_mapping=True, vm_id_matches=True), "identity replay disagreement")
 
 
+def check_enrollment_review():
+    from enrollment_review import NRAS_INTERMEDIATE, PARENT
+    from enrollment_replay import SOURCES
+    from attestation_replay import RECEIPT_SHA256
+    review = read(ROOT/"P8-enrollment-review.json")
+    cpu = read(ROOT/"P8-enrollment-cpu.json")
+    check(review["parent"] == PARENT == digest(read(ROOT/"freeze.json")) and
+          review["scope"] == "historical diagnostic replay" and review["offline"] is True and
+          review["historical_only"] is True and review["formal_observations"] ==
+          review["new_reservations"] == 0 and review["may_release"] is False and
+          review["enrollment_approved"] is False and review["fresh_revocation_check"] is False,
+          "enrollment review scope")
+    check(review["sources"] == {n:sha((P/n).read_bytes()) for n in SOURCES} and
+          review["issuer"]["n10_receipt_sha256"] == RECEIPT_SHA256 and
+          review["issuer"]["nras_intermediate_sha256"] == NRAS_INTERMEDIATE,
+          "enrollment sources or issuer")
+    sessions = review["sessions"]
+    check(set(sessions) == {"N10","P4","P6","P8"}, "diagnostic coverage")
+    seen = set()
+    for key, row in sessions.items():
+        new = key != "N10"
+        check(all(row[k] is True for k in ("same_boot","independent_challenges",
+                  "stable_vm_pcr_ak_and_t_key","stable_gpu_software")) and
+              all(row[k] is new for k in ("gpu_ueid_changed","gpu_uuid_changed",
+                  "gpu_chain_changed","vcek_changed")) and row["active_signers"] == 2 and
+              row["new_signers"] == (2 if new else 0), "diagnostic invariants")
+        pair = row["diagnostics"]
+        check([d["arm"] for d in pair] == ["grant","withhold"] and
+              pair[0]["signed_at"] <= pair[1]["issued"] and
+              pair[1]["signed_at"]-pair[0]["issued"] <= 180, "diagnostic order")
+        if new:
+            session = read(ROOT/("P4-incident.json" if key=="P4" else key+"-session.json"))
+        for d in pair:
+            check(0 <= d["signed_at"]-d["issued"] < 15 and
+                  d["issuer_verified"] is True and d["signatures_consistent"] is True and
+                  d["diagnostic_components"] == dict(vm="valid",gpu="valid") and
+                  d["original_pins"] == dict.fromkeys(("vm","gpu"),"invalid" if new else "valid"),
+                  "diagnostic replay classification")
+            for name in ("bundle_sha256","verifier_sha256","receipt_sha256"):
+                value = d[name]
+                check(len(value) == 64 and bytes.fromhex(value).hex() == value and value not in seen,
+                      "diagnostic digest or duplicate")
+                seen.add(value)
+            if new:
+                check(d["receipt_sha256"] == session["diagnostics"][d["arm"]]["receipt_sha256"],
+                      "diagnostic receipt")
+    check(cpu["formal_observations"] == 0 and cpu["physical_evidence"] is False and
+          cpu["ephemeral_principals"] is True and cpu["tools"]["opa"] == read(ROOT/"freeze.json")["pins"]["opa"]
+          and cpu["extra_checks"] == sorted(read(ROOT/"cpu-rehearsal.json")["agent_checks"]),
+          "CPU trial scope")
+    expected = read(P/"cases.json")
+    check(cpu["cases"] == [dict(case=i,opa_allowed=i!=1,signed_D=i!=1,verified_D_to_P=i!=1,
+          observed=expected[str(i)],simulated_starts=int(i in (2,3))) for i in range(1,8)],
+          "CPU exercise outcomes")
+
+
 def check_history(table):
     p4=read(ROOT/"P4-incident.json")
     path=ROOT/"02/incident.json"
@@ -550,6 +606,7 @@ def replay(opa=None):
     check_p8()
     check_p8_outcome(table)
     check_identity_replay()
+    check_enrollment_review()
     hw=verify_hardware(plan, table)
     first = read(ROOT/"P1-incident.json")
     check(first["formal_starts"]==first["formal_reservations"]==0 and first["exit_status"]==1

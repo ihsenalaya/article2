@@ -1,0 +1,92 @@
+{
+  "cases": [
+    {
+      "case": 1,
+      "observed": "RequestNotAuthorized",
+      "opa_allowed": false,
+      "signed_D": false,
+      "simulated_starts": 0,
+      "verified_D_to_P": false
+    },
+    {
+      "case": 2,
+      "observed": "Approved",
+      "opa_allowed": true,
+      "signed_D": true,
+      "simulated_starts": 1,
+      "verified_D_to_P": true
+    },
+    {
+      "case": 3,
+      "observed": "Approved",
+      "opa_allowed": true,
+      "signed_D": true,
+      "simulated_starts": 1,
+      "verified_D_to_P": true
+    },
+    {
+      "case": 4,
+      "observed": "VMReferenceMismatch",
+      "opa_allowed": true,
+      "signed_D": true,
+      "simulated_starts": 0,
+      "verified_D_to_P": true
+    },
+    {
+      "case": 5,
+      "observed": "GPUReferenceMismatch",
+      "opa_allowed": true,
+      "signed_D": true,
+      "simulated_starts": 0,
+      "verified_D_to_P": true
+    },
+    {
+      "case": 6,
+      "observed": "GPUProofMissing",
+      "opa_allowed": true,
+      "signed_D": true,
+      "simulated_starts": 0,
+      "verified_D_to_P": true
+    },
+    {
+      "case": 7,
+      "observed": "VMProofMissing",
+      "opa_allowed": true,
+      "signed_D": true,
+      "simulated_starts": 0,
+      "verified_D_to_P": true
+    }
+  ],
+  "ephemeral_principals": true,
+  "extra_checks": [
+    "acquisition",
+    "bad_identity",
+    "changed_plan",
+    "derivation",
+    "expired",
+    "generation",
+    "invalid_signature",
+    "malformed",
+    "missing_permit",
+    "old_challenge",
+    "opa_down",
+    "restart",
+    "signed_request_replay",
+    "stale_status",
+    "undefined",
+    "wrong_recipient",
+    "wrong_session"
+  ],
+  "formal_observations": 0,
+  "physical_evidence": false,
+  "scope": "CPU simulation with P8 diagnostic reference values",
+  "summary_sha256": "b5c4af1138001a538300017b9768a6d5594892d64c79b941e9a707e65cd5ab76",
+  "tools": {
+    "bao": "3bc86bbae4adaa1c79bb84670a09d4add3a4a4533d8f7eae95e23127a64a6ff8",
+    "bin/agent-owner-check": "59393c5afc95030eb2e8bde4c4bec4e5547378c42bb32cbcf8a57dbe4f8f5892",
+    "bin/gpu-decision": "b5382f070fb96ad2292650f0aa51c143674e5fbb6499778a55adf66c7a6803ee",
+    "bin/owner-policy": "53c92898e059263ce1b4548ad99e009f63020f12e9f76e78015eb7a589fce9e1",
+    "bin/rg-observer": "8a9baa7311830fe3599705be38715b1398e3314cbf576081f055a24559953761",
+    "opa": "eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c"
+  }
+}
