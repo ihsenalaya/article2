@@ -1,4 +1,4 @@
-"""Exercise every publication checkpoint against synthetic, in-memory evidence only."""
+"""Exercise synthetic success checkpoints and the published P8 incident."""
 import copy
 import unittest
 from unittest.mock import patch
@@ -62,6 +62,34 @@ class Publication(unittest.TestCase):
                 self.replay()
             self.files[p][key]=original
             self.table[str(case)]["timing_sha256"]=api.sha(_wire(self.files[p]))
+
+    def test_p8_incident_integrity(self):
+        original = api.read
+        table = original(api.ROOT/"results.json")
+        api.check_p8_outcome(table)
+        for file, key, bad in [
+            ("P8-session.json", "supervisor_restored", False),
+            ("P8-session.json", "formal_verified_by_driver", 1),
+            ("P8-session.json", "estimate_p1_to_p8_usd", 0),
+            ("02/incident-p8.json", "owner_refusal_demonstrated", True),
+            ("02/incident-p8.json", "challenge_created", True),
+            ("02/incident-p8.json", "trace_drops", 1),
+            ("02/incident-p8.json", "gpu", {"state":"absent"}),
+        ]:
+            def altered(path):
+                data = original(path)
+                if path == api.ROOT/file:
+                    data[key] = bad
+                return data
+            with self.subTest(file=file, key=key), patch.object(api,"read",altered):
+                with self.assertRaises(ValueError):
+                    api.check_p8_outcome(table)
+
+    def test_p8_wrong_lineage(self):
+        table = api.read(api.ROOT/"results.json")
+        table["2"]["previous_id"] = table["2"]["attempt"]
+        with self.assertRaises(ValueError):
+            api.check_p8_outcome(table)
 
     def test_aggregate(self):
         self.add(2)

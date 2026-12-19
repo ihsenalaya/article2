@@ -6,7 +6,7 @@ This extension is independent of the closed N10 network trial set.
 | Case | Expected | Observed | Bench |
 |---|---|---|---|
 | 1 | Unentitled reader refused | RequestNotAuthorized • R214-P1-01-18297da80397 | CPU, real OPA |
-| 2 | Control grant | [ControllerGenerationAssumption](02/incident-p6.json) | H100 |
+| 2 | Control grant | [GPU identity mismatch before the challenge](02/incident-p8.json) | H100 |
 | 3 | Enriched grant | Pending | H100 |
 | 4 | VMReferenceMismatch | Pending | H100 |
 | 5 | GPUReferenceMismatch | Pending | H100 |
@@ -488,3 +488,58 @@ includes the concurrent preflight. The guest rollout is packaged with
 `r214_stage.diagnostics` to report the failing source location. The public
 verifier checks that transformation. No hardware observation follows from
 package construction.
+
+## P8 acquisition
+
+The [case 2 attempt](02/incident-p8.json) follows the P6 incident with a
+fresh request. The [session](P8-session.json) records one reserved slot
+and zero completed hardware cases. Cases 3 through 7 did not run.
+
+OPA allowed the request. Private replay checked the signed request,
+re-evaluated OPA, verified the Transit signature on D and reconstructed
+the policy. Two API reads agreed on the policy UID, spec and generation 2.
+The OCI hold remained in place. The verifier stopped at
+[`_validate_target`](../../../protocol/E10-owner-P1/attestation_live.py#L49)
+before creating the fresh challenge. Both the local GPU UEID and the
+digest of its UUID differed from the frozen enrollment. The VM identifier
+matched. This comparison says nothing about the validity of a fresh
+SNP or NRAS proof. Neither proof was acquired for this attempt.
+
+The observer recorded six events through withdrawal, zero drops and
+zero successful executions. All five release and denial markers were
+false. Both cleanup reads were empty. No key delivery or inference was
+observed. The incident provides no owner verdict and cannot count as
+case 5 or either missing-proof case. Positive observer validation remains
+outstanding. The grant and withhold device probes had valid signed T
+results and returned 0 and EPERM respectively. They are separate diagnostics.
+
+The [P7 follow-up](P8-prior-check.json) identifies the failed command as
+`bpftool -j link show`. Its exit code was 255. The cause remains unknown.
+The P8 rollout verified the previous restoration on a distinct boot.
+
+### Preparation times
+
+| Reservation | Opened to switch | Cache stage to verification |
+|---|---:|---:|
+| P4 | 334 s | 235 s |
+| P6 | 331 s | 227 s |
+| P8 | 188 s | 71 s |
+
+The P8 controller ran the file scan alongside the device checks. It read
+all 44 files in 178.369 s and reused zero bytes. After the other work,
+the remaining wait for the scan was 65.735 s. The interval from opening
+to the application switch was 143 s shorter than in P6 with the same
+application profile. These are individual runs. The comparison excludes
+boot, deployment, restoration and release.
+
+The original controllers and binaries were verified before shutdown.
+The independent monitor confirmed deallocation at 09:51:19 UTC on
+19 December 2026 and the final Azure instance view agreed at 09:51:33.
+The controller recorded 601.33 s at USD 6.98 per hour, an estimated
+USD 1.1659 for P8 and USD 5.6839 across P1 through P8. These estimates
+cover compute time only.
+
+The public replay checks the redacted attempt, chronology, table links,
+diagnostic outcomes, timings, restoration and cost arithmetic. Repeating
+the signature, identity, assignment and observation checks for P8 needs
+the private originals. Their file digests commit to the recorded inputs.

@@ -262,6 +262,111 @@ def check_p8():
               run["simulation_only"] is True, "P8 simulation results")
 
 
+def check_p8_outcome(table):
+    from datetime import datetime
+    def at(value):
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+    def one(events, name, stage=None):
+        hits = [e for e in events if e["event"] == name and (stage is None or e.get("stage") == stage)]
+        check(len(hits) == 1, "absent or ambiguous P8 milestone")
+        return hits[0]
+
+    previous = read(ROOT/"P7-session.json")
+    pre = read(ROOT/"P8-preflight.json")
+    session = read(ROOT/"P8-session.json")
+    prior = read(ROOT/"P8-prior-check.json")
+    path = ROOT/"02/incident-p8.json"
+    incident = read(path)
+    earlier = [read(ROOT/"02"/name) for name in ("incident.json", "incident-p6.json")]
+    check(session["preflight_sha256"] == sha((ROOT/"P8-preflight.json").read_bytes()) and
+          session["controller_manifest_sha256"] == pre["private_source_manifest_sha256"] and
+          session["prior_check_sha256"] == sha((ROOT/"P8-prior-check.json").read_bytes()) and
+          prior["prior_session_sha256"] == pre["prior_sha256"] and
+          prior["prior_restoration"] == dict(verified=True, receipt_sha256=previous["canonical_restoration_sha256"])
+          and prior["previous_boot_distinct"] is True and prior["diagnostic_rollout_completed"] is True,
+          "P8 preflight or restoration continuity")
+    rollout = P/"rollout_p7.py"
+    check(prior["prior_source_sha256"] == sha(rollout.read_bytes()) and
+          prior["prior_trace_location"] == dict(available=True, lines=[950,906,805,357,100]) and
+          'run("bpftool", "-j", "link", "show")' in rollout.read_text().splitlines()[356] and
+          prior["previous_failure_site"] == "bpftool -j link show" and
+          prior["previous_command_exit"] == previous["error"]["code"] == 255 and
+          prior["underlying_reason_confirmed"] is False, "P7 traceback projection")
+    check(session["formal_reservations"] == len(session["attempts"]) == 1 and
+          session["formal_verified_by_driver"] == 0 and not session["operational_success"] and
+          session["controller_exit"] == 1 and session["scope"] == "E10-P8", "P8 disposition")
+    slot = session["attempts"][0]
+    check(slot["case"] == incident["case"] == 2 and slot["completed"] is False and
+          slot["attempt"] == incident["attempt"] and incident["reservation"] == "P8" and
+          slot["previous_attempt"] == incident["previous_id"] == pre["previous_attempt"] and
+          slot["incident_sha256"] == sha(path.read_bytes()) and
+          len({x["attempt"] for x in earlier+[incident]}) == 3 and
+          len({x["opa"]["decision_id"] for x in earlier+[incident]}) == 3, "P8 attempt lineage")
+    if table["2"]["state"] != "complete":
+        item = table["2"]
+        check(item["state"] == "incident" and item["incident_file"] == path.name and
+              item["previous_id"] == incident["previous_id"] and
+              all(table[str(i)]["state"] == "not_started" for i in range(3,8)), "P8 case index")
+    d = incident["derivation_replay"]
+    events = session["events"]
+    decision = one(events, "D-P-owner")
+    check(incident["opa"]["allow"] is True and d["authenticated_decision"] is True and
+          d["policy_matches"] is True and d["api_reads"] == 2 and
+          int(at(decision["at"]).timestamp()) == d["validation_epoch"] and
+          d["matched_generation"] == incident["policy_generation"] == decision["generation"] == 2,
+          "P8 signed decision and policy projection")
+    check(incident["state"] == "incident" and incident["observed"] == "GPUIdentityMismatchBeforeChallenge"
+          and incident["verifier_source_sha256"] == sha((P/"attestation_live.py").read_bytes())
+          and incident["identity"] == dict(uuid_sha256_matches=False, ueid_matches=False,
+                                           local_matches_mapping=True, vm_id_matches=True)
+          and all(incident[k] is None for k in ("vm","gpu","owner_decision"))
+          and all(incident[k] is False for k in ("challenge_created","execution","owner_refusal_demonstrated"))
+          and incident["records"] == 6 and incident["exec_count"] == incident["trace_drops"] == 0
+          and incident["observer_complete"] is True and incident["withdrawn"] is True
+          and incident["removed_empty_reads"] == 2 and incident["markers"] ==
+          dict.fromkeys(("armed","oci-released","owner-deny","owner-stopped","start-once"),False),
+          "P8 incident misclassified")
+    for arm, errno in (("grant",0),("withhold",1)):
+        row = session["diagnostics"][arm]
+        check(row["valid"] is True and row["authorized_and_compliant"] is (errno == 0)
+              and row["errno"] == errno and row["empty_reads"] == 2, "P8 device diagnostics")
+    check(session["restoration_rc"] == session["closed_rc"] == 0 and session["supervisor_restored"] is True
+          and session["original_images_and_binaries_matched"] is True and
+          one(events, "running-binaries-verified", "closed")["at"] < one(events,"closing")["at"],
+          "P8 restoration")
+    start, off = events[0], events[-1]
+    watch = session["operations"][-1]
+    check(start["event"] == "reserved" and off["event"] == "off" and watch["event"] == "confirmed"
+          and session["view"]["status"] == session["independent_state"] == off["state"] ==
+          watch["status"] == "PowerState/deallocated" and at(start["cap"]) <= at(pre["utc_ceiling"])
+          and (at(start["cap"])-at(start["at"])).total_seconds() == pre["duration_seconds"]
+          and (at(start["cap"])-at(start["guard"])).total_seconds() >= pre["stop_reserve_seconds"]
+          and at(one(events,"closing")["at"]) < at(start["guard"])
+          and all(at(start["at"]) < at(x["at"]) < at(start["cap"]) for x in (off,watch,session["view"]))
+          and abs((at(off["at"])-at(start["at"])).total_seconds()-off["seconds"]) < 1
+          and session["hourly_usd"] == 6.98 and round(off["seconds"]*6.98/3600,4) ==
+          off["computeUSD"] <= pre["compute_ceiling_usd"] and session["estimate_p1_to_p8_usd"] ==
+          round(previous["estimate_p1_to_p7_usd"]+off["computeUSD"],4), "P8 release and estimate")
+    prep = session["preparation"]
+    for key, source in (("P4","P4-incident.json"),("P6","P6-session.json"),("P8","P8-session.json")):
+        marks = read(ROOT/source)["events"]
+        begin, end, cache = [one(marks,"stage",k)["at"] for k in ("opened","switch","cache")]
+        done = one(marks,"cache-verified")["at"]
+        check(begin < cache < done < end and prep["windows"][key] ==
+              dict(opened=begin,switch=end,cache_stage=cache,cache_verified=done,
+                   window_s=(at(end)-at(begin)).total_seconds(),
+                   exposed_cache_s=(at(done)-at(cache)).total_seconds()), "preparation duration")
+    windows = prep["windows"]
+    scan = one(events,"payload-scan-ready")
+    check(prep["same_profile_as_p6"] is True and prep["scan"] == scan and
+          scan["files_hashed"] == 44 and scan["bytes_reused"] == scan["hits"] == 0
+          and scan["wait_ms"] <= scan["elapsed_ms"] and
+          windows["P6"]["window_s"]-windows["P8"]["window_s"] == prep["saved_s_vs_p6"] == 143 and
+          one(events,"payload-scan-start")["at"] <= one(events,"attested-local")["at"] <
+          scan["at"] < one(events,"reserved-model")["at"] <= decision["at"], "P8 overlap")
+
+
 def check_history(table):
     p4=read(ROOT/"P4-incident.json")
     path=ROOT/"02/incident.json"
@@ -296,8 +401,9 @@ def check_history(table):
     if table["2"]["state"]=="complete":
         item=table["2"]
         review=read(ROOT/"02/review.json")
-        check(item["previous_id"]==failed["attempt"]!=item["attempt"] and
-              len({failed["opa"]["decision_id"],incident["opa"]["decision_id"],review["opa"]["decision_id"]})==3,"reissued attempt")
+        p8=read(ROOT/"02/incident-p8.json")
+        check(item["previous_id"]==p8["attempt"]!=item["attempt"] and
+              len({r["opa"]["decision_id"] for r in (incident,failed,p8,review)})==4,"reissued attempt")
 
 
 def verify_hardware(plan, table):
@@ -310,7 +416,10 @@ def verify_hardware(plan, table):
             check(item["observed"] is None and not path.exists(),"unverified hardware claim")
             continue
         if item["state"] in ("incident","unresolved","adverse"):
-            file=ROOT/f"{n:02d}"/("incident-p6.json" if n==2 and item.get("incident_file")=="incident-p6.json" else "incident.json")
+            name=item.get("incident_file","incident.json")
+            check(name=="incident.json" or (n==2 and name in ("incident-p6.json","incident-p8.json")),
+                  "unknown incident file")
+            file=ROOT/f"{n:02d}"/name
             check(not path.exists() and sha(file.read_bytes())==item["sha256"]
                   and read(file)["case"]==n and read(file)["attempt"]==item["attempt"]
                   and item["observed"]==read(file)["observed"],"missing incident")
@@ -418,6 +527,7 @@ def replay(opa=None):
     check_p6()
     check_p7()
     check_p8()
+    check_p8_outcome(table)
     hw=verify_hardware(plan, table)
     first = read(ROOT/"P1-incident.json")
     check(first["formal_starts"]==first["formal_reservations"]==0 and first["exit_status"]==1
