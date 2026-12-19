@@ -225,7 +225,7 @@ def supervise(op,limit,group,views,resume=None):
             if not records or (priv/'stop').exists():break
             newest=max(records,key=lambda q:q.stat().st_mtime_ns)
             row=json.loads(newest.read_bytes())
-            if row['status']!='excluded' or (out/'attempts'/row['id']/'restart.json').exists():break
+            if row['status']!='held' or (out/'attempts'/row['id']/'restart.json').exists():break
             marker=priv/('retry-'+row['id'])
             log(review=row['id'])
             until=min(elapsed()+240,limit-1600)

@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import gzip
+import design
 from design import A,B,IMAGE,PINS,HERE,need,digest,encode,request,OBS
 from report_check import verify_report
 
@@ -32,6 +33,7 @@ def stage(req,shot,side,hosts):
     result={}
     for name in req["names"]:
         target=dict(namespace=ns,name=name)
+        resource=design.placement(req,name,side)
         pod=shot["pods"][name]
         uid=pod["metadata"]["uid"]
         current={}
@@ -61,16 +63,19 @@ def stage(req,shot,side,hosts):
         t=shot["reports"][name]
         m,s,st=pol["metadata"],pol["spec"],pol["status"]
         g=m["generation"]
-        report=verify_report(t,PINS[node],namespace=ns,name=name,uid=uid,node=node,generation=g)
+        report=verify_report(t,PINS[node],namespace=ns,name=name,uid=uid,node=node,generation=g,policy_name=resource)
         deriv=s.get("derivation",{})
         b=s.get("binding",{})
-        refs=(dec["spec"].get("targetRef")==s.get("placementDecisionRef")==s.get("targetRef")==target
+        refs=(dec["spec"].get("targetRef")==s.get("targetRef")==target
+              and s.get("placementDecisionRef")==dict(namespace=ns,name=resource)
               and m["namespace"]==dec["metadata"]["namespace"]==ns and t["metadata"]["namespace"]==OBS
-              and dec["metadata"]["name"]==m["name"]==name)
+              and dec["metadata"]["name"]==m["name"]==resource)
         placement=(issued["pod_uid"]==uid==b.get("podUID") and
                    issued["obj"]["metadata"]["uid"]==dec["metadata"]["uid"] and
-                   issued["sha256"]==deriv.get("tokenHash") and dec["status"].get("decision")=="allow"
-                   and b.get("decisionVersion")==1 and b.get("decisionID")==ns+"/"+name
+                   bool(issued.get("canonical_sha256")) and issued.get("canonical_sha256")==deriv.get("tokenHash")
+                   and bool(issued.get("payload_sha256")) and issued.get("payload_sha256")==deriv.get("decisionHash")
+                   and dec["status"].get("decision")=="allow"
+                   and b.get("decisionVersion")==1 and b.get("decisionID")==ns+"/"+resource
                    and b.get("imageDigest")==IMAGE and b.get("nodeIdentity")==node==st.get("appliedNodeName"))
         signed_hashes=(bool(report["decision_hash"]) and bool(report["policy_hash"]) and
                        report["decision_hash"]==deriv.get("decisionHash") and
@@ -83,7 +88,7 @@ def stage(req,shot,side,hosts):
             cid=c["containerID"],image_id=c["imageID"],restarts=c["restartCount"],
             main_cid=current["workload"]["containerID"],main_restarts=current["workload"]["restartCount"],
             parent_id=local["parent_id"],leaf_id=local["leaf_id"],observed_ns=local["at_ns"],
-            policy_uid=m["uid"],generation=g,decision_uid=dec["metadata"]["uid"],token_sha256=issued["sha256"],
+            policy_name=resource,policy_uid=m["uid"],generation=g,decision_uid=dec["metadata"]["uid"],token_sha256=issued["sha256"],
             mode=s.get("enforcementMode"),evidence_mode=report["mode"],active=active,refs=refs,
             placement=placement,signed_hashes=signed_hashes,agent=agent,signature=report["signature"],
             report_uid=report["report_uid"],report_rv=report["resource_version"],sequence=report["sequence"],

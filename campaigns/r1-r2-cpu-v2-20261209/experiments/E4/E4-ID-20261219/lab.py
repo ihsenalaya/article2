@@ -110,8 +110,14 @@ def view(kind, req):
         objects=[x for x in objects if x["spec"].get("targetRef",{}).get("namespace")==ns]
     data={}
     for x in objects:
-        name=x["metadata"]["name"]
+        resource=x["metadata"]["name"]
+        name=resource if kind=="pods" else x["spec"]["targetRef"]["name"]
         need(name in req["names"] and name not in data, "unowned object")
+        if kind!="pods":
+            names={d.placement(req,name,s) for s in ("first","second")}
+            need(resource in names and x["spec"]["targetRef"]==dict(namespace=ns,name=name),"resource scope")
+            if kind==T:
+                need(x["spec"]["policyRef"]==dict(namespace=ns,name=resource),"report ownership")
         data[name]=minimal(x,kind)
     return data
 
@@ -128,14 +134,15 @@ def create_pods(req,node):
     return seen
 
 
-def issue(req,node,created,private):
+def issue(req,node,created,private,side):
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     ns=req["namespace"]
     need(not view(D,req) and not view(P,req), "fresh placement required")
     current=view("pods",req)
     need(set(current)==set(created) and all(current[k]["metadata"]["uid"]==x["metadata"]["uid"] and
          current[k]["spec"]["nodeName"]==node for k,x in created.items()), "placement")
-    decisions_by_name={k:decisions.issue(ns,k,v["metadata"]["uid"],node,LAB/"scheduler.keys.json")
+    decisions_by_name={k:decisions.issue(ns,k,v["metadata"]["uid"],node,LAB/"scheduler.keys.json",
+                                        placement=d.placement(req,k,side))
                        for k,v in created.items()}
     vault=AESGCM((private/"archive.key").read_bytes())
     nonce=secrets.token_bytes(12)
@@ -144,14 +151,19 @@ def issue(req,node,created,private):
         f.write(cipher)
     records=create(list(decisions_by_name.values()))
     def confirm(obj):
-        name=obj["metadata"]["name"]
-        need(name in created,"target")
+        name=obj["spec"]["targetRef"]["name"]
+        resource=obj["metadata"]["name"]
+        need(name in created and resource==d.placement(req,name,side) and
+             obj["spec"]["targetRef"]==dict(namespace=ns,name=name),"target")
         token=decisions_by_name[name]["metadata"]["annotations"][decisions.ANNOTATION]
         need(obj["metadata"]["annotations"][decisions.ANNOTATION]==token,"submitted decision")
         patch={"metadata":{"resourceVersion":obj["metadata"]["resourceVersion"]},"status":{"decision":"allow"}}
-        result=api(f"-n {ns} patch {D} {name} --subresource=status --type=merge --patch-file=/dev/stdin",patch)
+        result=api(f"-n {ns} patch {D} {resource} --subresource=status --type=merge --patch-file=/dev/stdin",patch)
         need(result["metadata"]["uid"]==obj["metadata"]["uid"],"decision UID")
-        return name,dict(obj=minimal(result,D),sha256=digest(token.encode()),pod_uid=created[name]["metadata"]["uid"],
+        return name,dict(obj=minimal(result,D),sha256=digest(token.encode()),
+                         canonical_sha256=digest(encode(json.loads(token))),
+                         payload_sha256=digest(encode(json.loads(token)["payload"])),
+                         pod_uid=created[name]["metadata"]["uid"],
                          encrypted_archive=digest(cipher))
     with cf.ThreadPoolExecutor(5) as pool:
         return dict(pool.map(confirm, records))
@@ -211,15 +223,13 @@ def clear_objects(req,session,archive):
             current=view(kind,req)
             if current:
                 archive("retire-"+kind,current)
-                kub(f"delete {kind} -n {ns} "+" ".join(current)+" --ignore-not-found --wait=true --timeout=100s",timeout=125)
+                kub(f"delete {kind} -n {ns} "+" ".join(v["metadata"]["name"] for v in current.values())+" --ignore-not-found --wait=true --timeout=100s",timeout=125)
     for i in range(24):
         reports=view(T,req)
         if not reports:
             break
-        need(all(report["spec"]["targetRef"]==report["spec"]["policyRef"]==dict(namespace=ns,name=n)
-                 for n,report in reports.items()),"report ownership")
         archive("retire-T",reports)
-        kub(f"-n {OBS} delete {T} "+" ".join(reports)+" --ignore-not-found --wait=true --timeout=90s",timeout=110)
+        kub(f"-n {OBS} delete {T} "+" ".join(v["metadata"]["name"] for v in reports.values())+" --ignore-not-found --wait=true --timeout=90s",timeout=110)
         time.sleep(1)
     need(not view(T,req),"reports still present")
     if owned(ns,session):

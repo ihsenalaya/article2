@@ -96,10 +96,10 @@ def signature(obj, pin):
     return p, dict(payload_digest=digest, digest_match=digest == sig.get("payloadDigest"), ed25519=ok)
 
 
-def verify_report(obj, public_hex, *, namespace, name, uid, node, generation):
+def verify_report(obj, public_hex, *, namespace, name, uid, node, generation, policy_name=None):
     """Check one signed T against an independent Pod and policy record.
 
-    namespace and name identify both the policy and the target Pod. The UID
+    The policy defaults to the Pod name unless specified. The UID
     is the Pod UID. generation is the policy generation. Report metadata is
     retained separately because it is outside the agent's signed payload.
 
@@ -125,7 +125,7 @@ def verify_report(obj, public_hex, *, namespace, name, uid, node, generation):
     algorithm_match = sig.get("algorithm") == "ed25519"
     monitor_match = bool(p["monitor_id"] and p["monitor_id"] == sig.get("keyIdentifier"))
     signed = algorithm_match and monitor_match and facts["digest_match"] and facts["ed25519"]
-    policy_match = (p["policy_ref_namespace"], p["policy_ref_name"]) == (namespace, name)
+    policy_match = (p["policy_ref_namespace"], p["policy_ref_name"]) == (namespace, policy_name or name)
     target_match = (p["target_ref_namespace"], p["target_ref_name"]) == (namespace, name)
     uid_match = p["pod_uid"] == uid
     node_match = p["node_name"] == node

@@ -43,9 +43,21 @@ def diagnostics(folder,hosts,label):
                    pilot_mono_ns=a["pilot_mono_ns"])
 
 
-def verify_receipts(folder):
+def verify_receipts(folder,stats,setup):
     for side in ("first","second"):
         state=verify.load(folder/(side+".json.gz"))
+        for r in stats:
+            if r["side"]!=side:
+                continue
+            n=r["name"]
+            t=state["reports"][n]["status"]
+            p=state["policies"][n]
+            r["decision_reference_match"]=bool(t.get("decisionID")) and t["decisionID"]==p["spec"].get("binding",{}).get("decisionID")
+            r["evidence_mode_match"]=bool(t.get("evidenceMode")) and t["evidenceMode"]==p["status"].get("evidenceMode")
+            r["workload_match"]=r["image_id"] in (design.IMAGE,setup["workload"][r["node"]][0]["id"])
+            r["policy_spec_hash_match"]=digest(design.encode({k:v for k,v in p["spec"].items()
+                                           if k!="derivation"}))==p["spec"].get("derivation",{}).get("policyHash")
+            r["workload_permission_list_match"]=set(p["spec"].get("exec",{}).get("allowedPaths",[]))=={"/bin/busybox","/bin/sleep"}
         create=folder/(side+"-creation.json.gz")
         if create.exists():
             initial=verify.load(create)
@@ -96,8 +108,8 @@ def analyze(root,dest):
                 continue
             need(verify.load(folder/"cleanup.json")["cleared"],"cleanup")
             need((folder/"retired.json").exists()==(kind in ("same","move")),"retirement")
-            verify_receipts(folder)
             match,stats=verify.replay(folder)
+            verify_receipts(folder,stats,setup)
             need(match==verify.load(folder/"pairs.json") and len(match)==plan["count"],"saved comparison")
             need(all(sum(row[k] for row in match)==info[col] for k,col in
                      (("signed_pair","signed"),("linked_pair","linked"),("lifecycle","lifecycle"))),"recorded counts")

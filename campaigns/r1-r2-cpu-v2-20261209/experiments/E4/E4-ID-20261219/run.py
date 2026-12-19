@@ -163,7 +163,7 @@ def measure(folder,req,node,side,prior=None):
         return pods if lab.healthy(pods,req,node,change) else None
     pods=lab.wait(running,174,3)
     if not change:
-        issued=lab.issue(req,node,created,private)
+        issued=lab.issue(req,node,created,private,side)
         save(folder/(side+"-issuer.json.gz"),issued)
     else:
         issued=prior["issued"]
@@ -184,7 +184,7 @@ def measure(folder,req,node,side,prior=None):
         write("status",dict(policies=pol,reports=reports))
         if set(pol)!=set(req["names"]) or set(reports)!=set(req["names"]):
             return
-        if not all(t["status"].get("signature") and t["status"].get("evidenceSequence",0)>floor.get(n,0)
+        if not all((t["status"].get("signature") or {}).get("signature") and t["status"].get("evidenceSequence",0)>floor.get(n,0)
                    for n,t in reports.items()):
             return
         if not all(v["status"].get("observedGeneration") and v["status"].get("decision")

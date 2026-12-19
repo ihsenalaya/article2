@@ -28,6 +28,12 @@ class Identity(unittest.TestCase):
             self.assertEqual(manifest["spec"]["containers"][0]["command"][0],"/bin/sleep")
             self.assertFalse(manifest["spec"].get("volumes"))
 
+    def test_placement_names(self):
+        for kind in design.KIND:
+            req=design.request(kind,"study","a"*12)
+            names={design.placement(req,n,s) for n in req["names"] for s in ("first","second")}
+            self.assertEqual(len(names),40 if kind in ("same","move") else 20)
+
     def test_pairs(self):
         first=dict(uid="pod1",cid="one",policy_uid="p1",decision_uid="d1",node="a",boot="ba",
                    token_sha256="t1",parent_id=1,leaf_id=2,main_cid="one",main_restarts=0,

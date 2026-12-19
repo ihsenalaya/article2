@@ -34,13 +34,13 @@ def _sign(payload, keypath):
     return json.dumps(dict(payload=payload, signature=signature.hex()), separators=(",", ":"))
 
 
-def issue(namespace, pod, uid, node, keypath, *, image=IMAGE, ttl=1800):
+def issue(namespace, pod, uid, node, keypath, *, placement, image=IMAGE, ttl=1800):
     """Return one private AIPlacementDecision. A replacement uses its own fresh decision after removal of all earlier objects.
 
     After creation, patch the status subresource to allow. Use one decision per UID.
     """
     label = r"[a-z0-9](?:[-a-z0-9]{0,61}[a-z0-9])?"
-    if not all(re.fullmatch(label, s) for s in (namespace, pod, node)):
+    if not all(re.fullmatch(label, s) for s in (namespace, pod, node, placement)):
         raise ValueError("invalid E4 namespace, Pod or worker name")
     if not re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", uid):
         raise ValueError("expected Kubernetes Pod UID")
@@ -50,7 +50,7 @@ def issue(namespace, pod, uid, node, keypath, *, image=IMAGE, ttl=1800):
         raise ValueError("TTL must be a positive number of seconds")
     now_ns = time.time_ns()
     issued = now_ns // 10**9
-    payload = dict(decision_id=f"{namespace}/{pod}", decision_version=1, decision_epoch=1,
+    payload = dict(decision_id=f"{namespace}/{placement}", decision_version=1, decision_epoch=1,
                    decision_nonce=str(now_ns), pod_uid=uid, pod_spec_hash="scale-test-pod-spec-hash",
                    image_digest=image, model_digest="scale-test-model-digest", node_identity=node,
                    runtime_class="runc", evidence_hash="scale-test-evidence-hash",
@@ -61,7 +61,7 @@ def issue(namespace, pod, uid, node, keypath, *, image=IMAGE, ttl=1800):
                    network_policy_request=dict(default_action="deny"))
     token = _sign(payload, keypath)
     return dict(apiVersion="aiops.imperium.io/v1alpha1", kind="AIPlacementDecision",
-                metadata=dict(name=pod, namespace=namespace, labels={"perf-run":namespace,"experiment":"e4-id"}, annotations={ANNOTATION: token}),
+                metadata=dict(name=placement, namespace=namespace, labels={"perf-run":namespace,"experiment":"e4-id"}, annotations={ANNOTATION: token}),
                 spec=dict(targetRef=dict(name=pod, namespace=namespace),
                           policyRef=dict(name="test-policy", namespace=namespace),
                           schedulerName="ai-attestation-scheduler"),

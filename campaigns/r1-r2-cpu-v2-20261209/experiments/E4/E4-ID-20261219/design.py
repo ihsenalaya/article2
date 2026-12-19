@@ -70,6 +70,13 @@ def request(kind, phase, code):
                 first=A, second=B if kind == "move" else A)
 
 
+def placement(req,name,side):
+    need(name in req["names"] and side in ("first","second"),"placement scope")
+    if side=="second" and req["kind"] in ("same","move"):
+        return name+"-next"
+    return name
+
+
 def container(name,kind):
     need(name in ("workload","observer") and kind in KIND, "unsupported container")
     period = "110" if kind=="restart" else "780"
