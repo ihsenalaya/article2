@@ -15,7 +15,7 @@ function Publish-Checkpoint {
   $row|ConvertTo-Json|Set-Content "$area/checkpoints/$($stamp.ToString('yyyyMMddTHHmmssZ')).json" -Encoding utf8NoBOM
   git add -f -- "$area/checkpoints"
   if ((Test-Path "$area/sessions")) {
-    $files=@(Get-ChildItem "$area/sessions" -Recurse -File | Where-Object { $_.Name -match '^(power\.jsonl|progress\.jsonl|restored\.json|restart\.json|hosts\.json|preflight\.json|setup\.json|baseline\.json|cleanup\.json|hold\.json|calibrated\.json|result\.json|manifest\.json|raw\.tar\.gz|plan\.json|qualified\.json|admission(-anchors|-summary)?\.json|closure(-anchors|-summary)?\.json)$' } | ForEach-Object {
+    $files=@(Get-ChildItem "$area/sessions" -Recurse -File | Where-Object { $_.Name -match '^(reports-[0-9]+\.json\.gz|power\.jsonl|progress\.jsonl|restored\.json|restart\.json|hosts\.json|preflight\.json|setup\.json|baseline\.json|cleanup\.json|hold\.json|calibrated\.json|result\.json|manifest\.json|raw\.tar\.gz|plan\.json|qualified\.json|admission(-anchors|-summary)?\.json|closure(-anchors|-summary)?\.json)$' } | ForEach-Object {
       if($_.Length -gt 75MB){throw 'oversize observation'}
       $_.FullName
     })

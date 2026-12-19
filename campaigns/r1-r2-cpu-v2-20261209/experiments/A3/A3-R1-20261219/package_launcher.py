@@ -1,4 +1,4 @@
-﻿"""Make a single-image, uncompressed OCI archive for the worker's local cache."""
+"""Make a single-image, uncompressed OCI archive for the worker's local cache."""
 import argparse, io, tarfile, json, hashlib
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent

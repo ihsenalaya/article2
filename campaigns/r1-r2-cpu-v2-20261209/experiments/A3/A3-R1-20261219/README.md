@@ -1,4 +1,4 @@
-﻿# A3 · When does the cooperative launcher release the application?
+# A3 · When does the cooperative launcher release the application?
 
 **R2.9 · RQ1 · A3-R1-20261219 · acquisition plan, 19 December 2026**
 

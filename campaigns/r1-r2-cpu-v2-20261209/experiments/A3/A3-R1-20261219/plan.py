@@ -1,4 +1,4 @@
-﻿"""Fifteen primary waves in the original order. One deployment per position."""
+"""Fifteen primary waves in the original order. One deployment per position."""
 import csv, io, itertools
 from pathlib import Path
 def slots():
