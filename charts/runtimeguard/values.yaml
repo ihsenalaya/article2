@@ -1,0 +1,49 @@
+# cpu, h100 or h100-owner. A single operator reconciles the whole cluster.
+profile: cpu
+
+global:
+  # Existing Secrets in the release namespace. Use a list of {name: ...} entries.
+  imagePullSecrets: []
+
+# Existing public Ed25519 key from the AIPlacementDecision issuer.
+trustAnchor:
+  namespace: aiops-system
+  configMap: attestation-scheduler-public-key
+  key: publicKeyHex
+
+# The namespace must already exist. Use unique decision names across workloads.
+evidenceNamespace: aiops-system
+
+operator:
+  image:
+    repository: ghcr.io/ihsenalaya/runtimeguard-operator
+    tag: v2.0.0
+    digest: "sha256:ade9ba95c2ca645fae48488c49bc2f6839def443cde5e613e54b06ac0e40ad73"
+  resources: {}
+  tolerations: []
+
+agent:
+  image:
+    repository: ghcr.io/ihsenalaya/runtimeguard-ebpf-agent
+    # Required for CPU. This is the OCI digest, shared with the operator.
+    digest: "sha256:c607fc9e7f8f480b9241e64aca77d0fd7f4ca5da5d8d6618eb81138005d2a75b"
+  resources: {}
+  tolerations: []
+  watchRevocation: false
+  cpu:
+    pollSeconds: 5
+    evidenceSeconds: 30
+    # Default: pre-create the per-node key directory (see README).
+    # An existing Secret can replace the per-node key for controlled CPU tests.
+    existingSigningSecret: ""
+    signingSecretKey: privateKeyHex
+
+gpu:
+  # A separate, qualified agent built with the required H100 BPF object.
+  # Use a full reference, e.g. registry/repository@sha256:<64 lowercase hex>.
+  agentImage: "ghcr.io/ihsenalaya/runtimeguard-ebpf-agent@sha256:a6e789f3e0b3a6cb0e51924485715f95bb666eda5fcbcff8d2bf9b4ccc6b0365"
+  # Value of the kubernetes.io/hostname label of the enrolled H100 worker.
+  nodeName: ""
+  session: ""
+  # Public Ed25519 key of the external GPU verifier, never a signing secret.
+  verifierKeyHex: ""

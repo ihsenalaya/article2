@@ -1,0 +1,68 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "runtimeguard.name" . }}-operator
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "runtimeguard.labels" . | nindent 4 }}
+    app.kubernetes.io/component: operator
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "runtimeguard.selector" . | nindent 6 }}
+      app.kubernetes.io/component: operator
+  template:
+    metadata:
+      labels:
+        {{- include "runtimeguard.labels" . | nindent 8 }}
+        app.kubernetes.io/component: operator
+    spec:
+      serviceAccountName: {{ include "runtimeguard.name" . }}-operator
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/os: linux
+        kubernetes.io/arch: amd64
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.operator.tolerations }}
+      tolerations: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: manager
+          image: {{ include "runtimeguard.operatorImage" . | quote }}
+          imagePullPolicy: IfNotPresent
+          args:
+            - --leader-elect=false
+            - --metrics-bind-address=0
+            - --health-probe-bind-address=:8081
+            - --require-owner={{ eq .Values.profile "h100-owner" }}
+          env:
+            {{- include "runtimeguard.sharedEnv" . | nindent 12 }}
+            - name: RG_E10_STRICT_RETIREMENT
+              value: {{ ne .Values.profile "cpu" | quote }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 65532
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          ports:
+            - name: health
+              containerPort: 8081
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            initialDelaySeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: health
+          resources: {{ toYaml .Values.operator.resources | nindent 12 }}

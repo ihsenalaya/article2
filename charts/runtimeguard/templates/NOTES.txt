@@ -1,0 +1,19 @@
+RuntimeGuard {{ .Chart.AppVersion }} · {{ .Values.profile }}
+
+Vérifier la CRD externe aiplacementdecisions.aiops.imperium.io et le ConfigMap
+{{ .Values.trustAnchor.namespace }}/{{ .Values.trustAnchor.configMap }} (clé {{ .Values.trustAnchor.key }}).
+Contrôler le nombre de nœuds ciblés et le mode réel dans les journaux.
+
+kubectl -n {{ .Release.Namespace }} get deployment {{ include "runtimeguard.name" . }}-operator
+kubectl -n {{ .Release.Namespace }} get daemonset {{ include "runtimeguard.name" . }}-agent
+kubectl -n {{ .Release.Namespace }} logs daemonset/{{ include "runtimeguard.name" . }}-agent --tail=40
+
+{{ if eq .Values.profile "cpu" -}}
+Les nœuds CPU doivent porter aiops.imperium.io/runtimeguard=enabled.
+{{ if not .Values.agent.cpu.existingSigningSecret -}}
+Le dossier /var/lib/runtime-guard-agent/node-key doit exister sur chaque nœud (root, 0700).
+{{ end -}}
+{{ else -}}
+Le vérificateur H100 doit tenir à jour /run/rg-h0-agent sur {{ .Values.gpu.nodeName }}.
+L’installation ne vaut pas qualification matérielle.
+{{ end -}}

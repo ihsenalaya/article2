@@ -1,0 +1,120 @@
+{{- $name := include "runtimeguard.name" . -}}
+{{- $prefix := include "runtimeguard.rbacName" . -}}
+{{- range $component := list "operator" "agent" }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  namespace: {{ $.Release.Namespace }}
+  name: {{ $name }}-{{ $component }}
+  labels:
+    {{- include "runtimeguard.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $component }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ $prefix }}-{{ $component }}
+  labels:
+    {{- include "runtimeguard.labels" $ | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ $prefix }}-{{ $component }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}-{{ $component }}
+    namespace: {{ $.Release.Namespace }}
+{{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $prefix }}-operator
+  labels:
+    {{- include "runtimeguard.labels" . | nindent 4 }}
+rules:
+  # The controller-runtime cache watches resources across namespaces.
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["aiops.imperium.io"]
+    resources: ["aiplacementdecisions", "runtimeplacementevidences"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["aiops.imperium.io"]
+    resources: ["aiplacementdecisions/finalizers"]
+    verbs: ["update"]
+  - apiGroups: ["aiops.imperium.io"]
+    resources: ["runtimesecuritypolicies"]
+    verbs: ["get", "list", "watch", "create", "update"]
+  - apiGroups: ["aiops.imperium.io"]
+    resources: ["runtimesecuritypolicies/status"]
+    verbs: ["update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $prefix }}-agent
+  labels:
+    {{- include "runtimeguard.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "update"]
+  - apiGroups: ["aiops.imperium.io"]
+    resources: ["aiplacementdecisions"]
+    verbs: ["get"]
+  - apiGroups: ["aiops.imperium.io"]
+    resources: ["runtimesecuritypolicies"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["aiops.imperium.io"]
+    resources: ["runtimesecuritypolicies/status"]
+    verbs: ["update"]
+{{- range $purpose, $ns := dict "anchor" .Values.trustAnchor.namespace "ledger" .Values.trustAnchor.namespace "evidence" .Values.evidenceNamespace }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $prefix }}-{{ $purpose }}
+  namespace: {{ $ns | quote }}
+  labels:
+    {{- include "runtimeguard.labels" $ | nindent 4 }}
+rules:
+  {{- if eq $purpose "anchor" }}
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: [{{ $.Values.trustAnchor.configMap | quote }}]
+    verbs: ["get"]
+  {{- else if eq $purpose "ledger" }}
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["create"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: ["runtime-guard-decision-ledger"]
+    verbs: ["update"]
+  {{- else }}
+  - apiGroups: ["aiops.imperium.io"]
+    resources: ["runtimeplacementevidences"]
+    verbs: ["get", "create", "update"]
+  - apiGroups: ["aiops.imperium.io"]
+    resources: ["runtimeplacementevidences/status"]
+    verbs: ["update"]
+  {{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $prefix }}-{{ $purpose }}
+  namespace: {{ $ns | quote }}
+  labels:
+    {{- include "runtimeguard.labels" $ | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $prefix }}-{{ $purpose }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}-{{ if eq $purpose "ledger" }}operator{{ else }}agent{{ end }}
+    namespace: {{ $.Release.Namespace }}
+{{- end }}

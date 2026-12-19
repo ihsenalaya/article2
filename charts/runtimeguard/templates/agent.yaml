@@ -1,0 +1,117 @@
+{{- $gpu := ne .Values.profile "cpu" -}}
+{{- $cpu := .Values.agent.cpu -}}
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: {{ include "runtimeguard.name" . }}-agent
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "runtimeguard.labels" . | nindent 4 }}
+    app.kubernetes.io/component: agent
+spec:
+  selector:
+    matchLabels:
+      {{- include "runtimeguard.selector" . | nindent 6 }}
+      app.kubernetes.io/component: agent
+  template:
+    metadata:
+      labels:
+        {{- include "runtimeguard.labels" . | nindent 8 }}
+        app.kubernetes.io/component: agent
+    spec:
+      serviceAccountName: {{ include "runtimeguard.name" . }}-agent
+      hostPID: true
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/os: linux
+        kubernetes.io/arch: amd64
+        {{- if $gpu }}
+        kubernetes.io/hostname: {{ .Values.gpu.nodeName | quote }}
+        {{- else }}
+        aiops.imperium.io/runtimeguard: "enabled"
+        {{- end }}
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.agent.tolerations }}
+      tolerations: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: agent
+          image: {{ include "runtimeguard.agentImage" . | quote }}
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            privileged: true
+            runAsUser: 0
+            readOnlyRootFilesystem: true
+          args:
+            - --worker-trust-validation=true
+            - --benchmark-mode-enabled=false
+            - --watch-revocation={{ .Values.agent.watchRevocation }}
+            {{- if $gpu }}
+            - --poll-interval=1s
+            - --evidence-interval=2s
+            - {{ printf "--gpu-session=%s" .Values.gpu.session | quote }}
+            - {{ printf "--gpu-verifier-key-hex=%s" .Values.gpu.verifierKeyHex | quote }}
+            - --gpu-permit-file=/etc/runtimeguard-public/permit.json
+            - --tpm-pin-file=/etc/runtimeguard-public/tpm.json
+            - --trust-anchor-pin-path=/etc/runtimeguard-public/decision.pub
+            {{- else }}
+            - --poll-interval={{ $cpu.pollSeconds | int }}s
+            - --evidence-interval={{ $cpu.evidenceSeconds | int }}s
+            {{- if not $cpu.existingSigningSecret }}
+            - --node-key-dir=/var/lib/runtime-guard-agent/node-key
+            {{- end }}
+            {{- end }}
+          env:
+            {{- include "runtimeguard.sharedEnv" . | nindent 12 }}
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: CGROUP_ROOT
+              value: /host/sys/fs/cgroup
+            - name: LSM_PATH
+              value: /host/sys/kernel/security/lsm
+            - name: EVIDENCE_NAMESPACE
+              value: {{ .Values.evidenceNamespace | quote }}
+            {{- if and (not $gpu) $cpu.existingSigningSecret }}
+            - name: AGENT_SIGNING_KEY_HEX
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $cpu.existingSigningSecret | quote }}
+                  key: {{ $cpu.signingSecretKey | quote }}
+            {{- end }}
+          volumeMounts:
+            - name: sys
+              mountPath: /host/sys
+              readOnly: true
+            - name: state
+              mountPath: /var/lib/runtime-guard-agent
+            {{- if $gpu }}
+            - name: verifier
+              mountPath: /etc/runtimeguard-public
+              readOnly: true
+            - name: tpm
+              mountPath: /dev/tpmrm0
+            {{- end }}
+          resources: {{ toYaml .Values.agent.resources | nindent 12 }}
+      volumes:
+        - name: sys
+          hostPath:
+            path: /sys
+            type: Directory
+        - name: state
+          hostPath:
+            path: /var/lib/runtime-guard-agent
+            type: {{ if $cpu.existingSigningSecret }}DirectoryOrCreate{{ else }}Directory{{ end }}
+        {{- if $gpu }}
+        - name: verifier
+          hostPath:
+            path: /run/rg-h0-agent
+            type: Directory
+        - name: tpm
+          hostPath:
+            path: /dev/tpmrm0
+            type: CharDevice
+        {{- end }}

@@ -33,6 +33,7 @@ RUN go mod download
 
 COPY ebpf-agent/cmd/ cmd/
 COPY ebpf-agent/internal/ internal/
+COPY ebpf-agent/pkg/ pkg/
 
 RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o agent ./cmd/agent
 
