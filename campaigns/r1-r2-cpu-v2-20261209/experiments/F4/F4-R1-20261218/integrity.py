@@ -1,4 +1,4 @@
-"""Check the frozen LEGACY file list and compare every generated output to a replay."""
+"""Check the frozen F4 file list and compare every generated output to a replay."""
 import argparse
 import hashlib
 from pathlib import Path
