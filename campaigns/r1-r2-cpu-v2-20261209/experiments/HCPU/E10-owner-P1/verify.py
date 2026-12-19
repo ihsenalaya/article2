@@ -126,6 +126,34 @@ def verify_target():
           build["kernel"]["generic_sha256"],"target object mismatch")
 
 
+def check_p6():
+    p5=read(ROOT/"P5-incident.json")
+    p6=read(ROOT/"P6-preflight.json")
+    check(p6["prior_sha256"]==sha((ROOT/"P5-incident.json").read_bytes()) and
+          p5["prior_check_sha256"]==sha((ROOT/"P5-local-preflight.json").read_bytes()) and
+          p5["formal_reservations"]==p5["formal_verified"]==0 and p5["guest_connection"] is False
+          and p5["view"]["status"]==p5["independent_state"]=="PowerState/deallocated",
+          "P5 age or disposition")
+    check(p6["owner_freeze_sha256"]==read(ROOT/"P5-preflight.json")["owner_freeze_sha256"] and
+          p6["previous_attempt"]==read(ROOT/"02/incident.json")["attempt"] and
+          p6["technical_repeat"]==[2] and p6["permitted_slots"]==list(range(2,8)) and
+          p6["formal_attempts_added"]==0,"P6 preflight scope")
+    for folder,pins in [(ROOT,p6["control_sha256"]),(P,p6["public_sha256"])]:
+        check(all(Path(name).name==name and sha((folder/name).read_bytes())==value
+                  for name,value in pins.items()),"P6 input digest")
+    pair=read(ROOT/"P6-adapter.json")
+    before=pair["historical_control"]
+    after=pair["candidate"]
+    check(before["live_Transit"]==0 and before["file_grants"]==197 and
+          after["live_Transit"]==6 and after["file_grants"]==201 and
+          all(v["live_OPA"]==6 and v["formal_attempts"]==0 and v["hardware"] is False and
+              v["api_simulated"] is v["observations_simulated"] is True for v in pair.values()),
+          "package reproduction")
+    check(after["bundle_sha256"]["controller"]==read(ROOT/"02/incident.json")["expected_controller_sha256"]
+          and [r["case"] for r in after["reasons"]]==list(range(2,8))
+          and all(r["expected"]==r["observed"] for r in after["reasons"]),"adapter results")
+
+
 def check_history(table):
     p4=read(ROOT/"P4-incident.json")
     path=ROOT/"02/incident.json"
@@ -186,7 +214,7 @@ def verify_hardware(plan, table):
     if rows:
         refs={k:plan["cases"]["3"][k] for k in ("vm_pcr_sha256","gpu_ueid_sha256")}
         summary=verify(rows,complete=len(rows)==6,refs=refs)
-        check(summary==read(ROOT/"P5-summary.json"),"public hardware aggregate")
+        check(summary==read(ROOT/"P6-summary.json"),"public hardware aggregate")
     return len(rows)
 
 
@@ -265,6 +293,7 @@ def replay(opa=None):
     for k,row in table.items():
         check(row["expected"]==cases[k],"endpoint")
     check_history(table)
+    check_p6()
     hw=verify_hardware(plan, table)
     first = read(ROOT/"P1-incident.json")
     check(first["formal_starts"]==first["formal_reservations"]==0 and first["exit_status"]==1

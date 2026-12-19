@@ -354,3 +354,27 @@ log cannot distinguish these causes. Subsequent reads established starting,
 then deallocation. There were no decisions, owner comparisons or workload
 observations. The P4 incident remains the only issued hardware attempt
 through this checkpoint.
+
+## P6 acquisition
+
+The [new package](P6-preflight.json) preserves the P4 incident and the P5
+shutdown. P5 never reached SSH, so P4 remains the most recent guest closure
+to be checked. The identity of each prior instance, the boot sequence and
+the application attempt ledger are distinct checks. A second boot must be
+supported by guest evidence. No boot is inferred from a start request.
+
+The [power parser and retry logic](../../../protocol/E10-owner-P1/boot_p6.py)
+were extracted from the private observers. After a start intent, a missing
+power code can trigger a read-only retry up to 60 seconds from that same
+intent. Each observer checks the target before accepting a power state.
+A changed identity, multiple power codes or a malformed code fail the check.
+The historical error did not distinguish absence from invalidity. The test
+with a missing power code twice exercises a possible sequence only.
+Neither absence nor a stopped VM is accepted as deallocation.
+
+The [CPU replay](P6-adapter.json) uses the final candidate and archived P4
+programs. [Unit tests](P6-unit.log) and [supervision simulations](P6-simulation.json)
+are excluded from the formal table. To replay the public tests from the
+protocol directory use
+`python3 -B -m unittest -q boot_p6_test rollout_p6_test rollout_p5_test package_p5_test target_p4_test rollout_p4_test rollout_test boot_pin_test boot_view_test summary_p2_test`.
+The historical OPA check and private package replay commands above apply.
