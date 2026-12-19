@@ -20,8 +20,8 @@ LIGHT, STRIPE = "#9ddcd0", "#f0f5f8"
 TITLE = "Time from policy readiness to release"
 DESCRIPTION = ("Per-Pod total and residual margins by concurrency. Stacked bars split the summed "
                "time of paired margins into pre-check and residual time. Stage intervals "
-               "bound the median post-readiness time before creation, between creation and start, "
-               "and between start and first check.")
+               "bound the median time after readiness before cgroup creation, from cgroup creation "
+               "to launcher exec and from exec to first check.")
 
 
 def register_fonts():
@@ -183,10 +183,10 @@ def render(levels, long):
            21, MUTED)
 
     heading(781, "C", "Pre-check stages for margins over one second" if has_long else "Pre-check stages for all margins")
-    labels(829, [(118, "Pods"), (303, "Both / paired")])
-    columns = [(351, "before_creation", "Before creation"),
-               (693, "creation_to_start", "Creation to start"),
-               (1035, "start_to_check", "Start to first check")]
+    labels(829, [(118, "Pods"), (303, "Traced / paired")])
+    columns = [(351, "before_creation", "Before cgroup creation"),
+               (693, "creation_to_start", "Cgroup creation to exec"),
+               (1035, "start_to_check", "Exec to first check")]
     for x, _, title in columns:
         d.text(x, 829, title, 20, MUTED, True)
     ceiling = _scale(max(g[f"{k}_median_hi_ms"] or 0 for g in focus for _, k, _ in columns))
