@@ -45,7 +45,12 @@ def selected(req,side,shot,polls):
 
 def audit_exports(folder,req):
     loaded=load(folder/"peer-agents.json")
+    receipts=list(folder.parent.parent.glob("peer-installed-*.json"))
+    need(len(receipts)==1 and load(receipts[0])["pods"]==loaded,"observer baseline")
     policy=load(folder/"peer-policy.json")
+    polls=[load(f) for f in sorted(folder.glob("read-*-tool-status.json.gz"))]
+    need(polls and polls[-1]["uid"]==policy["uid"] and set(polls[-1]["nodes"])=={A,B} and
+         all(assessment.active(r) for r in polls[-1]["nodes"].values()),"startup observation")
     spec=policy["request"]
     hook,=spec["spec"]["lsmhooks"]
     selector,=hook["selectors"]
@@ -68,6 +73,30 @@ def audit_exports(folder,req):
     return policy["uid"]
 
 
+def marker(e):
+    return (e.get("action")=="KPROBE_ACTION_POST" and e["process"].get("binary")=="/bin/cat"
+            and e["process"].get("arguments")==d.PATH
+            and any(a.get("file_arg",{}).get("path")==d.PATH for a in e.get("args",[])))
+
+
+def index_events(folder,req,states):
+    rows=[]
+    for side in ("first","second"):
+        events=load(folder/(side+".json.gz"))["events"]
+        for pos,event in enumerate(events):
+            e=event["process_lsm"]
+            pod=e["process"]["pod"]
+            matches=[r for r in states if assessment.match_event(
+                event,req,r["worker"],r["name"],r["uid"],r["cid"])]
+            state=matches[0] if len(matches)==1 else {}
+            rows.append(dict(attempt=folder.name,placement=req["kind"],snapshot=side,position=pos,
+                name=pod["name"],uid=pod["uid"],worker=event["node_name"],rep=state.get("rep"),
+                matched_state=state.get("side"),current=state.get("side")==side,marker=marker(e),
+                process_key=d.digest(e["process"].get("exec_id","").encode()),event_time=event.get("time"),
+                event_sha256=d.digest(d.encode(event))))
+    return rows
+
+
 def process(folder,req,result):
     pairs,states=assessment.read_pair(folder)
     need(load(folder/"pairs.json")==pairs and len(pairs)==req["count"],"pair receipts")
@@ -78,7 +107,7 @@ def process(folder,req,result):
     cleaned=load(folder/"cleanup.json")
     need(cleaned["cleared"] and cleaned["namespace"]==ns["name"] and
          result["start"]<load(folder/"retired.json")["utc"]<cleaned["utc"]<=result["end"],"cleanup")
-    polls=[load(f) for f in sorted(folder.glob("read-*-status.json.gz"))]
+    polls=[load(f) for f in sorted(folder.glob("read-*-status.json.gz")) if f.name.split("-",2)[2]=="status.json.gz"]
     rg=req["tool"]=="runtimeguard"
     retired=[load(p) for p in sorted(folder.glob("read-*-retired-reports.json.gz"))]
     need(len(retired)==2 and all(r["namespace"]==ns["name"] and r["empty_reads"]>=4 for r in retired),
@@ -111,6 +140,15 @@ def process(folder,req,result):
                 details.append(row)
         else:
             need(shot["peer"]["uid"]==policy,"observer policy")
+            for obs in (shot["peer"],shot["peer_after"]):
+                h,=obs["spec"]["lsmhooks"]
+                need(h["hook"]=="file_open" and
+                     h["selectors"]==load(folder/"peer-policy.json")["request"]["spec"]["lsmhooks"][0]["selectors"],
+                     "observed scope")
+                for status in obs["nodes"].values():
+                    if status:
+                        need(status["namespace"]==req["namespace"] and status["name"]=="d1-"+req["id"]
+                             and status.get("mode")=="TP_MODE_MONITOR_ONLY","observer identity")
         for state in states:
             if state["side"]!=side:
                 continue
@@ -118,12 +156,13 @@ def process(folder,req,result):
             state["status_polls"]=count
             need(shot["reads"][n]==load(folder/(side+"-read-"+n[-2:]+".json")),"read receipt")
             state["exact_events"]=None
+            state["distinct_read_processes"]=None
             if not rg:
                 matches=[e["process_lsm"] for e in shot["events"] if assessment.match_event(
                     e,req,state["worker"],n,state["uid"],state["cid"])]
-                state["exact_events"]=sum(e.get("action")=="KPROBE_ACTION_POST" and
-                    e["process"].get("binary")=="/bin/cat" and e["process"].get("arguments")==d.PATH and
-                    any(a.get("file_arg",{}).get("path")==d.PATH for a in e.get("args",[])) for e in matches)
+                exact=[e for e in matches if marker(e)]
+                state["exact_events"]=len(exact)
+                state["distinct_read_processes"]=len({e["process"]["exec_id"] for e in exact})
     for k in ("identity","allowed_pair","policy_pair","linked_pair" if rg else "observed_pair"):
         need(sum(r[k] for r in pairs)==result[k],"aggregate "+k)
     return pairs,states,details
@@ -190,7 +229,7 @@ def summaries(pairs,states):
             grouped.append(dict(tool=tool,placement=kind,pairs=len(p),
                 **{k:count(p,k) for k in ("identity","allowed_pair","policy_pair","linked_pair","observed_pair")},
                 states=len(s),**{k:count(s,k) for k in ("allowed","policy_active","signature","linked","report_leaf",
-                    "listed_leaf","observer_events","exact_events")}))
+                    "listed_leaf","observer_events","exact_events","distinct_read_processes")}))
     return grouped
 
 
@@ -198,6 +237,7 @@ def main(root,dest):
     need((root/"roster.csv").read_bytes()==d.plan(),"roster file")
     pairs,states,details,pilots,calibration=[],[],[],[],[]
     reservations,attempts,clocks=[],[],[]
+    events=[]
     ready=set()
     held=[]
     for session in sorted((root/"sessions").iterdir()):
@@ -237,12 +277,16 @@ def main(root,dest):
                 pairs.extend(p)
                 states.extend(s)
                 details.extend(detail)
+                if r["tool"]=="tetragon":
+                    events.extend(index_events(folder,req,s))
     coverage(pairs,states,details)
+    need(sum(r["current"] for r in events)==count(states,"observer_events") and
+         sum(r["current"] and r["marker"] for r in events)==count(states,"exact_events"),"event index")
     need(not {r["uid"] for r in calibration} & {r["uid"] for r in states},"shared pilot")
     dest.mkdir(parents=True,exist_ok=False)
     for name,rows in [("reservations",reservations),("attempts",attempts),("clocks",clocks),("pilots",pilots),
                       ("pilot_states",calibration),("pairs",pairs),("states",states),("runtimeguard",details),
-                      ("counts",summaries(pairs,states))]:
+                      ("tetragon_events",events),("counts",summaries(pairs,states))]:
         table(dest,name,rows)
     closure=dict(functional_pairs=len(pairs),identity_pairs=count(pairs,"identity"),
         both_reads=count(pairs,"allowed_pair"),states=len(states),successful_reads=count(states,"allowed"),
