@@ -1,0 +1,349 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="976" viewBox="0 0 1400 976" role="img" aria-labelledby="title description">
+<title id="title">Functional observations after Pod recreation</title>
+<desc id="description">Forty same-name Pod pairs. The first Pod runs on A and the replacement on A or B. Each tool contributes ten pairs per placement. The strips show repetitions 1 to 10 from left to right. A filled square means observed and an outlined square with a dash means not observed. RuntimeGuard requires an active, verified policy. Tetragon requires an enabled observer on the assigned worker. Signed report linkage applies to RuntimeGuard only. Matching file-open events apply to Tetragon only. The authorised reads provide no evidence about refusals. Same worker (A to A), RuntimeGuard, new identities. New Pod UID, container and cgroup on the target worker. Observed in 10 of 10 pairs. Same worker (A to A), Tetragon, new identities. New Pod UID, container and cgroup on the target worker. Observed in 10 of 10 pairs. Different worker (A to B), RuntimeGuard, new identities. New Pod UID, container and cgroup on the target worker. Observed in 10 of 10 pairs. Different worker (A to B), Tetragon, new identities. New Pod UID, container and cgroup on the target worker. Observed in 10 of 10 pairs. Same worker (A to A), RuntimeGuard, marker read. Both authorised reads return the expected 34-byte marker. Observed in 10 of 10 pairs. Same worker (A to A), Tetragon, marker read. Both authorised reads return the expected 34-byte marker. Observed in 10 of 10 pairs. Different worker (A to B), RuntimeGuard, marker read. Both authorised reads return the expected 34-byte marker. Observed in 10 of 10 pairs. Different worker (A to B), Tetragon, marker read. Both authorised reads return the expected 34-byte marker. Observed in 10 of 10 pairs. Same worker (A to A), RuntimeGuard, policy status. Both Pods meet the policy check for their tool. Observed in 0 of 10 pairs. Absent in repetitions 1, 2, 3, 4, 5, 6, 7, 8, 9, 10. Same worker (A to A), Tetragon, policy status. Both Pods meet the policy check for their tool. Observed in 10 of 10 pairs. Different worker (A to B), RuntimeGuard, policy status. Both Pods meet the policy check for their tool. Observed in 0 of 10 pairs. Absent in repetitions 1, 2, 3, 4, 5, 6, 7, 8, 9, 10. Different worker (A to B), Tetragon, policy status. Both Pods meet the policy check for their tool. Observed in 10 of 10 pairs. Same worker (A to A), RuntimeGuard, linked reports. Both signed reports link to their respective policies. Observed in 0 of 10 pairs. Absent in repetitions 1, 2, 3, 4, 5, 6, 7, 8, 9, 10. Same worker (A to A), Tetragon, linked reports. Not applicable. Different worker (A to B), RuntimeGuard, linked reports. Both signed reports link to their respective policies. Observed in 0 of 10 pairs. Absent in repetitions 1, 2, 3, 4, 5, 6, 7, 8, 9, 10. Different worker (A to B), Tetragon, linked reports. Not applicable. Same worker (A to A), RuntimeGuard, file-open events. Not applicable. Same worker (A to A), Tetragon, file-open events. Each read has an event with its Pod UID and container ID. Observed in 10 of 10 pairs. Different worker (A to B), RuntimeGuard, file-open events. Not applicable. Different worker (A to B), Tetragon, file-open events. Each read has an event with its Pod UID and container ID. Observed in 10 of 10 pairs.</desc>
+<g font-family="Bitstream Vera Sans, DejaVu Sans, Arial, sans-serif">
+<rect x="0" y="0" width="1400" height="976" fill="#ffffff"/>
+<text x="42" y="53" font-size="37" fill="#162d42" font-weight="700" text-anchor="start">Functional observations after Pod recreation</text>
+<text x="1358" y="52" font-size="25" fill="#41586a" font-weight="700" text-anchor="end">D1</text>
+<text x="42" y="93" font-size="23" fill="#41586a" font-weight="400" text-anchor="start">Each of the 40 pairs begins on worker A. The replacement Pod reuses the original name.</text>
+<line x1="42" y1="117" x2="1358" y2="117" stroke="#162d42" stroke-width="2"/>
+<rect x="42" y="142" width="17" height="18" fill="#194f77"/>
+<text x="72" y="159" font-size="22" fill="#162d42" font-weight="700" text-anchor="start">Observed</text>
+<rect x="270" y="142" width="17" height="18" fill="#41586a"/>
+<rect x="272" y="144" width="13" height="14" fill="#ffffff"/>
+<line x1="274" y1="151" x2="283" y2="151" stroke="#162d42" stroke-width="2"/>
+<text x="300" y="159" font-size="22" fill="#162d42" font-weight="700" text-anchor="start">Not observed</text>
+<text x="1358" y="159" font-size="22" fill="#41586a" font-weight="400" text-anchor="end">Read each strip from left to right, from repetition 1 to 10.</text>
+<text x="620.0" y="211" font-size="26" fill="#162d42" font-weight="700" text-anchor="middle">Same worker (A to A)</text>
+<line x1="389.0" y1="228" x2="851.0" y2="228" stroke="#194f77" stroke-width="3"/>
+<text x="1124.0" y="211" font-size="26" fill="#162d42" font-weight="700" text-anchor="middle">Different worker (A to B)</text>
+<line x1="893.0" y1="228" x2="1355.0" y2="228" stroke="#194f77" stroke-width="3"/>
+<text x="51" y="264" font-size="23" fill="#41586a" font-weight="700" text-anchor="start">Observation</text>
+<text x="498" y="264" font-size="23" fill="#41586a" font-weight="700" text-anchor="middle">RuntimeGuard</text>
+<text x="742" y="264" font-size="23" fill="#41586a" font-weight="700" text-anchor="middle">Tetragon</text>
+<text x="1002" y="264" font-size="23" fill="#41586a" font-weight="700" text-anchor="middle">RuntimeGuard</text>
+<text x="1246" y="264" font-size="23" fill="#41586a" font-weight="700" text-anchor="middle">Tetragon</text>
+<line x1="42" y1="279" x2="1358" y2="279" stroke="#c5d4de" stroke-width="1.5"/>
+<text x="51" y="315" font-size="24" fill="#162d42" font-weight="700" text-anchor="start">New identities</text>
+<text x="51" y="344" font-size="21" fill="#41586a" font-weight="400" text-anchor="start">New Pod UID, container and</text>
+<text x="51" y="371" font-size="21" fill="#41586a" font-weight="400" text-anchor="start">cgroup on the target worker.</text>
+<g id="same-runtimeguard-identity" role="group" aria-label="Same worker (A to A), RuntimeGuard, new identities. New Pod UID, container and cgroup on the target worker. Observed in 10 of 10 pairs.">
+<text x="498" y="327" font-size="27" fill="#162d42" font-weight="700" text-anchor="middle">10 / 10</text>
+<rect x="395" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="416" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="437" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="458" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="479" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="500" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="521" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="542" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="563" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="584" y="346" width="17" height="18" fill="#194f77"/>
+</g>
+<g id="same-tetragon-identity" role="group" aria-label="Same worker (A to A), Tetragon, new identities. New Pod UID, container and cgroup on the target worker. Observed in 10 of 10 pairs.">
+<text x="742" y="327" font-size="27" fill="#162d42" font-weight="700" text-anchor="middle">10 / 10</text>
+<rect x="639" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="660" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="681" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="702" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="723" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="744" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="765" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="786" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="807" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="828" y="346" width="17" height="18" fill="#194f77"/>
+</g>
+<g id="move-runtimeguard-identity" role="group" aria-label="Different worker (A to B), RuntimeGuard, new identities. New Pod UID, container and cgroup on the target worker. Observed in 10 of 10 pairs.">
+<text x="1002" y="327" font-size="27" fill="#162d42" font-weight="700" text-anchor="middle">10 / 10</text>
+<rect x="899" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="920" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="941" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="962" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="983" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="1004" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="1025" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="1046" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="1067" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="1088" y="346" width="17" height="18" fill="#194f77"/>
+</g>
+<g id="move-tetragon-identity" role="group" aria-label="Different worker (A to B), Tetragon, new identities. New Pod UID, container and cgroup on the target worker. Observed in 10 of 10 pairs.">
+<text x="1246" y="327" font-size="27" fill="#162d42" font-weight="700" text-anchor="middle">10 / 10</text>
+<rect x="1143" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="1164" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="1185" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="1206" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="1227" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="1248" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="1269" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="1290" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="1311" y="346" width="17" height="18" fill="#194f77"/>
+<rect x="1332" y="346" width="17" height="18" fill="#194f77"/>
+</g>
+<rect x="42" y="399" width="1316" height="118" fill="#f0f5f8"/>
+<text x="51" y="433" font-size="24" fill="#162d42" font-weight="700" text-anchor="start">Marker read</text>
+<text x="51" y="462" font-size="21" fill="#41586a" font-weight="400" text-anchor="start">Both authorised reads return</text>
+<text x="51" y="489" font-size="21" fill="#41586a" font-weight="400" text-anchor="start">the expected 34-byte marker.</text>
+<g id="same-runtimeguard-allowed_pair" role="group" aria-label="Same worker (A to A), RuntimeGuard, marker read. Both authorised reads return the expected 34-byte marker. Observed in 10 of 10 pairs.">
+<text x="498" y="445" font-size="27" fill="#162d42" font-weight="700" text-anchor="middle">10 / 10</text>
+<rect x="395" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="416" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="437" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="458" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="479" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="500" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="521" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="542" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="563" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="584" y="464" width="17" height="18" fill="#194f77"/>
+</g>
+<g id="same-tetragon-allowed_pair" role="group" aria-label="Same worker (A to A), Tetragon, marker read. Both authorised reads return the expected 34-byte marker. Observed in 10 of 10 pairs.">
+<text x="742" y="445" font-size="27" fill="#162d42" font-weight="700" text-anchor="middle">10 / 10</text>
+<rect x="639" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="660" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="681" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="702" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="723" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="744" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="765" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="786" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="807" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="828" y="464" width="17" height="18" fill="#194f77"/>
+</g>
+<g id="move-runtimeguard-allowed_pair" role="group" aria-label="Different worker (A to B), RuntimeGuard, marker read. Both authorised reads return the expected 34-byte marker. Observed in 10 of 10 pairs.">
+<text x="1002" y="445" font-size="27" fill="#162d42" font-weight="700" text-anchor="middle">10 / 10</text>
+<rect x="899" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="920" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="941" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="962" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="983" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="1004" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="1025" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="1046" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="1067" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="1088" y="464" width="17" height="18" fill="#194f77"/>
+</g>
+<g id="move-tetragon-allowed_pair" role="group" aria-label="Different worker (A to B), Tetragon, marker read. Both authorised reads return the expected 34-byte marker. Observed in 10 of 10 pairs.">
+<text x="1246" y="445" font-size="27" fill="#162d42" font-weight="700" text-anchor="middle">10 / 10</text>
+<rect x="1143" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="1164" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="1185" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="1206" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="1227" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="1248" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="1269" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="1290" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="1311" y="464" width="17" height="18" fill="#194f77"/>
+<rect x="1332" y="464" width="17" height="18" fill="#194f77"/>
+</g>
+<text x="51" y="551" font-size="24" fill="#162d42" font-weight="700" text-anchor="start">Policy status</text>
+<text x="51" y="580" font-size="21" fill="#41586a" font-weight="400" text-anchor="start">Both Pods meet the policy</text>
+<text x="51" y="607" font-size="21" fill="#41586a" font-weight="400" text-anchor="start">check for their tool.</text>
+<g id="same-runtimeguard-policy_pair" role="group" aria-label="Same worker (A to A), RuntimeGuard, policy status. Both Pods meet the policy check for their tool. Observed in 0 of 10 pairs. Absent in repetitions 1, 2, 3, 4, 5, 6, 7, 8, 9, 10.">
+<text x="498" y="563" font-size="27" fill="#162d42" font-weight="700" text-anchor="middle">0 / 10</text>
+<rect x="395" y="582" width="17" height="18" fill="#41586a"/>
+<rect x="397" y="584" width="13" height="14" fill="#ffffff"/>
+<line x1="399" y1="591" x2="408" y2="591" stroke="#162d42" stroke-width="2"/>
+<rect x="416" y="582" width="17" height="18" fill="#41586a"/>
+<rect x="418" y="584" width="13" height="14" fill="#ffffff"/>
+<line x1="420" y1="591" x2="429" y2="591" stroke="#162d42" stroke-width="2"/>
+<rect x="437" y="582" width="17" height="18" fill="#41586a"/>
+<rect x="439" y="584" width="13" height="14" fill="#ffffff"/>
+<line x1="441" y1="591" x2="450" y2="591" stroke="#162d42" stroke-width="2"/>
+<rect x="458" y="582" width="17" height="18" fill="#41586a"/>
+<rect x="460" y="584" width="13" height="14" fill="#ffffff"/>
+<line x1="462" y1="591" x2="471" y2="591" stroke="#162d42" stroke-width="2"/>
+<rect x="479" y="582" width="17" height="18" fill="#41586a"/>
+<rect x="481" y="584" width="13" height="14" fill="#ffffff"/>
+<line x1="483" y1="591" x2="492" y2="591" stroke="#162d42" stroke-width="2"/>
+<rect x="500" y="582" width="17" height="18" fill="#41586a"/>
+<rect x="502" y="584" width="13" height="14" fill="#ffffff"/>
+<line x1="504" y1="591" x2="513" y2="591" stroke="#162d42" stroke-width="2"/>
+<rect x="521" y="582" width="17" height="18" fill="#41586a"/>
+<rect x="523" y="584" width="13" height="14" fill="#ffffff"/>
+<line x1="525" y1="591" x2="534" y2="591" stroke="#162d42" stroke-width="2"/>
+<rect x="542" y="582" width="17" height="18" fill="#41586a"/>
+<rect x="544" y="584" width="13" height="14" fill="#ffffff"/>
+<line x1="546" y1="591" x2="555" y2="591" stroke="#162d42" stroke-width="2"/>
+<rect x="563" y="582" width="17" height="18" fill="#41586a"/>
+<rect x="565" y="584" width="13" height="14" fill="#ffffff"/>
+<line x1="567" y1="591" x2="576" y2="591" stroke="#162d42" stroke-width="2"/>
+<rect x="584" y="582" width="17" height="18" fill="#41586a"/>
+<rect x="586" y="584" width="13" height="14" fill="#ffffff"/>
+<line x1="588" y1="591" x2="597" y2="591" stroke="#162d42" stroke-width="2"/>
+</g>
+<g id="same-tetragon-policy_pair" role="group" aria-label="Same worker (A to A), Tetragon, policy status. Both Pods meet the policy check for their tool. Observed in 10 of 10 pairs.">
+<text x="742" y="563" font-size="27" fill="#162d42" font-weight="700" text-anchor="middle">10 / 10</text>
+<rect x="639" y="582" width="17" height="18" fill="#194f77"/>
+<rect x="660" y="582" width="17" height="18" fill="#194f77"/>
+<rect x="681" y="582" width="17" height="18" fill="#194f77"/>
+<rect x="702" y="582" width="17" height="18" fill="#194f77"/>
+<rect x="723" y="582" width="17" height="18" fill="#194f77"/>
+<rect x="744" y="582" width="17" height="18" fill="#194f77"/>
+<rect x="765" y="582" width="17" height="18" fill="#194f77"/>
+<rect x="786" y="582" width="17" height="18" fill="#194f77"/>
+<rect x="807" y="582" width="17" height="18" fill="#194f77"/>
+<rect x="828" y="582" width="17" height="18" fill="#194f77"/>
+</g>
+<g id="move-runtimeguard-policy_pair" role="group" aria-label="Different worker (A to B), RuntimeGuard, policy status. Both Pods meet the policy check for their tool. Observed in 0 of 10 pairs. Absent in repetitions 1, 2, 3, 4, 5, 6, 7, 8, 9, 10.">
+<text x="1002" y="563" font-size="27" fill="#162d42" font-weight="700" text-anchor="middle">0 / 10</text>
+<rect x="899" y="582" width="17" height="18" fill="#41586a"/>
+<rect x="901" y="584" width="13" height="14" fill="#ffffff"/>
+<line x1="903" y1="591" x2="912" y2="591" stroke="#162d42" stroke-width="2"/>
+<rect x="920" y="582" width="17" height="18" fill="#41586a"/>
+<rect x="922" y="584" width="13" height="14" fill="#ffffff"/>
+<line x1="924" y1="591" x2="933" y2="591" stroke="#162d42" stroke-width="2"/>
+<rect x="941" y="582" width="17" height="18" fill="#41586a"/>
+<rect x="943" y="584" width="13" height="14" fill="#ffffff"/>
+<line x1="945" y1="591" x2="954" y2="591" stroke="#162d42" stroke-width="2"/>
+<rect x="962" y="582" width="17" height="18" fill="#41586a"/>
+<rect x="964" y="584" width="13" height="14" fill="#ffffff"/>
+<line x1="966" y1="591" x2="975" y2="591" stroke="#162d42" stroke-width="2"/>
+<rect x="983" y="582" width="17" height="18" fill="#41586a"/>
+<rect x="985" y="584" width="13" height="14" fill="#ffffff"/>
+<line x1="987" y1="591" x2="996" y2="591" stroke="#162d42" stroke-width="2"/>
+<rect x="1004" y="582" width="17" height="18" fill="#41586a"/>
+<rect x="1006" y="584" width="13" height="14" fill="#ffffff"/>
+<line x1="1008" y1="591" x2="1017" y2="591" stroke="#162d42" stroke-width="2"/>
+<rect x="1025" y="582" width="17" height="18" fill="#41586a"/>
+<rect x="1027" y="584" width="13" height="14" fill="#ffffff"/>
+<line x1="1029" y1="591" x2="1038" y2="591" stroke="#162d42" stroke-width="2"/>
+<rect x="1046" y="582" width="17" height="18" fill="#41586a"/>
+<rect x="1048" y="584" width="13" height="14" fill="#ffffff"/>
+<line x1="1050" y1="591" x2="1059" y2="591" stroke="#162d42" stroke-width="2"/>
+<rect x="1067" y="582" width="17" height="18" fill="#41586a"/>
+<rect x="1069" y="584" width="13" height="14" fill="#ffffff"/>
+<line x1="1071" y1="591" x2="1080" y2="591" stroke="#162d42" stroke-width="2"/>
+<rect x="1088" y="582" width="17" height="18" fill="#41586a"/>
+<rect x="1090" y="584" width="13" height="14" fill="#ffffff"/>
+<line x1="1092" y1="591" x2="1101" y2="591" stroke="#162d42" stroke-width="2"/>
+</g>
+<g id="move-tetragon-policy_pair" role="group" aria-label="Different worker (A to B), Tetragon, policy status. Both Pods meet the policy check for their tool. Observed in 10 of 10 pairs.">
+<text x="1246" y="563" font-size="27" fill="#162d42" font-weight="700" text-anchor="middle">10 / 10</text>
+<rect x="1143" y="582" width="17" height="18" fill="#194f77"/>
+<rect x="1164" y="582" width="17" height="18" fill="#194f77"/>
+<rect x="1185" y="582" width="17" height="18" fill="#194f77"/>
+<rect x="1206" y="582" width="17" height="18" fill="#194f77"/>
+<rect x="1227" y="582" width="17" height="18" fill="#194f77"/>
+<rect x="1248" y="582" width="17" height="18" fill="#194f77"/>
+<rect x="1269" y="582" width="17" height="18" fill="#194f77"/>
+<rect x="1290" y="582" width="17" height="18" fill="#194f77"/>
+<rect x="1311" y="582" width="17" height="18" fill="#194f77"/>
+<rect x="1332" y="582" width="17" height="18" fill="#194f77"/>
+</g>
+<rect x="42" y="635" width="1316" height="118" fill="#f0f5f8"/>
+<text x="51" y="669" font-size="24" fill="#162d42" font-weight="700" text-anchor="start">Linked reports</text>
+<text x="51" y="698" font-size="21" fill="#41586a" font-weight="400" text-anchor="start">Both signed reports link to</text>
+<text x="51" y="725" font-size="21" fill="#41586a" font-weight="400" text-anchor="start">their respective policies.</text>
+<g id="same-runtimeguard-linked_pair" role="group" aria-label="Same worker (A to A), RuntimeGuard, linked reports. Both signed reports link to their respective policies. Observed in 0 of 10 pairs. Absent in repetitions 1, 2, 3, 4, 5, 6, 7, 8, 9, 10.">
+<text x="498" y="681" font-size="27" fill="#162d42" font-weight="700" text-anchor="middle">0 / 10</text>
+<rect x="395" y="700" width="17" height="18" fill="#41586a"/>
+<rect x="397" y="702" width="13" height="14" fill="#ffffff"/>
+<line x1="399" y1="709" x2="408" y2="709" stroke="#162d42" stroke-width="2"/>
+<rect x="416" y="700" width="17" height="18" fill="#41586a"/>
+<rect x="418" y="702" width="13" height="14" fill="#ffffff"/>
+<line x1="420" y1="709" x2="429" y2="709" stroke="#162d42" stroke-width="2"/>
+<rect x="437" y="700" width="17" height="18" fill="#41586a"/>
+<rect x="439" y="702" width="13" height="14" fill="#ffffff"/>
+<line x1="441" y1="709" x2="450" y2="709" stroke="#162d42" stroke-width="2"/>
+<rect x="458" y="700" width="17" height="18" fill="#41586a"/>
+<rect x="460" y="702" width="13" height="14" fill="#ffffff"/>
+<line x1="462" y1="709" x2="471" y2="709" stroke="#162d42" stroke-width="2"/>
+<rect x="479" y="700" width="17" height="18" fill="#41586a"/>
+<rect x="481" y="702" width="13" height="14" fill="#ffffff"/>
+<line x1="483" y1="709" x2="492" y2="709" stroke="#162d42" stroke-width="2"/>
+<rect x="500" y="700" width="17" height="18" fill="#41586a"/>
+<rect x="502" y="702" width="13" height="14" fill="#ffffff"/>
+<line x1="504" y1="709" x2="513" y2="709" stroke="#162d42" stroke-width="2"/>
+<rect x="521" y="700" width="17" height="18" fill="#41586a"/>
+<rect x="523" y="702" width="13" height="14" fill="#ffffff"/>
+<line x1="525" y1="709" x2="534" y2="709" stroke="#162d42" stroke-width="2"/>
+<rect x="542" y="700" width="17" height="18" fill="#41586a"/>
+<rect x="544" y="702" width="13" height="14" fill="#ffffff"/>
+<line x1="546" y1="709" x2="555" y2="709" stroke="#162d42" stroke-width="2"/>
+<rect x="563" y="700" width="17" height="18" fill="#41586a"/>
+<rect x="565" y="702" width="13" height="14" fill="#ffffff"/>
+<line x1="567" y1="709" x2="576" y2="709" stroke="#162d42" stroke-width="2"/>
+<rect x="584" y="700" width="17" height="18" fill="#41586a"/>
+<rect x="586" y="702" width="13" height="14" fill="#ffffff"/>
+<line x1="588" y1="709" x2="597" y2="709" stroke="#162d42" stroke-width="2"/>
+</g>
+<g id="same-tetragon-linked_pair" role="group" aria-label="Same worker (A to A), Tetragon, linked reports. Not applicable.">
+<text x="742" y="700" font-size="22" fill="#41586a" font-weight="400" text-anchor="middle">Not applicable</text>
+</g>
+<g id="move-runtimeguard-linked_pair" role="group" aria-label="Different worker (A to B), RuntimeGuard, linked reports. Both signed reports link to their respective policies. Observed in 0 of 10 pairs. Absent in repetitions 1, 2, 3, 4, 5, 6, 7, 8, 9, 10.">
+<text x="1002" y="681" font-size="27" fill="#162d42" font-weight="700" text-anchor="middle">0 / 10</text>
+<rect x="899" y="700" width="17" height="18" fill="#41586a"/>
+<rect x="901" y="702" width="13" height="14" fill="#ffffff"/>
+<line x1="903" y1="709" x2="912" y2="709" stroke="#162d42" stroke-width="2"/>
+<rect x="920" y="700" width="17" height="18" fill="#41586a"/>
+<rect x="922" y="702" width="13" height="14" fill="#ffffff"/>
+<line x1="924" y1="709" x2="933" y2="709" stroke="#162d42" stroke-width="2"/>
+<rect x="941" y="700" width="17" height="18" fill="#41586a"/>
+<rect x="943" y="702" width="13" height="14" fill="#ffffff"/>
+<line x1="945" y1="709" x2="954" y2="709" stroke="#162d42" stroke-width="2"/>
+<rect x="962" y="700" width="17" height="18" fill="#41586a"/>
+<rect x="964" y="702" width="13" height="14" fill="#ffffff"/>
+<line x1="966" y1="709" x2="975" y2="709" stroke="#162d42" stroke-width="2"/>
+<rect x="983" y="700" width="17" height="18" fill="#41586a"/>
+<rect x="985" y="702" width="13" height="14" fill="#ffffff"/>
+<line x1="987" y1="709" x2="996" y2="709" stroke="#162d42" stroke-width="2"/>
+<rect x="1004" y="700" width="17" height="18" fill="#41586a"/>
+<rect x="1006" y="702" width="13" height="14" fill="#ffffff"/>
+<line x1="1008" y1="709" x2="1017" y2="709" stroke="#162d42" stroke-width="2"/>
+<rect x="1025" y="700" width="17" height="18" fill="#41586a"/>
+<rect x="1027" y="702" width="13" height="14" fill="#ffffff"/>
+<line x1="1029" y1="709" x2="1038" y2="709" stroke="#162d42" stroke-width="2"/>
+<rect x="1046" y="700" width="17" height="18" fill="#41586a"/>
+<rect x="1048" y="702" width="13" height="14" fill="#ffffff"/>
+<line x1="1050" y1="709" x2="1059" y2="709" stroke="#162d42" stroke-width="2"/>
+<rect x="1067" y="700" width="17" height="18" fill="#41586a"/>
+<rect x="1069" y="702" width="13" height="14" fill="#ffffff"/>
+<line x1="1071" y1="709" x2="1080" y2="709" stroke="#162d42" stroke-width="2"/>
+<rect x="1088" y="700" width="17" height="18" fill="#41586a"/>
+<rect x="1090" y="702" width="13" height="14" fill="#ffffff"/>
+<line x1="1092" y1="709" x2="1101" y2="709" stroke="#162d42" stroke-width="2"/>
+</g>
+<g id="move-tetragon-linked_pair" role="group" aria-label="Different worker (A to B), Tetragon, linked reports. Not applicable.">
+<text x="1246" y="700" font-size="22" fill="#41586a" font-weight="400" text-anchor="middle">Not applicable</text>
+</g>
+<text x="51" y="787" font-size="24" fill="#162d42" font-weight="700" text-anchor="start">File-open events</text>
+<text x="51" y="816" font-size="21" fill="#41586a" font-weight="400" text-anchor="start">Each read has an event with</text>
+<text x="51" y="843" font-size="21" fill="#41586a" font-weight="400" text-anchor="start">its Pod UID and container ID.</text>
+<g id="same-runtimeguard-observed_pair" role="group" aria-label="Same worker (A to A), RuntimeGuard, file-open events. Not applicable.">
+<text x="498" y="818" font-size="22" fill="#41586a" font-weight="400" text-anchor="middle">Not applicable</text>
+</g>
+<g id="same-tetragon-observed_pair" role="group" aria-label="Same worker (A to A), Tetragon, file-open events. Each read has an event with its Pod UID and container ID. Observed in 10 of 10 pairs.">
+<text x="742" y="799" font-size="27" fill="#162d42" font-weight="700" text-anchor="middle">10 / 10</text>
+<rect x="639" y="818" width="17" height="18" fill="#194f77"/>
+<rect x="660" y="818" width="17" height="18" fill="#194f77"/>
+<rect x="681" y="818" width="17" height="18" fill="#194f77"/>
+<rect x="702" y="818" width="17" height="18" fill="#194f77"/>
+<rect x="723" y="818" width="17" height="18" fill="#194f77"/>
+<rect x="744" y="818" width="17" height="18" fill="#194f77"/>
+<rect x="765" y="818" width="17" height="18" fill="#194f77"/>
+<rect x="786" y="818" width="17" height="18" fill="#194f77"/>
+<rect x="807" y="818" width="17" height="18" fill="#194f77"/>
+<rect x="828" y="818" width="17" height="18" fill="#194f77"/>
+</g>
+<g id="move-runtimeguard-observed_pair" role="group" aria-label="Different worker (A to B), RuntimeGuard, file-open events. Not applicable.">
+<text x="1002" y="818" font-size="22" fill="#41586a" font-weight="400" text-anchor="middle">Not applicable</text>
+</g>
+<g id="move-tetragon-observed_pair" role="group" aria-label="Different worker (A to B), Tetragon, file-open events. Each read has an event with its Pod UID and container ID. Observed in 10 of 10 pairs.">
+<text x="1246" y="799" font-size="27" fill="#162d42" font-weight="700" text-anchor="middle">10 / 10</text>
+<rect x="1143" y="818" width="17" height="18" fill="#194f77"/>
+<rect x="1164" y="818" width="17" height="18" fill="#194f77"/>
+<rect x="1185" y="818" width="17" height="18" fill="#194f77"/>
+<rect x="1206" y="818" width="17" height="18" fill="#194f77"/>
+<rect x="1227" y="818" width="17" height="18" fill="#194f77"/>
+<rect x="1248" y="818" width="17" height="18" fill="#194f77"/>
+<rect x="1269" y="818" width="17" height="18" fill="#194f77"/>
+<rect x="1290" y="818" width="17" height="18" fill="#194f77"/>
+<rect x="1311" y="818" width="17" height="18" fill="#194f77"/>
+<rect x="1332" y="818" width="17" height="18" fill="#194f77"/>
+</g>
+<line x1="872" y1="244" x2="872" y2="871" stroke="#c5d4de" stroke-width="1.5"/>
+<line x1="42" y1="872" x2="1358" y2="872" stroke="#c5d4de" stroke-width="1.5"/>
+<text x="42" y="912" font-size="21" fill="#41586a" font-weight="400" text-anchor="start">RuntimeGuard requires an active, verified policy. Tetragon requires an enabled observer on the assigned worker.</text>
+<text x="42" y="945" font-size="21" fill="#41586a" font-weight="400" text-anchor="start">The observations cover authorised reads only. They provide no evidence about access refusals.</text>
+</g>
+</svg>
