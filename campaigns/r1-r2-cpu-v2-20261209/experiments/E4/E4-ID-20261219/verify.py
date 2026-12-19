@@ -136,3 +136,29 @@ def replay(folder):
     hosts=load(folder.parent.parent/"hosts.json")
     a,b=[stage(req,load(folder/(side+".json.gz")),side,hosts) for side in ("first","second")]
     return [pair(req,a[n],b[n]) for n in req["names"]], [*a.values(),*b.values()]
+
+
+def review_move_observation(folder):
+    """Record a descriptive follow-up to the frozen, failed A-to-B pilot.
+
+    No cluster commands or changes to a policy or to the original pilot result.
+    """
+    info=load(folder/"result.json")
+    need(folder.name==info["id"]=="5538abbf46cf" and info["phase"]=="pilot" and
+         info["kind"]=="move" and info["status"]=="held" and
+         info["reason"]=="ValueError pilot linkage","expected failed pilot")
+    need(load(folder/"cleanup.json")["cleared"] and load(folder/"retired.json")["clean"],"retirement")
+    pairs,states=replay(folder)
+    need(pairs==load(folder/"pairs.json") and len(pairs)==1 and len(states)==2,"paired observation")
+    pair=pairs[0]
+    need(pair["lifecycle"] and pair["signed_pair"] and pair["new_report"] and not pair["linked_pair"],
+         "pilot result or identity changed")
+    need(all(s["report_identity"] and s["report_generation"] and s["agent"] and s["refs"] and
+             s["signature"] for s in states),"report or worker identity")
+    need([s["node"] for s in states]==[A,B],"pilot nodes")
+    for label in ("before","during","after"):
+        anchors=load(folder/"clocks"/(label+"-anchors.json"))
+        need(set(anchors)=={A,B} and all("width_ns" in a for a in anchors.values()),"dual worker clocks")
+    return dict(pilot=folder.name,primary_linkage_pass=False,measurement_records_complete=True,
+                scope="descriptive-only",primary_result_sha256=digest((folder/"result.json").read_bytes()),
+                nodes=[s["node"] for s in states],links=[s["linked"] for s in states])

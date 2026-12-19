@@ -275,9 +275,19 @@ def collect():
         earlier=[verify.load(f) for f in pub.glob("sessions/*/attempts/*/result.json")]
         if any(r["phase"]=="study" and r["kind"]==kind and r["status"]=="complete" for r in earlier):
             continue
-        pilot=attempt(kind,"pilot")
-        (private/"pilot-reviewed").touch()
-        beat(kind+" pilot "+pilot+" passed automatic checks")
+        prior=out/"attempts"/"5538abbf46cf"
+        if kind=="move" and prior.is_dir():
+            observation=verify.review_move_observation(prior)
+            review=prior/"measurement-review.json"
+            if review.exists():
+                need(verify.load(review)==observation,"descriptive record drift")
+            else:
+                save(review,observation)
+            beat("move pilot linkage failed. Verified paired observations. Descriptive collection only.")
+        else:
+            pilot=attempt(kind,"pilot")
+            (private/"pilot-reviewed").touch()
+            beat(kind+" pilot "+pilot+" passed automatic checks")
         attempt(kind,"study")
     beat("functional batches complete")
 

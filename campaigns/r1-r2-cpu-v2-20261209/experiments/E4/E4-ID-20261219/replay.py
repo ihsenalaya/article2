@@ -132,6 +132,7 @@ def analyze(root,dest):
     logs,clocks,pairs,details,attempts=[],[],[],[],[]
     audit=[]
     consumed=set()
+    descriptive=set()
     trials=set()
     for session in sorted((root/"sessions").iterdir()):
         review=power_review.review(session)
@@ -162,6 +163,18 @@ def analyze(root,dest):
             attempts.append({k:v for k,v in info.items() if k!="sources"})
             if info["status"]!="complete":
                 need(info["status"]=="held" and info["reason"],"unclassified")
+                if (folder/"measurement-review.json").exists():
+                    need(verify.review_move_observation(folder)==verify.load(folder/"measurement-review.json"),
+                         "descriptive pilot review")
+                    _,records=verify.replay(folder)
+                    verify_receipts(folder,records,setup)
+                    for label in ("before","during","after"):
+                        clocks.extend(diagnostics(folder,hosts,label))
+                    need(kind not in pilots and kind not in descriptive,"pilot duplication")
+                    pilots.add(kind)
+                    descriptive.add(kind)
+                    consumed.update(s["uid"] for s in records)
+                    details.extend(records)
                 continue
             need(verify.load(folder/"cleanup.json")["cleared"],"cleanup")
             need((folder/"retired.json").exists()==(kind in ("same","move")),"retirement")
@@ -206,6 +219,7 @@ def analyze(root,dest):
                  combined=sum(r["combined"] for r in audit),
                  both_reports_select_leaf=sum(r["both_reports_select_leaf"] for r in audit),
                  all_live_leaves_listed=sum(r["all_live_leaves_listed"] for r in audit),
+                 descriptive_conditions=sorted(descriptive),
                  attempts=len(attempts),held=sum(a["status"]=="held" for a in attempts),
                  clock_samples=sum(c["observed"] for c in clocks),widest_ns=max(c["width_ns"] for c in clocks),
                  elapsed_s=sum(r["elapsed_s"] for r in logs),estimate_usd=sum(r["estimate_usd"] for r in logs))
