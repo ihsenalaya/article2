@@ -171,13 +171,20 @@ def issue(req,node,created,private,side):
 
 def add_container(req, prior):
     ns=req["namespace"]
-    live=view("pods",req)
+    need(req["kind"]=="extra" and set(prior)==set(req["names"]), "extra container roster")
     def attach(name):
-        m=live[name]["metadata"]
-        need(m["uid"]==prior[name]["metadata"]["uid"] and not live[name]["spec"].get("ephemeralContainers"),
-             "Pod identity")
-        body=dict(metadata=dict(uid=m["uid"]),spec=dict(ephemeralContainers=[d.container("observer","extra")]))
-        result=api(f"-n {ns} patch pod {name} --subresource=ephemeralcontainers --type=merge --patch-file=/dev/stdin",body)
+        pod=api(f"-n {ns} get pod {name}")
+        m=pod["metadata"]
+        need(m["uid"]==prior[name]["metadata"]["uid"] and m["namespace"]==ns and m["name"]==name and
+             m["labels"].get("batch")==req["id"] and m["labels"].get("study")=="e4-id" and
+             not pod["spec"].get("ephemeralContainers") and not m.get("deletionTimestamp") and
+             pod["spec"]["automountServiceAccountToken"] is False, "Pod identity")
+        # PUT on the Pod's ephemeralcontainers subresource, with its current UID and resourceVersion.
+        pod["spec"]["ephemeralContainers"]=[d.container("observer","extra")]
+        path=f"/api/v1/namespaces/{ns}/pods/{name}/ephemeralcontainers"
+        result=json.loads(kub("replace --raw="+path+" -f -",encode(pod)))
+        need(result["metadata"]["uid"]==m["uid"] and result["metadata"]["name"]==name
+             and result["metadata"]["namespace"]==ns, "updated Pod identity")
         return name,minimal(result,"pods")
     with cf.ThreadPoolExecutor(5) as pool:
         return dict(pool.map(attach,req["names"]))
