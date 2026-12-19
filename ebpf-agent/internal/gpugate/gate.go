@@ -29,8 +29,10 @@ type Statement struct {
 	PID                                                                                     int64
 	Issued, Expires                                                                         int64
 	Leaf                                                                                    policy.VerifiedLeaf
+	OwnerVerdict                                                                            *OwnerVerdict `json:"OwnerVerdict,omitempty"`
 }
 type Local struct {
+	Challenge, Recipient                                                                  string
 	Session, Boot, Container, Name, Binding, Decision, Policy, Node, UID, Cgroup, KeyName string
 	PID, Generation                                                                       int64
 	LeafID                                                                                uint64
@@ -71,12 +73,20 @@ func Parse(raw []byte, key ed25519.PublicKey, now time.Time) (Statement, error) 
 }
 func (x Statement) expected() Local {
 	l := x.Leaf
-	return Local{Session: x.Session, Boot: x.Boot, Container: x.Container, Name: x.Name, Binding: x.Binding, Decision: x.Decision, Policy: x.Policy, Node: l.Node, UID: l.UID, Cgroup: strconv.FormatUint(l.Cgroup, 10), KeyName: x.KeyName, PID: x.PID, Generation: l.Generation, LeafID: l.Cgroup}
+	local := Local{Session: x.Session, Boot: x.Boot, Container: x.Container, Name: x.Name, Binding: x.Binding, Decision: x.Decision, Policy: x.Policy, Node: l.Node, UID: l.UID, Cgroup: strconv.FormatUint(l.Cgroup, 10), KeyName: x.KeyName, PID: x.PID, Generation: l.Generation, LeafID: l.Cgroup}
+	if v := x.OwnerVerdict; v != nil {
+		local.Challenge, local.Recipient = x.Challenge, v.Recipient
+	}
+	return local
 }
 
 // Apply runs under the agent tracker lock. The caller must revoke on ANY
 // failure, including failure of a map readback or a second identity check.
 func Apply(m Maps, p *api.RuntimeSecurityPolicy, r trustverify.Result, ids []uint64, raw []byte, key ed25519.PublicKey, current Check) (uint64, error) {
+	if p == nil {
+		return 0, errors.New("GPU policy unavailable")
+	}
+	p.Status.Attestation = nil
 	x, err := Parse(raw, key, time.Now())
 	if err != nil {
 		return 0, err
@@ -95,6 +105,20 @@ func Apply(m Maps, p *api.RuntimeSecurityPolicy, r trustverify.Result, ids []uin
 	if err != nil {
 		return 0, err
 	}
+	status, err := assessOwner(p, r, raw, x, time.Now())
+	if err != nil {
+		return 0, err
+	}
+	if status != nil {
+		if !status.Allowed {
+			p.Status.Attestation = status
+			return 0, errors.New(status.Reason)
+		}
+		x.Leaf.ExpiresAt = time.Unix(status.ValidUntil, 0).UTC()
+		if !same() {
+			return 0, errors.New("owner grant expired or leaf changed")
+		}
+	}
 	if err = m.ApplyPlan(plan); err != nil {
 		return 0, err
 	}
@@ -104,5 +128,6 @@ func Apply(m Maps, p *api.RuntimeSecurityPolicy, r trustverify.Result, ids []uin
 	if !same() || !r.MatchesVerifiedPolicy(p) {
 		return 0, errors.New("GPU identity or policy changed during update")
 	}
+	p.Status.Attestation = status
 	return plan.CgroupID, nil
 }

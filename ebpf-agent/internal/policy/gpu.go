@@ -9,7 +9,7 @@ import (
 )
 
 func isBoundGPU(p *api.RuntimeSecurityPolicy) bool {
-	return p.Spec.Binding.GPUIdentity != "" || p.Spec.Binding.GPUAssignmentHash != "" || p.Spec.Derivation.DerivationVersion == token.GPUProfile
+	return p.Spec.OwnerRequirements != nil || p.Spec.Derivation.DerivationVersion == token.GPUOwnerProfile || p.Spec.Binding.GPUIdentity != "" || p.Spec.Binding.GPUAssignmentHash != "" || p.Spec.Derivation.DerivationVersion == token.GPUProfile
 }
 
 // VerifiedLeaf must come from an external attestation and allocation verifier.
@@ -30,8 +30,12 @@ type PolicyVerification interface {
 // reconciler has no trusted assignment source and cannot call this path.
 // No verification of vendor evidence or live map installation happens here.
 func BuildGPUPlan(cgroupID uint64, p *api.RuntimeSecurityPolicy, mode uint8, r PolicyVerification, leaf VerifiedLeaf) (*Plan, error) {
+	profile := token.GPUProfile
+	if p != nil && p.Spec.OwnerRequirements != nil {
+		profile = token.GPUOwnerProfile
+	}
 	if p == nil || !isBoundGPU(p) || mode != 1 || p.Spec.EnforcementMode != "enforce" || p.DeletionTimestamp != nil ||
-		p.Spec.Derivation.DerivationVersion != token.GPUProfile || r == nil {
+		p.Spec.Derivation.DerivationVersion != profile || r == nil {
 		return nil, fmt.Errorf("unverified NVIDIA policy")
 	}
 	now := time.Now()

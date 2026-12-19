@@ -1,0 +1,92 @@
+"""Public P1 replay. Hardware cannot be inferred from a CPU or historical row."""
+import argparse
+import hashlib
+from pathlib import Path
+import sys
+import subprocess
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
+ROOT = Path(__file__).resolve().parent
+P = ROOT.parents[2] / "protocol/E10-owner-P1"
+sys.path.insert(0,str(P))
+from owner import CONTEXT, check, decode, digest, read, sha, wire
+
+def replay(opa=None):
+    f = read(ROOT/"freeze.json")
+    plan = read(ROOT/"plan.json")
+    cases = read(P/"cases.json")
+    check(f["expected"] == cases and digest(plan) == f["owner_sha256"],"owner data")
+    check(plan["workload"] == read(P/"workload.json") and plan["rego"] == f["pins"]["launch.rego"],"workload")
+    for filename, pin in f["pins"].items():
+        if filename != "opa":
+            check(sha((P/filename).read_bytes()) == pin,filename)
+    from owner import freeze
+    check(plan == freeze(plan["cases"]["3"],plan["principals"]), "profile variation")
+    w = ROOT/"01"
+    receipt = read(w/"receipt.json")
+    r = receipt["facts"]
+    key = lambda name: Ed25519PublicKey.from_public_bytes(bytes.fromhex(f["keys"][name]))
+    key("recorder").verify(bytes.fromhex(receipt["signature"]), b"RuntimeGuard/OPA-receipt/v1\0"+wire(r))
+    reservation = read(w/"reservation.json")
+    check(r["freeze"] == reservation["freeze"] == digest(f) and
+          f["frozen_ns"] < reservation["created_ns"] < r["finished_ns"],"order")
+    for filename,h in r["files"].items():
+        if filename != "request.json":
+            check(sha((w/filename).read_bytes()) == h,filename)
+    owner = read(w/"data.json")["owner"]
+    check(owner["constraints"] == plan["cases"]["1"] and owner["workload"] == plan["workload"]
+          and owner["subject"] == "model-owner","data")
+    rev = digest(dict(rego=plan["rego"],data={k:v for k,v in owner.items() if k != "revision"}))
+    inp = read(w/"input.json")
+    body = {k:inp[k] for k in ("request_id","trial","issued","request")}
+    reader = f["keys"]["reader"]
+    sig = (w/"reader.sig").read_text().strip()
+    key("reader").verify(bytes.fromhex(sig), CONTEXT+wire(body))
+    # The request is reconstructed only in memory. All lab signatures have expired for service use.
+    body["request"] = read(P/"workload.json")
+    from owner import decode as parse
+    body["request"] = parse(wire(body["request"]))
+    check(sha(wire(dict(body=body,key=reader,signature=sig), True)) == r["files"]["request.json"],"identity")
+    check(inp["authenticated"] is True and inp["subject"] == plan["principals"][reader] == "reader"
+          and inp["trial"]==r["trial"]==reservation["trial"] and r["case"]==reservation["case"]==1
+          and inp["request"]==plan["workload"],"request")
+    check(0<=r["finished_ns"]/1e9-inp["issued"]<=15,"request expiry")
+    value = read(w/"eval.json")["result"][0]["expressions"][0]["value"]
+    check(value == r["observed"] == dict(allow=False,reason=cases["1"],decision_id=inp["request_id"],
+                                       policy_revision=rev), "explicit refusal")
+    check(r["opa"]==read(w/"opa.json") and digest(value)==r["opa"]["response_sha256"] and
+          r["opa"]["input_sha256"]==digest(inp) and rev==inp["revision"]==owner["revision"]==
+          r["opa"]["rego_revision"] and not any(r["effects"].values()),"receipt")
+    if opa:
+        check(sha(opa.read_bytes())==f["pins"]["opa"],"OPA binary")
+        out = subprocess.check_output([opa,"eval","--strict-builtin-errors","--fail","--format=json",
+            "-i",w/"input.json","-d",P/"launch.rego","-d",w/"data.json","data.runtimeguard.launch.decision"])
+        check(decode(out)["result"][0]["expressions"][0]["value"]==value,"OPA replay")
+    dev = read(ROOT/"cpu-rehearsal.json")
+    check(dev["rehearsal"] and len(dev["agent_checks"])==17 and
+          [row["case"] for row in dev["rows"]]==list(range(1,8)), "development checks")
+    for row in dev["rows"]:
+        case = row["case"]
+        obs = row["child_observer"]
+        check(row["observed"]==cases[str(case)] and row["verified_D_to_P"]==(case!=1)
+              and row["opa"]["allow"]==(case!=1) and obs["exec_count"]==int(case in (2,3)) and
+              obs["dropped"]==0 and obs["complete"] is True and obs["simulated"],"rehearsal")
+        if case>1:
+            for name in ("vm","gpu"):
+                component = row["evidence"][name]
+                absent = (case,name) in [(6,"gpu"),(7,"vm")]
+                check(component=={"state":"absent"} if absent else
+                      component["state"]=="valid" and len(component["evidenceSHA256"])==64,"component")
+    table = read(ROOT/"results.json")
+    check(list(table)==list(cases) and table["1"]["attempt"]==r["trial"] and
+          table["1"]["sha256"]==sha((w/"receipt.json").read_bytes()),"index")
+    for k,row in table.items():
+        check(row["expected"]==cases[k],"endpoint")
+        if k!="1":
+            check(row["state"]=="not_started" and row["observed"] is None,"unverified hardware claim")
+    print("P1 • formal CPU 1/1 • hardware 0/6 • development 7/7 + 17 checks • OPA re-executed",bool(opa))
+
+if __name__=="__main__":
+    cli=argparse.ArgumentParser()
+    cli.add_argument("--opa",type=Path)
+    replay(cli.parse_args().opa)

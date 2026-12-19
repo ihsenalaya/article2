@@ -110,7 +110,7 @@ func (g *gpuSource) apply(writer policyWriter, p *api.RuntimeSecurityPolicy, r t
 			if pin.Node != pod.Spec.NodeName || pin.UID != string(pod.UID) {
 				return zero, fmt.Errorf("TPM pin outside pod")
 			}
-			return gpugate.Local{Session: g.session, Boot: strings.TrimSpace(string(boot)), Container: x.Container, Name: ctr.Name, Binding: pin.Binding, Decision: pin.Decision, Policy: pin.Policy, Node: pin.Node, UID: pin.UID, Cgroup: pin.Cgroup, KeyName: pin.KeyName, PID: x.PID, Generation: pin.Generation, LeafID: leaf}, nil
+			return gpugate.Local{Session: g.session, Boot: strings.TrimSpace(string(boot)), Container: x.Container, Name: ctr.Name, Binding: pin.Binding, Decision: pin.Decision, Policy: pin.Policy, Node: pin.Node, UID: pin.UID, Cgroup: pin.Cgroup, KeyName: pin.KeyName, PID: x.PID, Generation: pin.Generation, LeafID: leaf, Challenge: pin.Challenge, Recipient: pin.Recipient}, nil
 		}
 		return zero, errors.New("GPU application leaf unavailable")
 	}
@@ -125,6 +125,9 @@ func (g *gpuSource) apply(writer policyWriter, p *api.RuntimeSecurityPolicy, r t
 	id, err := gpugate.Apply(m, p, r, ids, raw, g.key, current)
 	if err == nil {
 		*expiry = x.Leaf.ExpiresAt
+		if a := p.Status.Attestation; a != nil {
+			*expiry = time.Unix(a.ValidUntil, 0).UTC()
+		}
 	}
 	return id, err
 }

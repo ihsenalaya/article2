@@ -12,10 +12,21 @@ import (
 // and compare with T. The independent D and assignment checks remain necessary.
 func checkGPUReference(p *api.RuntimeSecurityPolicy, signedHash string, p256 bool) (bool, bool) {
 	s := p.Spec
-	if s.Derivation.DerivationVersion != token.GPUProfile && s.Binding.GPUIdentity == "" && s.Binding.GPUAssignmentHash == "" {
+	version := s.Derivation.DerivationVersion
+	if version != token.GPUProfile && version != token.GPUOwnerProfile && s.OwnerRequirements == nil &&
+		s.Binding.GPUIdentity == "" && s.Binding.GPUAssignmentHash == "" {
 		return false, false
 	}
-	if !p256 || s.Derivation.DerivationVersion != token.GPUProfile || s.Binding.GPUIdentity == "" ||
+	if o := s.OwnerRequirements; o != nil {
+		if version != token.GPUOwnerProfile || token.OwnerRequirements(*o).Validate() != nil ||
+			s.Derivation.EvidenceHash != s.Binding.GPUAssignmentHash || s.EnforcementMode != "enforce" ||
+			!digestPattern.MatchString(s.Derivation.UpstreamPolicyHash) {
+			return true, false
+		}
+	} else if version != token.GPUProfile {
+		return true, false
+	}
+	if !p256 || s.Binding.GPUIdentity == "" ||
 		!digestPattern.MatchString(s.Binding.GPUAssignmentHash) || s.Binding.RuntimeClass != "nvidia" ||
 		s.DeviceAccess.DefaultAction != "deny" || !s.DeviceAccess.RequireConfidentialGPU || s.DeviceAccess.Vendor != "nvidia" {
 		return true, false

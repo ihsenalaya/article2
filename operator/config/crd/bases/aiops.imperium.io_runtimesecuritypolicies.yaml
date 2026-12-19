@@ -101,11 +101,13 @@ spec:
                     format: int64
                     type: integer
                   gpuAssignmentHash:
-                    description: GPUAssignmentHash binds the external assignment record to this policy.
+                    description: GPUAssignmentHash binds the external assignment record
+                      to this policy.
                     pattern: ^[0-9a-f]{64}$
                     type: string
                   gpuIdentity:
-                    description: GPUIdentity identifies the NVIDIA UUID from a signed GPU request.
+                    description: GPUIdentity identifies the NVIDIA UUID from a signed
+                      GPU request.
                     type: string
                   imageDigest:
                     description: ImageDigest is the expected workload image digest
@@ -153,8 +155,9 @@ spec:
                       derivation algorithm.
                     type: string
                   evidenceHash:
-                    description: EvidenceHash is the expected signed runtime evidence
-                      digest T declared by D.
+                    description: |-
+                      EvidenceHash carries the upstream evidence digest declared by D. In
+                      NVIDIA profiles it identifies the assignment, not an attestation.
                     type: string
                   policyHash:
                     description: PolicyHash is the SHA-256 digest of canonical JSON
@@ -303,6 +306,58 @@ spec:
                 required:
                 - defaultAction
                 type: object
+              ownerRequirements:
+                description: OwnerRequirements is derived exclusively from the signed
+                  placement token.
+                properties:
+                  gpuUEIDSHA256:
+                    pattern: ^[a-f0-9]{64}$
+                    type: string
+                  maxAgeSeconds:
+                    format: int32
+                    maximum: 50
+                    minimum: 1
+                    type: integer
+                  opaDecisionID:
+                    pattern: ^[a-zA-Z0-9._:-]{1,128}$
+                    type: string
+                  opaInputSHA256:
+                    pattern: ^[a-f0-9]{64}$
+                    type: string
+                  opaResponseSHA256:
+                    pattern: ^[a-f0-9]{64}$
+                    type: string
+                  profile:
+                    enum:
+                    - control
+                    - enriched
+                    type: string
+                  regoRevision:
+                    pattern: ^[a-f0-9]{64}$
+                    type: string
+                  requireGPU:
+                    type: boolean
+                  requireVM:
+                    type: boolean
+                  vmPCRSHA256:
+                    pattern: ^[a-f0-9]{64}$
+                    type: string
+                required:
+                - maxAgeSeconds
+                - opaDecisionID
+                - opaInputSHA256
+                - opaResponseSHA256
+                - profile
+                - regoRevision
+                - requireGPU
+                - requireVM
+                type: object
+                x-kubernetes-validations:
+                - message: both attestations are mandatory
+                  rule: self.requireVM && self.requireGPU
+                - message: measurement pins must match the selected profile
+                  rule: 'self.profile == ''enriched'' ? (has(self.vmPCRSHA256) &&
+                    has(self.gpuUEIDSHA256)) : (!has(self.vmPCRSHA256) && !has(self.gpuUEIDSHA256))'
               placementDecisionRef:
                 description: |-
                   PlacementDecisionRef references the source AIPlacementDecision
@@ -384,6 +439,100 @@ spec:
                   agent last applied to the target cgroup maps.
                 format: int64
                 type: integer
+              attestation:
+                description: |-
+                  Attestation is a projection of the separately authenticated verdict.
+                  It is excluded from the challenge and cannot authorize execution.
+                properties:
+                  allowed:
+                    type: boolean
+                  cgroupID:
+                    type: string
+                  challengeSHA256:
+                    pattern: ^[a-f0-9]{64}$
+                    type: string
+                  containerID:
+                    type: string
+                  decisionHash:
+                    pattern: ^[a-f0-9]{64}$
+                    type: string
+                  generation:
+                    format: int64
+                    type: integer
+                  gpu:
+                    description: |-
+                      ComponentStatus separates successful verification from missing evidence
+                      and acquisition errors. A missing proof has no evidence or reference hash.
+                    properties:
+                      evidenceSHA256:
+                        pattern: ^[a-f0-9]{64}$
+                        type: string
+                      referenceSHA256:
+                        pattern: ^[a-f0-9]{64}$
+                        type: string
+                      state:
+                        enum:
+                        - valid
+                        - absent
+                        - invalid
+                        - expired
+                        - acquisition_error
+                        type: string
+                    required:
+                    - state
+                    type: object
+                  podUID:
+                    type: string
+                  policyHash:
+                    pattern: ^[a-f0-9]{64}$
+                    type: string
+                  reason:
+                    type: string
+                  session:
+                    type: string
+                  valid:
+                    type: boolean
+                  validUntil:
+                    format: int64
+                    type: integer
+                  verdictSHA256:
+                    pattern: ^[a-f0-9]{64}$
+                    type: string
+                  vm:
+                    description: |-
+                      ComponentStatus separates successful verification from missing evidence
+                      and acquisition errors. A missing proof has no evidence or reference hash.
+                    properties:
+                      evidenceSHA256:
+                        pattern: ^[a-f0-9]{64}$
+                        type: string
+                      referenceSHA256:
+                        pattern: ^[a-f0-9]{64}$
+                        type: string
+                      state:
+                        enum:
+                        - valid
+                        - absent
+                        - invalid
+                        - expired
+                        - acquisition_error
+                        type: string
+                    required:
+                    - state
+                    type: object
+                required:
+                - allowed
+                - decisionHash
+                - generation
+                - gpu
+                - policyHash
+                - reason
+                - session
+                - valid
+                - validUntil
+                - verdictSHA256
+                - vm
+                type: object
               conditions:
                 description: Conditions captures policy propagation/validation state.
                 items:

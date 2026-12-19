@@ -449,7 +449,8 @@ func envOrDefault(name, fallback string) string {
 // (policy namespace/name, pod UID) so the evidence loop and revocation logic
 // share the same view the poll loop built.
 type podTracker struct {
-	resolver *cgroupmap.Resolver
+	gpuPending map[uint64]gpuCandidate
+	resolver   *cgroupmap.Resolver
 
 	mu      sync.Mutex
 	tracked map[types.NamespacedName]trackedPod // policy NamespacedName -> pod info
@@ -771,6 +772,9 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 				DecisionHash: p.Spec.Derivation.DecisionHash, PolicyHash: p.Spec.Derivation.PolicyHash}
 		}
 		tracker.mu.Lock()
+		if trust.gpu != nil && pod.Spec.RuntimeClassName != nil && *pod.Spec.RuntimeClassName == "nvidia" {
+			tracker.rememberGPU(&pod, cgroupIDs)
+		}
 		prev, hadPrevious := tracker.tracked[key]
 		var pending []uint64
 		if hadPrevious {
@@ -786,6 +790,9 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 			result.Trusted, result.Reason = false, "target or policy terminating"
 		}
 		var gpuExpiry time.Time
+		// Status is an observation only. Never accept prior status as authorization.
+		priorAttestation := p.Status.Attestation
+		p.Status.Attestation = nil
 		clean := len(pending) == 0
 		if !result.Trusted {
 			via := "rejected"
@@ -804,6 +811,12 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 				logger.Error("GPU plan denied", "policy", key, "error", applyErr)
 				clean = invalidate(logger, bpfAgent, key, cgroupIDs, "gpu-apply-error")
 				result.Trusted = false
+				if a := p.Status.Attestation; clean && a != nil && !a.Allowed && trust.gpu != nil &&
+					(priorAttestation == nil || *a != *priorAttestation) {
+					if err := trust.gpu.signDenial(a, nodeName); err != nil {
+						logger.Error("GPU denial receipt unavailable", "policy", key, "error", err)
+					}
+				}
 			} else {
 				// Publish readiness and collect T for the verified application leaf only.
 				cgroupIDs = []uint64{id}
@@ -893,7 +906,9 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 		if result.Trusted {
 			err = markPolicyEnforcementReady(ctx, c, p, &pod, nodeName, cgroupIDs, mode)
 		} else {
-			err = clearPolicyReadiness(ctx, c, p, &pod)
+			changed := (priorAttestation == nil) != (p.Status.Attestation == nil) ||
+				(priorAttestation != nil && p.Status.Attestation != nil && *priorAttestation != *p.Status.Attestation)
+			err = clearPolicyReadiness(ctx, c, p, &pod, changed)
 		}
 		if err != nil {
 			logger.Error("update enforcement readiness", "policy", key, "error", err)
@@ -938,10 +953,15 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 		delete(tracker.tracked, key)
 		logger.Info("forgot revoked pod (target pod gone)", "policy", key)
 	}
+	if trust.gpu != nil {
+		if writer, ok := bpfAgent.(denyRetirer); ok {
+			tracker.sweepGPU(ctx, logger, c, writer, func() (map[uint64]bool, error) { return hostInventory(trust.gpu.root) })
+		}
+	}
 	tracker.mu.Unlock()
 }
 
-func clearPolicyReadiness(ctx context.Context, c client.Client, p *aiopsv1alpha1.RuntimeSecurityPolicy, pod *corev1.Pod) error {
+func clearPolicyReadiness(ctx context.Context, c client.Client, p *aiopsv1alpha1.RuntimeSecurityPolicy, pod *corev1.Pod, attestationChanged bool) error {
 	// Drop only this policy's own annotations. Conflicts retry on the next poll.
 	var podErr, policyErr error
 	if pod.Annotations[enforcementPolicyAnnotation] == p.Namespace+"/"+p.Name {
@@ -954,7 +974,7 @@ func clearPolicyReadiness(ctx context.Context, c client.Client, p *aiopsv1alpha1
 		Type: enforcementReadyConditionType, Status: metav1.ConditionFalse,
 		Reason: "PolicyNotApplied", Message: "No verified grant is active for this generation", ObservedGeneration: p.Generation,
 	})
-	if changed || status.EnforcementReadyAt != nil || status.AppliedPolicyGeneration != 0 || len(status.AppliedCgroupIDs) > 0 {
+	if attestationChanged || changed || status.EnforcementReadyAt != nil || status.AppliedPolicyGeneration != 0 || len(status.AppliedCgroupIDs) > 0 {
 		status.EnforcementReadyAt = nil
 		status.EnforcementReadyMonotonicNs = nil
 		status.FirstObservedOperationMonotonicNs = nil
@@ -1335,7 +1355,14 @@ func emitEvidence(ctx context.Context, logger *slog.Logger, c client.Client, pol
 		t := metav1.NewTime(*info.revokedAt)
 		obj.Status.RevokedAt = &t
 	}
-	if err := c.Status().Update(ctx, obj); err != nil {
+	publish := func() error { return c.Status().Update(ctx, obj) }
+	var publicationError error
+	if _, bound := signingKey.(evidence.BoundSigner); bound {
+		publicationError = storeReport(reportRoot, obj, publish)
+	} else {
+		publicationError = publish()
+	}
+	if err := publicationError; err != nil {
 		logger.Error("update RuntimePlacementEvidence status", "policy", policyKey, "error", err)
 		return "", 0, false
 	}
@@ -1385,6 +1412,29 @@ func newAccumulator() *accumulator {
 }
 
 func (a *accumulator) handle(e bpfobjs.AgentEvent) {
+	if e.Decision == 1 {
+		name := make([]byte, 0, len(e.Path))
+		for _, c := range e.Path {
+			if c == 0 {
+				break
+			}
+			name = append(name, byte(c))
+		}
+		fmt.Printf("H0_DENY %d %d %d %d %q\n", e.TimestampNs, e.CgroupId, e.Tgid, e.Type, name)
+	}
+	if e.Type == 4 {
+		path := make([]byte, 0, len(e.Path))
+		for _, c := range e.Path {
+			if c == 0 {
+				break
+			}
+			path = append(path, byte(c))
+		}
+		if string(path) == "/dev/nvidia0" {
+			fmt.Printf("H0_DEVICE %d %d %d %d %d %d /dev/nvidia0\n", e.TimestampNs, e.CgroupId, e.Tgid, e.Pid, e.HookMode, e.Decision)
+		}
+	}
+
 	a.mu.Lock()
 	_, alreadySeen := a.firstSeenNs[e.CgroupId]
 	if !alreadySeen {

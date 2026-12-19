@@ -25,6 +25,8 @@ type decisionLedgerEntry struct {
 	DecisionVersion   int64  `json:"decisionVersion"`
 	DecisionEpoch     int64  `json:"decisionEpoch"`
 	DecisionNonce     string `json:"decisionNonce"`
+	OwnerProfile      string `json:"ownerProfile,omitempty"`
+	OwnerDecisionHash string `json:"ownerDecisionHash,omitempty"`
 	SourceNamespace   string `json:"sourceNamespace"`
 	SourceName        string `json:"sourceName"`
 	SourceUID         string `json:"sourceUID,omitempty"`
@@ -54,11 +56,26 @@ func (r *AIPlacementDecisionReconciler) reserveDecision(ctx context.Context, dec
 	sourceNamespace := decision.Namespace
 	sourceName := decision.Name
 	sourceUID := string(decision.UID)
+	ownerProfile, ownerHash := "", ""
+	if o := payload.OwnerRequirements; o != nil {
+		hash, err := platformcrypto.CanonicalSHA256Hex(payload)
+		if err != nil {
+			return fmt.Errorf("hash owner decision: %w", err)
+		}
+		ownerProfile, ownerHash = o.Profile, hash
+	}
 
 	if rawEntry := ledger.Data[entryKey]; rawEntry != "" {
 		var existing decisionLedgerEntry
 		if err := json.Unmarshal([]byte(rawEntry), &existing); err != nil {
 			return fmt.Errorf("decode decision ledger entry: %w", err)
+		}
+		// A status reconciliation may repeat the exact decision. Neither a
+		// different owner request at the same epoch nor dropping the profile
+		// on a later update can replace a previously pinned owner decision.
+		if existing.OwnerProfile != "" && (ownerProfile == "" ||
+			(existing.OwnerProfile == placementtoken.OwnerProfileEnriched && ownerProfile != existing.OwnerProfile)) {
+			return fmt.Errorf("%w: owner profile downgrade", errDecisionRollback)
 		}
 		sameSource := existing.SourceNamespace == sourceNamespace && existing.SourceName == sourceName
 		if existing.SourceUID != "" && sourceUID != "" {
@@ -71,7 +88,7 @@ func (r *AIPlacementDecisionReconciler) reserveDecision(ctx context.Context, dec
 				existing.DecisionEpoch, existing.DecisionVersion)
 		}
 		if payload.DecisionEpoch == existing.DecisionEpoch && payload.DecisionVersion == existing.DecisionVersion {
-			if sameSource && payload.DecisionNonce == existing.DecisionNonce {
+			if sameSource && payload.DecisionNonce == existing.DecisionNonce && ownerHash == existing.OwnerDecisionHash {
 				return nil
 			}
 			return fmt.Errorf("decision replay detected: decision_id=%s epoch/version=%d/%d nonce=%s already recorded for %s/%s",
@@ -88,6 +105,8 @@ func (r *AIPlacementDecisionReconciler) reserveDecision(ctx context.Context, dec
 		DecisionVersion:   payload.DecisionVersion,
 		DecisionEpoch:     payload.DecisionEpoch,
 		DecisionNonce:     payload.DecisionNonce,
+		OwnerProfile:      ownerProfile,
+		OwnerDecisionHash: ownerHash,
 		SourceNamespace:   sourceNamespace,
 		SourceName:        sourceName,
 		SourceUID:         sourceUID,

@@ -198,7 +198,8 @@ type PolicyDerivationTrace struct {
 	// +optional
 	PolicyHash string `json:"policyHash,omitempty"`
 
-	// EvidenceHash is the expected signed runtime evidence digest T declared by D.
+	// EvidenceHash carries the upstream evidence digest declared by D. In
+	// NVIDIA profiles it identifies the assignment, not an attestation.
 	// +optional
 	EvidenceHash string `json:"evidenceHash,omitempty"`
 
@@ -217,6 +218,10 @@ type PolicyDerivationTrace struct {
 // RuntimeSecurityPolicySpec defines the desired state of RuntimeSecurityPolicy.
 // One instance is generated per verified AIPlacementDecision from article 1.
 type RuntimeSecurityPolicySpec struct {
+	// OwnerRequirements is derived exclusively from the signed placement token.
+	// +optional
+	OwnerRequirements *OwnerRequirements `json:"ownerRequirements,omitempty"`
+
 	// PlacementDecisionRef references the source AIPlacementDecision
 	// (aiops.imperium.io/v1alpha1) this policy was derived from.
 	PlacementDecisionRef ObjectReference `json:"placementDecisionRef"`
@@ -275,6 +280,11 @@ type RuntimeSecurityPolicySpec struct {
 
 // RuntimeSecurityPolicyStatus defines the observed state of RuntimeSecurityPolicy.
 type RuntimeSecurityPolicyStatus struct {
+	// Attestation is a projection of the separately authenticated verdict.
+	// It is excluded from the challenge and cannot authorize execution.
+	// +optional
+	Attestation *AttestationStatus `json:"attestation,omitempty"`
+
 	// ObservedGeneration is the last generation observed by the Operator.
 	// +optional
 	ObservedGeneration int64 `json:"observedGeneration,omitempty"`

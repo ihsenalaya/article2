@@ -278,6 +278,7 @@ type policyHashMaterial struct {
 	AgentIntegrity       aiopsv1alpha1.AgentIntegritySpec  `json:"agentIntegrity"`
 	BPFLock              aiopsv1alpha1.BPFLockSpec         `json:"bpfLock,omitempty"`
 	RevocationTTLSeconds int32                             `json:"revocationTTLSeconds,omitempty"`
+	OwnerRequirements    *aiopsv1alpha1.OwnerRequirements  `json:"ownerRequirements,omitempty"`
 }
 
 // expectedFromDecision builds the policyHashMaterial the operator's
@@ -351,6 +352,7 @@ func receivedFromPolicy(p *aiopsv1alpha1.RuntimeSecurityPolicy) policyHashMateri
 		AgentIntegrity:       p.Spec.AgentIntegrity,
 		BPFLock:              p.Spec.BPFLock,
 		RevocationTTLSeconds: p.Spec.RevocationTTLSeconds,
+		OwnerRequirements:    p.Spec.OwnerRequirements,
 	}
 }
 
@@ -360,6 +362,7 @@ func receivedFromPolicy(p *aiopsv1alpha1.RuntimeSecurityPolicy) policyHashMateri
 type Result struct {
 	// Populated only from a verified token and the derived material.
 	DecisionID, DecisionHash, PolicyHash string
+	ExpiresAt                            int64
 	Revoked                              bool
 	Trusted                              bool
 	Reason                               string // empty if Trusted
@@ -449,6 +452,15 @@ func Verify(ctx context.Context, c client.Client, pub ed25519.PublicKey, ledger 
 		expected.DeviceAccess.RequireConfidentialGPU = true
 		expected.DeviceAccess.AllowedDevicePaths = append([]string(nil), gpu.AllowedDevicePaths...)
 	}
+	gpuVersion := placementtoken.GPUProfile
+	if owner := tok.Payload.OwnerRequirements; owner != nil {
+		if tok.Payload.GPUAccessRequest == nil {
+			return Result{Reason: "owner requirements without GPU assignment"}
+		}
+		req := aiopsv1alpha1.OwnerRequirements(*owner)
+		expected.OwnerRequirements = &req
+		gpuVersion = placementtoken.GPUOwnerProfile
+	}
 	received := receivedFromPolicy(p)
 
 	expectedHash, err := platformcrypto.CanonicalSHA256Hex(expected)
@@ -463,11 +475,11 @@ func Verify(ctx context.Context, c client.Client, pub ed25519.PublicKey, ledger 
 	if err != nil {
 		return Result{Reason: fmt.Sprintf("hash signed decision: %v", err)}
 	}
-	result := Result{DecisionID: tok.Payload.DecisionID, DecisionHash: decisionHash, PolicyHash: expectedHash}
+	result := Result{DecisionID: tok.Payload.DecisionID, DecisionHash: decisionHash, PolicyHash: expectedHash, ExpiresAt: tok.Payload.ExpiresAt}
 	if tok.Payload.GPUAccessRequest != nil && statusDecision == "allow" {
 		trace := p.Spec.Derivation
 		tokenHash, hashErr := platformcrypto.CanonicalSHA256Hex(tok)
-		if hashErr != nil || trace.TokenHash != tokenHash || trace.DerivationVersion != placementtoken.GPUProfile ||
+		if hashErr != nil || trace.TokenHash != tokenHash || trace.DerivationVersion != gpuVersion ||
 			trace.DecisionHash != decisionHash || trace.PolicyHash != expectedHash ||
 			trace.EvidenceHash != tok.Payload.EvidenceHash || trace.UpstreamPolicyHash != tok.Payload.PolicyHash {
 			result.Reason = "NVIDIA derivation trace mismatch"

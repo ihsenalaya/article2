@@ -81,6 +81,8 @@ func CheckKey(area *t.TPMTPublic, composite []byte) (*ecdsa.PublicKey, error) {
 // Pin is supplied by the verifier through a protected channel for ONE request.
 // Binding is the separately computed digest of the evidence and challenge context.
 type Pin struct {
+	Challenge                           string `json:"Challenge,omitempty"`
+	Recipient                           string `json:"Recipient,omitempty"`
 	Handle                              uint32
 	KeyName, Composite, Binding         string
 	Node, UID, Cgroup, Decision, Policy string

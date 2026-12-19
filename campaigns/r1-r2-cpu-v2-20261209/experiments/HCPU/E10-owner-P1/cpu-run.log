@@ -1,0 +1,37 @@
+Version: 1.23.3
+Build Commit: 709b0ad609bf523d997db014361069a2e2ba56c2
+Build Timestamp: 2026-12-16T18:44:38Z
+Build Hostname:
+Go Version: go1.27.5
+Platform: linux/amd64
+Rego Version: v1
+WebAssembly: available
+OpenBao v2.7.3 (0439ef5812538733afb277b4445a54706edc1db7), committed 2026-11-19T20:06:41Z
+go version go1.25.14 linux/amd64
+ok  	github.com/ihsenalaya/runtime-guard-operator/pkg/token	0.035s
+?   	github.com/ihsenalaya/runtime-guard-operator/cmd/gpu-decision	[no test files]
+?   	github.com/ihsenalaya/runtime-guard-operator/cmd/owner-policy	[no test files]
+ok  	github.com/ihsenalaya/runtime-guard-operator/cmd/verify-evidence	0.053s
+ok  	github.com/ihsenalaya/runtime-guard-operator/internal/controller	0.124s
+ok  	github.com/ihsenalaya/runtime-guard-ebpf-agent/cmd/agent-owner-check	0.134s
+ok  	github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/gpugate	0.059s
+ok  	github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/trustverify	0.053s
+ok  	github.com/ihsenalaya/runtime-guard-ebpf-agent/cmd/agent	4.340s
+ok  	github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/policy	0.012s
+ok  	github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/loader	0.011s
+ok  	command-line-arguments	0.132s
+1 RequestNotAuthorized
+2 Approved
+3 Approved
+4 VMReferenceMismatch
+5 GPUReferenceMismatch
+6 GPUProofMissing
+7 VMProofMissing
+extra checks 17
+59393c5afc95030eb2e8bde4c4bec4e5547378c42bb32cbcf8a57dbe4f8f5892  bin/agent-owner-check
+b5382f070fb96ad2292650f0aa51c143674e5fbb6499778a55adf66c7a6803ee  bin/gpu-decision
+53c92898e059263ce1b4548ad99e009f63020f12e9f76e78015eb7a589fce9e1  bin/owner-policy
+59e6dfbb3cdb20fa35c5a0759dca7b7e12519f049f8d626ce92a30b798d317ea  bin/rg-observer
+a1f8a1bb61475f7f39126f5ca6470c10f9f45a9d73ce7d2baf3947502f211374  bin/verify-evidence
+eb9f15fa31dcef64b0becae753dbd3e27ec6fe7641748614d4ea7903af50bd1c  opa
+3bc86bbae4adaa1c79bb84670a09d4add3a4a4533d8f7eae95e23127a64a6ff8  bao

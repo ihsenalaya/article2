@@ -1,0 +1,239 @@
+{
+  "cases": [
+    {
+      "case": 1,
+      "expected": "not_assessed",
+      "observed": "not_assessed",
+      "reason": "OPA denial is evaluated separately before hardware evidence"
+    },
+    {
+      "case": 2,
+      "challenge_commitment": "4054359574cdf655faf7fce1e8157e129b9b540d5a043cc8de7e0169b1edf883",
+      "component_states": {
+        "gpu": "valid",
+        "vm": "valid"
+      },
+      "expected": "both_valid",
+      "manifest": {
+        "omitted": null,
+        "presented": {
+          "gpu": {
+            "bytes": 385950,
+            "sha256": "908bef428d6183c61f4cb7122294a67a26a6f48bebf2a66eaba0b28964c32229"
+          },
+          "vm": {
+            "bytes": 14073,
+            "sha256": "788bc0acc334a06050a21762f78e4975ec039aff0c349551accd61064b4ba3fc"
+          }
+        },
+        "source": {
+          "gpu": {
+            "bytes": 385950,
+            "sha256": "908bef428d6183c61f4cb7122294a67a26a6f48bebf2a66eaba0b28964c32229"
+          },
+          "vm": {
+            "bytes": 14073,
+            "sha256": "788bc0acc334a06050a21762f78e4975ec039aff0c349551accd61064b4ba3fc"
+          }
+        }
+      },
+      "observed": "both_valid",
+      "reference_profile_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "case": 3,
+      "challenge_commitment": "f97594f0db5f0323c742d3f51382047002c6b43a2ec8c5b418076d8d3304cce7",
+      "component_states": {
+        "gpu": "valid",
+        "vm": "valid"
+      },
+      "expected": "both_match",
+      "manifest": {
+        "omitted": null,
+        "presented": {
+          "gpu": {
+            "bytes": 385950,
+            "sha256": "325a8e091daf220e4f57df13170d1dc923d0397a8f116f7bb861fd44b424d4df"
+          },
+          "vm": {
+            "bytes": 14073,
+            "sha256": "709c67aebe012f1aaf3af7f61b37bded95a018d62e058826bc1ed64fd6f133e0"
+          }
+        },
+        "source": {
+          "gpu": {
+            "bytes": 385950,
+            "sha256": "325a8e091daf220e4f57df13170d1dc923d0397a8f116f7bb861fd44b424d4df"
+          },
+          "vm": {
+            "bytes": 14073,
+            "sha256": "709c67aebe012f1aaf3af7f61b37bded95a018d62e058826bc1ed64fd6f133e0"
+          }
+        }
+      },
+      "observed": "both_match",
+      "reference_profile_sha256": "5f1e8e474d3dcb2a5acd1033f08f1671820ecbd045ebae57b8482c8773323831"
+    },
+    {
+      "case": 4,
+      "challenge_commitment": "a5cd3e378150b4f91c84df631ada864e850a7650514cc881501f0117a0e65ea2",
+      "component_states": {
+        "gpu": "valid",
+        "vm": "valid"
+      },
+      "expected": "vm_mismatch",
+      "manifest": {
+        "omitted": null,
+        "presented": {
+          "gpu": {
+            "bytes": 385949,
+            "sha256": "0a4ed8f1fa09f9f746b0b1856786ae78ac664e780d21716fa0388a2978263407"
+          },
+          "vm": {
+            "bytes": 14073,
+            "sha256": "bdc020ba0f8bec08e500e62b16fb5b33fa1e61a12a80e9ac18eed5d0aa6d6121"
+          }
+        },
+        "source": {
+          "gpu": {
+            "bytes": 385949,
+            "sha256": "0a4ed8f1fa09f9f746b0b1856786ae78ac664e780d21716fa0388a2978263407"
+          },
+          "vm": {
+            "bytes": 14073,
+            "sha256": "bdc020ba0f8bec08e500e62b16fb5b33fa1e61a12a80e9ac18eed5d0aa6d6121"
+          }
+        }
+      },
+      "observed": "vm_mismatch",
+      "reference_profile_sha256": "d8c6321b6034a1b9ee2992432c4f8bb939f356c67eeeca115aeaf268cb1e7bc1"
+    },
+    {
+      "case": 5,
+      "challenge_commitment": "f94caa4b41936ce6885857fff2766232fe8105c386d6d0c90192bddf2b1fecf9",
+      "component_states": {
+        "gpu": "valid",
+        "vm": "valid"
+      },
+      "expected": "gpu_mismatch",
+      "manifest": {
+        "omitted": null,
+        "presented": {
+          "gpu": {
+            "bytes": 385950,
+            "sha256": "021af5aed91fb027a75e9f3be48b2b16776ca9dbdef12d850a39e607fda86bf7"
+          },
+          "vm": {
+            "bytes": 14073,
+            "sha256": "ad976d9ca0237f95206b6f53fa05984a5221a65141f4ba4e19822b82435c8988"
+          }
+        },
+        "source": {
+          "gpu": {
+            "bytes": 385950,
+            "sha256": "021af5aed91fb027a75e9f3be48b2b16776ca9dbdef12d850a39e607fda86bf7"
+          },
+          "vm": {
+            "bytes": 14073,
+            "sha256": "ad976d9ca0237f95206b6f53fa05984a5221a65141f4ba4e19822b82435c8988"
+          }
+        }
+      },
+      "observed": "gpu_mismatch",
+      "reference_profile_sha256": "c437f955ce29f0883ade13b81bce695f4787bcc2b5687eb8816aec09bf4af2c5"
+    },
+    {
+      "case": 6,
+      "challenge_commitment": "514434cdd8dff79dda82bb662ff88e9d3c236f50e1cba64cda4f70642010e6e9",
+      "component_states": {
+        "gpu": "absent",
+        "vm": "valid"
+      },
+      "expected": "gpu_absent",
+      "manifest": {
+        "omitted": "gpu",
+        "presented": {
+          "vm": {
+            "bytes": 14073,
+            "sha256": "bb32ec1c5f2fa62cf33ea68ce31baf93c797924b45d59d210a9ca27477d7fafc"
+          }
+        },
+        "source": {
+          "gpu": {
+            "bytes": 385949,
+            "sha256": "d54d80ccc567216a66cc6b04250dbbea8ace9ed72291e11c75373ddb2b1077c8"
+          },
+          "vm": {
+            "bytes": 14073,
+            "sha256": "bb32ec1c5f2fa62cf33ea68ce31baf93c797924b45d59d210a9ca27477d7fafc"
+          }
+        }
+      },
+      "observed": "gpu_absent",
+      "reference_profile_sha256": "5f1e8e474d3dcb2a5acd1033f08f1671820ecbd045ebae57b8482c8773323831"
+    },
+    {
+      "case": 7,
+      "challenge_commitment": "84148580850afad6cac0c1689a7a5c8b39c2c88d4df95c51ea079b949b5f0a96",
+      "component_states": {
+        "gpu": "valid",
+        "vm": "absent"
+      },
+      "expected": "vm_absent",
+      "manifest": {
+        "omitted": "vm",
+        "presented": {
+          "gpu": {
+            "bytes": 385950,
+            "sha256": "a586987c9314b7c871866fb389d863c46d684682d1262f48a75d09d8ac78a68a"
+          }
+        },
+        "source": {
+          "gpu": {
+            "bytes": 385950,
+            "sha256": "a586987c9314b7c871866fb389d863c46d684682d1262f48a75d09d8ac78a68a"
+          },
+          "vm": {
+            "bytes": 14073,
+            "sha256": "036761be2da77371c298ccb048d38a2f7b79d452eba0d7eff938a211d6876f55"
+          }
+        }
+      },
+      "observed": "vm_absent",
+      "reference_profile_sha256": "5f1e8e474d3dcb2a5acd1033f08f1671820ecbd045ebae57b8482c8773323831"
+    }
+  ],
+  "complete_pairs": 46,
+  "fault_checks": [
+    "expiry_boundary",
+    "future_issue",
+    "wrong_ID",
+    "wrong_Nonce",
+    "wrong_UID",
+    "wrong_Cgroup",
+    "wrong_Decision",
+    "wrong_Policy",
+    "wrong_Assignment",
+    "wrong_Generation",
+    "wrong_Recipient",
+    "wrong_KeyName",
+    "wrong_Image",
+    "wrong_Model",
+    "vm_collection_error",
+    "vm_truncated",
+    "vm_duplicate_field",
+    "vm_incomplete_source",
+    "gpu_collection_error",
+    "gpu_truncated",
+    "gpu_duplicate_field",
+    "gpu_incomplete_source"
+  ],
+  "formal_P1_attempts": 0,
+  "gpu_only": 46,
+  "historical_formal_pairs": 40,
+  "historical_pilot_components": 6,
+  "live_issuer_revocation_checked": false,
+  "receipt_sha256": "a25f0bfbcd44fd6d19aa32b9763c723c941bde0e447ab7f8b017c87b2b2c5f5a",
+  "scope": "N10 historical component replay at receipt, P1 development only",
+  "vm_only": 46
+}

@@ -19,6 +19,7 @@ func run() error {
 	signature := flag.String("signature-file", "", "private JSON file containing data.signature")
 	public := flag.String("public-key-hex", "", "independent pinned Ed25519 public key")
 	version := flag.Int("key-version", 0, "pinned Transit key version")
+	requireOwner := flag.Bool("require-owner", false, "require signed OPA owner requirements")
 	flag.Parse()
 	if *file == "" || *version < 1 || flag.NArg() != 0 {
 		return fmt.Errorf("private payload and positive key version required")
@@ -30,6 +31,9 @@ func run() error {
 	payload, input, err := token.GPUTransitInput(raw, time.Now())
 	if err != nil {
 		return err
+	}
+	if *requireOwner && payload.OwnerRequirements == nil {
+		return fmt.Errorf("missing signed owner requirements")
 	}
 	switch *action {
 	case "input":

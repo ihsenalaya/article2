@@ -28,6 +28,7 @@ type policyHashMaterial struct {
 	AgentIntegrity       aiopsv1alpha1.AgentIntegritySpec  `json:"agentIntegrity"`
 	BPFLock              aiopsv1alpha1.BPFLockSpec         `json:"bpfLock,omitempty"`
 	RevocationTTLSeconds int32                             `json:"revocationTTLSeconds,omitempty"`
+	OwnerRequirements    *aiopsv1alpha1.OwnerRequirements  `json:"ownerRequirements,omitempty"`
 }
 
 // applyExecPolicyRequest overlays a signed decision's optional
@@ -114,11 +115,16 @@ func (r *AIPlacementDecisionReconciler) derivePolicySpec(decision *upstream.AIPl
 		applyExecPolicyRequest(&material, verified.Token.Payload.ExecPolicyRequest)
 		applyFilePolicyRequest(&material, verified.Token.Payload.FilePolicyRequest)
 		applyNetworkPolicyRequest(&material, verified.Token.Payload.NetworkPolicyRequest)
+		if err := verified.Token.Payload.ValidateGPU(); err != nil {
+			return aiopsv1alpha1.RuntimeSecurityPolicySpec{}, err
+		}
 		if gpu := verified.Token.Payload.GPUAccessRequest; gpu != nil {
-			if err := verified.Token.Payload.ValidateGPU(); err != nil {
-				return aiopsv1alpha1.RuntimeSecurityPolicySpec{}, err
-			}
 			version = placementtoken.GPUProfile
+			if o := verified.Token.Payload.OwnerRequirements; o != nil {
+				req := aiopsv1alpha1.OwnerRequirements(*o)
+				material.OwnerRequirements = &req
+				version = placementtoken.GPUOwnerProfile
+			}
 			material.Binding.GPUIdentity = verified.Token.Payload.GPUIdentity
 			material.Binding.GPUAssignmentHash = gpu.AssignmentSHA256
 			material.DeviceAccess = aiopsv1alpha1.DeviceAccessPolicy{
@@ -140,6 +146,7 @@ func (r *AIPlacementDecisionReconciler) derivePolicySpec(decision *upstream.AIPl
 		AgentIntegrity:       material.AgentIntegrity,
 		BPFLock:              material.BPFLock,
 		RevocationTTLSeconds: material.RevocationTTLSeconds,
+		OwnerRequirements:    material.OwnerRequirements,
 	}
 	if verified == nil {
 		return spec, nil

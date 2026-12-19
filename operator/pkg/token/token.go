@@ -111,6 +111,7 @@ type Payload struct {
 	FilePolicyRequest    *FilePolicyRequest    `json:"file_policy_request,omitempty"`
 	NetworkPolicyRequest *NetworkPolicyRequest `json:"network_policy_request,omitempty"`
 	GPUAccessRequest     *GPUAccessRequest     `json:"gpu_access_request,omitempty"`
+	OwnerRequirements    *OwnerRequirements    `json:"owner_requirements,omitempty"`
 }
 
 // Token is a signed placement token.
@@ -125,7 +126,7 @@ func Decode(raw string) (Token, error) {
 	if err := json.Unmarshal([]byte(raw), &tok); err != nil {
 		return Token{}, fmt.Errorf("decode token: %w", err)
 	}
-	if tok.Payload.GPUAccessRequest != nil {
+	if tok.Payload.GPUAccessRequest != nil || tok.Payload.OwnerRequirements != nil {
 		var typed Token
 		if issues, err := kjson.UnmarshalStrict([]byte(raw), &typed); err != nil || len(issues) != 0 {
 			return Token{}, fmt.Errorf("ambiguous or unknown NVIDIA token field")

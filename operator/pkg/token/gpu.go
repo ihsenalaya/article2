@@ -27,6 +27,9 @@ var (
 // ValidateGPU checks signed intent only. Allocation and hardware provenance
 // need a separate, authenticated measurement from the assigned node.
 func (p Payload) ValidateGPU() error {
+	if err := p.validateOwner(); err != nil {
+		return err
+	}
 	g := p.GPUAccessRequest
 	if g == nil {
 		return nil

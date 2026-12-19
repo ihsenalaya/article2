@@ -63,6 +63,7 @@ func main() {
 	var trustAnchorConfigMapName string
 	var trustAnchorConfigMapKey string
 	var agentImageDigest string
+	requireOwner := flag.Bool("require-owner", false, "reject decisions without signed OPA owner requirements on this dedicated deployment")
 	flag.StringVar(&metricsAddr, "metrics-bind-address", ":8080", "The address the metric endpoint binds to.")
 	flag.StringVar(&probeAddr, "health-probe-bind-address", ":8081", "The address the probe endpoint binds to.")
 	flag.BoolVar(&enableLeaderElection, "leader-elect", false,
@@ -148,6 +149,8 @@ func main() {
 		TrustAnchorConfigMapName: trustAnchorConfigMapName,
 		TrustAnchorConfigMapKey:  trustAnchorConfigMapKey,
 		AgentImageDigest:         agentImageDigest,
+		E10StrictRetirement:      os.Getenv("RG_E10_STRICT_RETIREMENT") == "true",
+		RequireOwner:             *requireOwner,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "AIPlacementDecision")
 		os.Exit(1)

@@ -45,6 +45,7 @@ import (
 // not own that CRD (see internal/upstream package doc).
 type AIPlacementDecisionReconciler struct {
 	client.Client
+	E10StrictRetirement bool
 
 	// TrustAnchorNamespace/Name/Key locate the ConfigMap holding the
 	// scheduler's Ed25519 public key (hex), per the DESIGN.md decision to
@@ -61,6 +62,9 @@ type AIPlacementDecisionReconciler struct {
 	// integrity binding. Wired to a real value once Phase 4 builds the agent
 	// image; see EXPERIMENTS_LOG.md.
 	AgentImageDigest string
+
+	// RequireOwner restricts this operator to the OPA-bound GPU profiles.
+	RequireOwner bool
 }
 
 const (
@@ -119,6 +123,10 @@ func (r *AIPlacementDecisionReconciler) Reconcile(ctx context.Context, req ctrl.
 	}
 
 	result, err := controllerutil.CreateOrUpdate(ctx, r.Client, policy, func() error {
+		// Inspect ownership before SetControllerReference can change it.
+		if verdict == verdictRejected && conditionReason == ReasonDecisionRevoked && r.retiringGPU(ctx, &decision, policy) {
+			return nil // The rejected status update below is still mandatory.
+		}
 		if err := controllerutil.SetControllerReference(&decision, policy, r.Scheme()); err != nil {
 			return fmt.Errorf("set owner reference: %w", err)
 		}
@@ -140,6 +148,11 @@ func (r *AIPlacementDecisionReconciler) Reconcile(ctx context.Context, req ctrl.
 	if err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
 		if err := r.Get(ctx, types.NamespacedName{Name: policy.Name, Namespace: policy.Namespace}, policy); err != nil {
 			return err
+		}
+		if a := policy.Status.Attestation; a != nil && (verdict != verdictActive || policy.Spec.OwnerRequirements == nil ||
+			a.Generation != policy.Generation || a.PodUID != policy.Spec.Binding.PodUID ||
+			a.DecisionHash != policy.Spec.Derivation.DecisionHash || a.PolicyHash != policy.Spec.Derivation.PolicyHash) {
+			policy.Status.Attestation = nil
 		}
 		policy.Status.ObservedGeneration = policy.Generation
 		switch verdict {
@@ -227,6 +240,10 @@ func (r *AIPlacementDecisionReconciler) evaluate(ctx context.Context, decision *
 		return verdictRejected, fmt.Sprintf("verify placement token: %v", err), nil, ReasonInvalidToken
 	}
 
+	if r.RequireOwner && tok.Payload.OwnerRequirements == nil {
+		return verdictRejected, "signed owner requirements required", nil, ReasonInvalidToken
+	}
+
 	if err := r.reserveDecision(ctx, decision, tok.Payload); err != nil {
 		reason := ReasonReplayDetected
 		if isRollbackError(err) {
@@ -235,7 +252,11 @@ func (r *AIPlacementDecisionReconciler) evaluate(ctx context.Context, decision *
 		return verdictRejected, err.Error(), nil, reason
 	}
 
-	return verdictActive, "", &verifiedDecision{
+	return verdictActive, "", verifiedToken(tok), ReasonVerified
+}
+
+func verifiedToken(tok placementtoken.Token) *verifiedDecision {
+	return &verifiedDecision{
 		Token: tok,
 		Binding: aiopsv1alpha1.PlacementBinding{
 			DecisionID:      tok.Payload.DecisionID,
@@ -249,7 +270,7 @@ func (r *AIPlacementDecisionReconciler) evaluate(ctx context.Context, decision *
 			NodeIdentity:    tok.Payload.NodeIdentity,
 			RuntimeClass:    tok.Payload.RuntimeClass,
 		},
-	}, ReasonVerified
+	}
 }
 
 // loadTrustAnchor reads the scheduler's Ed25519 public key from the
