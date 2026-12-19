@@ -26,6 +26,7 @@ IDENTITIES = (("uid_changed", "Pod UID"), ("node_changed", "Worker node"),
               ("container_changed", "Container ID"), ("cgroup_changed", "cgroup leaf"),
               ("policy_changed", "Policy object UID"))
 REPORTS = (("signed_pair", "Both signed"), ("linked_pair", "Both linked"))
+FIELD_TITLES = dict(IDENTITIES + REPORTS)
 CONDITIONS = {
     "same": ("Recreate on A", "Same name on A", (True, False, True, True, True)),
     "restart": ("Restart", "Same Pod on A", (False, False, True, True, False)),
@@ -144,7 +145,7 @@ def _cell(d, x, y, kind, key, values, expected=None):
         target = None
     counts = [sum(v is state for v in values) for state in states]
     summary = ", ".join(f"{n} {label}" for n, label in zip(counts, labels))
-    description = f"{CONDITIONS[kind][0]}, {key}. "
+    description = f"{CONDITIONS[kind][0]}, {FIELD_TITLES[key]}. "
     if target:
         description += f"Expected {target.lower()}. "
     description += summary + "."
