@@ -74,6 +74,44 @@ def reference():
     return verify.load(file if file.exists() else out/"setup.json")["baseline"]
 
 
+def prior_staging():
+    """Finish only the interrupted calibration's file cleanup if needed."""
+    old="20261219T111131Z-split"
+    source=verify.load(HERE/"interrupted"/old/"setup.json")["sources"]
+    script="""import hashlib,json,os,sys
+from pathlib import Path
+p=Path('/var/tmp/rg-d1fn')
+old,expected=json.load(sys.stdin)
+def regular(f):
+    return not f.is_symlink() and f.is_file() and f.stat().st_uid==os.getuid() and f.stat().st_nlink==1
+def directory(d):
+    return not d.is_symlink() and d.is_dir() and d.stat().st_uid==os.getuid() and d.resolve()==d
+if not p.exists() and not p.is_symlink():
+    print(json.dumps({'status':'absent'}))
+else:
+    b=p/'bin'
+    owner=p/'owner'
+    assert directory(p) and directory(b) and regular(owner)
+    assert set(p.iterdir())=={b,owner} and owner.read_text().strip()==old
+    files=list(b.iterdir())
+    assert {f.name for f in files}==set(expected)
+    assert all(regular(f) and hashlib.sha256(f.read_bytes()).hexdigest()==expected[f.name] for f in files)
+    for f in files:
+        f.unlink()
+    b.rmdir()
+    owner.unlink()
+    p.rmdir()
+    print(json.dumps({'status':'verified and cleared','sha256':expected}))"""
+    result={}
+    for n in [PILOT,*workers]:
+        names=["clocks_legacy.py","probe_private_clocks.py","replay_private_clocks.py"]
+        if n in workers:
+            names.append("scope_read.py")
+        data=encode([old,{k:source[k] for k in names}])
+        result[n]=json.loads(ssh(n,"python3 -IBc "+shlex.quote(script),data))
+    save(out/"prior-staging.json",dict(previous=old,hosts=result,utc=time.time()))
+
+
 def prep():
     check()
     beat("waiting for current boots and clock synchronization")
@@ -92,6 +130,7 @@ def prep():
         sources={p.name:digest(p.read_bytes()) for p in HERE.glob("*.py")}))
     capacity.check_capacity(kub, save, out/"capacity.json", 42)
     beat("decision ledger capacity checked")
+    prior_staging()
     (private/"staging").touch()
     (private/"archive.key").write_bytes(secrets.token_bytes(32))
     for n in [PILOT,*workers]:
