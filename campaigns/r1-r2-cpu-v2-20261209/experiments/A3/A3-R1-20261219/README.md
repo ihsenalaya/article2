@@ -1,6 +1,14 @@
 # A3 · When does the cooperative launcher release the application?
 
-**R2.9 · RQ1 · A3-R1-20261219 · acquisition plan, 19 December 2026**
+**R2.9 · RQ1 · A3-R1-20261219 · 19 December 2026 · 305 of 305 measured**
+
+At 50 concurrent submissions the median release margin was **8.702 s**. For the 195 margins over one second, 98.61% of summed waiting time preceded creation of the launcher's execution cgroup. The [report](REPORT.md) details the two binding discrepancies observed outside the retained waves and the sensitivity of the result to their inclusion.
+
+[Tables](results/tables.md) · [Figure](results/summary.pdf) · [305 Pod records](results/a3_pods.csv) · [415 cooperative margins](results/cooperative.csv) · [Superseded waves](results/superseded.csv) · [Historical comparison](HISTORY.md)
+
+[Acquisition record](ACQUISITION.md) · [Raw archives](results/archives.csv) · [Clock diagnostics](TIMING.md) · [Reproduction instructions](REPRODUCE.md) · [Closure](results/closure.json)
+
+## Acquisition plan
 
 The question is where the delay arises when many Pods start together. Keep the 30 historical A1 and 80 historical A2 observations. Archive the original A3 separately and repeat its [15 series](roster.csv), five at each concurrency of 1, 10 and 50. This retains the original number of independent waves per level, enables a same-size comparison and tests log completeness at 50. Each series submits its entire wave from the private Azure pilot. The order follows the original study. There are 305 primary starts. Pilot checks have separate identifiers and do not enter the main tables.
 

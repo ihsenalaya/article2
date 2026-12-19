@@ -40,3 +40,21 @@ cmp build.json "$STUDY/build.json"
 ```
 
 The [supervisor](power.py) checks the private ledger and owns the exclusive reservation. The [controller](run.py) uses the private pilot and verifies each closed archive before deleting a valid wave. Reproducing the analysis requires no deployment credentials. The original signed placement authorizations remain encrypted in the controlled laboratory. The public evidence includes per-UID authorization digests and observed policy and launcher fields. This study measures cooperative release timing and does not attest the complete signing pipeline.
+
+## Reading the result files
+
+The replay writes 16 files. The [analysis guide](FIGURE.md) lists seven of them. The other nine are listed below. UTF-8 CSV files have header rows. An empty field denotes an unavailable or inapplicable value. Integer suffixes `_ns` denote nanoseconds. The booking and archive UTC fields are Unix seconds. The selected attempt for each slot can be identified by joining on `attempt` across the tables.
+
+| File | Unit and use |
+| --- | --- |
+| [archives.csv](results/archives.csv) | One row per attempt, with raw archive path relative to the A3 directory, digest, exclusion, cleanup and retry link |
+| [reservations.csv](results/reservations.csv) | One row per reservation, with elapsed seconds, CPU restoration, release, hourly rate and compute estimate in USD |
+| [times.csv](results/times.csv) | One row per accepted pilot or primary UID, including the worker intervals and log evidence. Select `phase=primary` for the main study. The three pilot timestamp fields are in the pilot domain. |
+| [clocks.csv](results/clocks.csv) | Three bursts per accepted attempt. The selected exchange bounds the offset in ns. Raw burst files also remain in excluded archives. |
+| [observation.csv](results/observation.csv) | One row per attempt, with creation and API retrieval counts. The query fields describe the launcher's policy queries. |
+| [cooperative.csv](results/cooperative.csv) | One row per retained historical A1 or A2 UID or selected new A3 UID. The source and experiment columns distinguish the campaigns. |
+| [superseded.csv](results/superseded.csv) | Each Pod of a replaced primary wave. The release JSON and later policy snapshot remain distinct. All derived margins use the former. |
+| [sensitivity.csv](results/sensitivity.csv) | The four post-acquisition populations defined in the [acquisition log](ACQUISITION.md), with a separate row for each concurrency |
+| [closure.json](results/closure.json) | Main counts, pilot and exclusion accounting, cooperative totals and costs |
+
+The raw archives contain the pilot event stream, lifecycle trace, runtime log observations, policy and workload snapshots, clock samples and request plan. Per-attempt manifest files index their contents. The [offline replay](bundle.py) first computes the retained tables, then invokes [supplement.py](supplement.py) and [sensitivity.py](sensitivity.py) for the discarded waves. The historical verifier separately checks seven archived inputs and ten generated files. The [publication log](publication.csv) records the verified pushes through the penultimate commit. The [digest list](SHA256SUMS) covers the artifacts at the freeze.
