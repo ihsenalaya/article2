@@ -126,6 +126,46 @@ def verify_target():
           build["kernel"]["generic_sha256"],"target object mismatch")
 
 
+def verify_hardware(plan, table):
+    from summary_p2 import verify
+    rows=[]
+    for n in range(2,8):
+        item=table[str(n)]
+        path=ROOT/f"{n:02d}/review.json"
+        if item["state"]=="not_started":
+            check(item["observed"] is None and not path.exists(),"unverified hardware claim")
+            continue
+        if item["state"] in ("incident","unresolved","adverse"):
+            file=ROOT/f"{n:02d}/incident.json"
+            check(not path.exists() and sha(file.read_bytes())==item["sha256"]
+                  and read(file)["case"]==n and read(file)["attempt"]==item["attempt"]
+                  and item["observed"]==read(file)["observed"],"missing incident")
+            continue
+        row=read(path)
+        check(item["state"]=="complete" and sha(path.read_bytes())==item["sha256"] and
+              row["case"]==n and row["attempt"]==item["attempt"] and
+              row["reason"]==item["observed"],"hardware row")
+        tpath=path.parent/"timing.json"
+        timing=read(tpath)
+        check(sha(tpath.read_bytes())==item["timing_sha256"] and timing["case"]==n and
+              timing["attempt"]==row["attempt"] and timing["evidence_sha256"]==row["evidence_sha256"]
+              and timing["issued_ns"]<timing["closed_ns"] and timing["cleanup"] is True
+              and timing["boundary_begin_s"]<=timing["boundary_end_s"]
+              and timing["leader_exit_ns"]>0,"boundary or archive mismatch")
+        if n<4:
+            check(0<timing["first_exec_ns"]<timing["leader_exit_ns"] and
+                  timing["stage"]=="five authenticated admissions","positive launch evidence")
+        else:
+            check(timing["first_exec_ns"] is None and
+                  timing["stage"]=="agent comparison and OCI stop","negative launch evidence")
+        rows.append(row)
+    if rows:
+        refs={k:plan["cases"]["3"][k] for k in ("vm_pcr_sha256","gpu_ueid_sha256")}
+        summary=verify(rows,complete=len(rows)==6,refs=refs)
+        check(summary==read(ROOT/"P4-summary.json"),"public hardware aggregate")
+    return len(rows)
+
+
 def replay(opa=None):
     verify_target()
     verify_startup()
@@ -200,8 +240,7 @@ def replay(opa=None):
           table["1"]["sha256"]==sha((w/"receipt.json").read_bytes()),"index")
     for k,row in table.items():
         check(row["expected"]==cases[k],"endpoint")
-        if k!="1":
-            check(row["state"]=="not_started" and row["observed"] is None,"unverified hardware claim")
+    hw=verify_hardware(plan, table)
     first = read(ROOT/"P1-incident.json")
     check(first["formal_starts"]==first["formal_reservations"]==0 and first["exit_status"]==1
           and first["view"]["status"]==first["independent_state"]=="PowerState/deallocated",
@@ -213,7 +252,7 @@ def replay(opa=None):
     check(off["event"]=="off" and round(off["seconds"]*6.98/3600,4)==off["computeUSD"]
           and first["known_sha256"]["bootstrap_public_key_file"]!=first["known_sha256"]["previous_public_key_file"],
           "incident timing and anchors")
-    print("P1 • formal CPU 1/1 • hardware 0/6 • development 7/7 + 17 checks • OPA re-executed",bool(opa))
+    print(f"P1 • formal CPU 1/1 • hardware {hw}/6 • development 7/7 + 17 checks • OPA re-executed",bool(opa))
 
 if __name__=="__main__":
     cli=argparse.ArgumentParser()

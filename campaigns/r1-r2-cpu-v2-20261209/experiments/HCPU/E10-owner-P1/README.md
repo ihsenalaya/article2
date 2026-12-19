@@ -1,12 +1,12 @@
 # R2.14 — P1 owner conditions before inference
 
-One CPU access decision has been measured. Hardware cases remain open.
+One CPU access decision and 0 of six H100 attempts have complete replay records.
 This extension is independent of the closed N10 network trial set.
 
 | Case | Expected | Observed | Bench |
 |---|---|---|---|
 | 1 | Unentitled reader refused | RequestNotAuthorized • R214-P1-01-18297da80397 | CPU, real OPA |
-| 2 | Control grant | Pending | H100 |
+| 2 | Control grant | [WorkloadProfileMismatchBeforeSigning](02/incident.json) | H100 |
 | 3 | Enriched grant | Pending | H100 |
 | 4 | VMReferenceMismatch | Pending | H100 |
 | 5 | GPUReferenceMismatch | Pending | H100 |
@@ -235,8 +235,7 @@ is present once in the agent binary. The other six
 executables are unchanged. The owner plan, inference image and six application
 cases are unchanged. [P4 preflight](P4-preflight.json) records the static
 preparations. [Local tests](P4-offline.log) and [simulated lease
-checks](P4-simulation.json) add zero experimental observations. The first
-readback on hardware and all six application cases remain open.
+checks](P4-simulation.json) add zero experimental observations. These checks preceded the hardware reservation.
 
 ### Reproduction of the target correction
 
@@ -266,3 +265,50 @@ out=$(mktemp -d)/target
 python3 -B "$p/build_p4.py" "$out"
 python3 -B "$p/target_p4.py" --candidate "$out" --seed "$N10_OUT/agent/guest/images/agent-h0trees5.oci.tar"
 ```
+
+## P4 acquisition incident
+
+The acquisition code was frozen at [0faf20a](https://github.com/ihsenalaya/article2/commit/0faf20ad0b5bc5410a812a4b94191e583ef09a15).
+The [index](results.json) separates expectations, observations and gaps. Two
+device opening checks precede the owner cases and contribute no formal units.
+A case is counted only after replay of its private evidence. The public
+checker validates the projected commitments and counts. Readers with the
+originals can call replay_unit.replay in the pinned controller environment,
+then corroborate.corroborate with the archive root and the returned review.
+The latter cross-checks the reservation, session, evidence and output digests.
+Run python3 -B "$r/publication_test.py" to check synthetic publication
+checkpoints and rejection of inconsistent timing, cleanup and aggregates.
+
+Registration and closure times are controller UTC nanoseconds. Boundary
+times are UTC seconds from the first and final authenticated exchanges
+for a grant, or the signed agent decision and the host acknowledgement of
+the signed stop request for a refusal. The acknowledgement has no separate
+device signature. Kernel execution and exit use node monotonic nanoseconds.
+No duration combines these clocks. An aborted acquisition is inconclusive.
+
+The business request is evaluated by live OPA. The signed decision fixes
+the profile in P.spec.ownerRequirements. The older evidenceHash and
+gpuAssignmentHash retain their common placement digest. The owner check
+uses the verifier signature and session context. P.status.attestation
+exposes the observations and reason, with no independent authority. The
+GPU-to-process link also relies on the privileged host. The intervention
+concerns first execution only. The same-host reference changes cannot
+establish migration or interruption of an ongoing CUDA computation.
+
+[Reservation P4](P4-incident.json) completed both preliminary access checks
+and reserved case 2 once. OPA accepted the real request. A packaging step
+then exposed a controller profile containing 197 file paths instead of 201.
+During assembly, copying the guest assets over the controller replaced
+the D10 controller module with an earlier guest copy. The prior adapter
+test imported the original D10 module directly. The four missing entries
+and both module hashes are in the [attempt record](02/incident.json).
+The other requested rights agree. The controller rejected this difference
+before calling Transit. No D, derived P or owner attestation decision exists
+for this attempt. Six observer records, zero drops and zero successful
+executions establish the absence of launch in the recorded interval.
+The final OCI assertion also failed because the positive transition never
+occurred. This is a technical incident, ineligible for either endpoint.
+Both table readbacks were empty. Restoration and the closing inspection
+succeeded. The independent shutdown controller and the instance view both
+reported deallocation. Any technical repeat must reference this attempt
+and receive a new identifier.
