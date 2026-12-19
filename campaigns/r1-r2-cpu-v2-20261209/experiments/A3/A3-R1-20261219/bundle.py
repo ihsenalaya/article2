@@ -110,6 +110,18 @@ def reservation(session):
         row.update(worker_boot=worker, pilot_boot=pilot)
         if setup:
             config = get(session/"setup.json")
+            hotplug = get(session/"cpu-limit.json")
+            undo = get(session/"cpu-restore.json")
+            need(hotplug["boot"] == undo["boot"] == worker and
+                 hotplug["operation"] == "limit" and undo["operation"] == "restore"
+                 and hotplug["online_before"] == undo["online_after"] == "0-7"
+                 and hotplug["online_after"] == undo["online_before"] == "0-1"
+                 and hotplug["prior"] == undo["after"] and hotplug["prior"]
+                 and hotplug["after"] == undo["prior"]
+                 and hotplug["after"] == {k: v % 2 for k, v in hotplug["prior"].items()},
+                 "worker CPU and interrupt assignments")
+            row["channels"] = len(hotplug["prior"])
+            row["moved_channels"] = sum(v >= 2 for v in hotplug["prior"].values())
             need(config["session"] == session.name and config["boot"] == worker
                  and config["worker"] == A and config["cpu"] == 2 and config["online"] == "0-1"
                  and config["template_sha256"] == config["patch"]["sha256"]

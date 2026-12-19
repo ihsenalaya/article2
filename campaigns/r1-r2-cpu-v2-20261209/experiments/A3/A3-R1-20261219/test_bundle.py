@@ -38,6 +38,10 @@ def session(root, seq, hold=False):
         pre = dict(hosts={b.A: {"boot": worker}, b.PILOT: {"boot": pilot}},
                    worker_boot=worker, pilot_boot=pilot, baseline=baseline)
         write(folder/"preflight.json", pre)
+        write(folder/"cpu-limit.json", dict(boot=worker,operation="limit",online_before="0-7",
+              online_after="0-1",prior={"x":6},after={"x":0}))
+        write(folder/"cpu-restore.json", dict(boot=worker,operation="restore",online_before="0-1",
+              online_after="0-7",prior={"x":0},after={"x":6}))
         write(folder/"setup.json", dict(session=folder.name, cpu=2, online="0-1", boot=worker, worker=b.A,
                                         template_sha256="b", flags=["--lsm-path=/dev/null"],
                                         patch=dict(uid="id", original="a", sha256="b")))
