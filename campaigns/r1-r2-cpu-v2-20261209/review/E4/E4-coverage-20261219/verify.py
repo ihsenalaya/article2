@@ -22,7 +22,7 @@ def need(ok, what):
 
 def get(name):
     path = name if name.startswith("artifacts/") else CAMP + name
-    raw = subprocess.check_output(["git", "show", REV + ":" + path])
+    raw = subprocess.check_output(["git", "cat-file", "blob", REV + ":" + path])
     sources[path] = hashlib.sha256(raw).hexdigest()
     return raw.decode("utf-8-sig")
 
