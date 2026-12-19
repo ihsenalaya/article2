@@ -11,7 +11,31 @@ P = ROOT.parents[2] / "protocol/E10-owner-P1"
 sys.path.insert(0,str(P))
 from owner import CONTEXT, check, decode, digest, read, sha, wire
 
+def verify_preflight():
+    pre = read(ROOT/"P2-preflight.json")
+    check(pre["scope"]=="E10-P2" and pre["stage"]=="offline preparation"
+          and pre["formal_cases_added"]==pre["hardware_cases"]==pre["historical_repetitions_added"]==0,
+          "P2 preflight is not a measurement")
+    for folder, pins in ((ROOT,pre["files"]), (P,pre["protocol_sha256"])):
+        for f, h in pins.items():
+            check(Path(f).name==f and sha((folder/f).read_bytes())==h, f)
+    checks=read(ROOT/"P2-simulation.json")
+    labels=checks["checks"]
+    tests=(ROOT/"P2-bootstrap.log").read_text().splitlines()
+    calls=(ROOT/"P2-integration.log").read_text().splitlines()
+    check(checks["tests_passed"]==len(set(labels))==len(labels)==74 and
+          {"wrong GPU","clock veto","dead owner","stopped is not deallocated",
+           "no cloud queue traffic","P1 hash substitution"} <= set(labels), "simulation log")
+    check(len([l for l in tests if l.endswith(" ... ok")])==36 and tests[-1]=="OK",
+          "bootstrap tests")
+    check(calls[:6]==[f"simulated controller {i} pass" for i in range(2,8)]
+          and len(set(calls[6:]))==12 and len(calls)==18 and "rejected unexpected-map" in calls and
+          all(l.startswith("rejected ") for l in calls[6:]), "controller simulation")
+    check(pre["simulated"]==dict(paths=6,bootstrap_and_rollout=36,lease_checks=74,rejected_mutations=12),
+          "preflight counts")
+
 def replay(opa=None):
+    verify_preflight()
     f = read(ROOT/"freeze.json")
     plan = read(ROOT/"plan.json")
     cases = read(P/"cases.json")
