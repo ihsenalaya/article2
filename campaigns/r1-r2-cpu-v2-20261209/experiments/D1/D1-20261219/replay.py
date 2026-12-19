@@ -103,7 +103,9 @@ def process(folder,req,result):
                 issued=shot["issued"][n]
                 need(issued["pod_uid"]==row["uid"] and
                      issued["obj"]["metadata"]["uid"]==row["decision_uid"],"fresh issue")
+                applied=list(map(str,s.get("appliedCgroupIDs",[])))
                 row.update(issuer_pod_uid=issued["pod_uid"],decision=s.get("decision"),
+                           listed_groups="|".join(applied),report_in_applied=str(row["reported_group"]) in applied,
                            verification=s.get("verificationStatus"),reason=" | ".join(q["reason"] for q in cond),
                            message=" | ".join(q.get("message","") for q in cond))
                 details.append(row)

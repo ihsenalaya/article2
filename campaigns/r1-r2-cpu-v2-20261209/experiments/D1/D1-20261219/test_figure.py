@@ -9,7 +9,8 @@ import figure
 
 def fixtures():
     return [dict(tool=tool, placement=placement, rep=i, identity=True, allowed_pair=True,
-                 policy_pair=True, linked_pair=True if tool == "runtimeguard" else None)
+                 policy_pair=True, linked_pair=True if tool == "runtimeguard" else None,
+                 observed_pair=True if tool == "tetragon" else None)
             for placement in ("same", "move") for tool in ("runtimeguard", "tetragon")
             for i in range(1, 11)]
 
@@ -31,12 +32,13 @@ class FigureTests(unittest.TestCase):
             self.assertTrue(before["summary.pdf"].startswith(b"%PDF-"))
             self.assertNotIn(b"<image", before["summary.svg"])
             labels = cells(dest)
-            self.assertEqual(len(labels), 16)
+            self.assertEqual(len(labels), 20)
             for placement in ("same", "move"):
                 for tool in ("runtimeguard", "tetragon"):
                     prefix = f"{placement}-{tool}-"
-                    for key in ("identity", "allowed_pair", "policy_pair", "linked_pair"):
-                        if key == "linked_pair" and tool == "tetragon":
+                    for key in ("identity", "allowed_pair", "policy_pair", "linked_pair", "observed_pair"):
+                        if ((key == "linked_pair" and tool == "tetragon") or
+                            (key == "observed_pair" and tool == "runtimeguard")):
                             self.assertIn("Not applicable.", labels[prefix+key])
                             self.assertNotIn("of 10", labels[prefix+key])
                         else:
@@ -53,6 +55,9 @@ class FigureTests(unittest.TestCase):
             if row["placement"] == "same" and row["tool"] == "tetragon":
                 row["identity"] = row["rep"] < 6
                 row["allowed_pair"] = row["rep"] != 1
+                row["observed_pair"] = row["rep"] not in (1, 4)
+            if row["placement"] == "move" and row["tool"] == "tetragon":
+                row["observed_pair"] = False
         with TemporaryDirectory() as work:
             dest = Path(work)
             figure.render(rows, dest)
@@ -63,6 +68,9 @@ class FigureTests(unittest.TestCase):
             self.assertIn("Not applicable.", labels["move-tetragon-linked_pair"])
             self.assertIn("8 of 10 pairs. Absent in repetitions 2, 9.", labels["move-runtimeguard-policy_pair"])
             self.assertIn("10 of 10", labels["same-runtimeguard-policy_pair"])
+            self.assertIn("8 of 10 pairs. Absent in repetitions 1, 4.", labels["same-tetragon-observed_pair"])
+            self.assertIn("0 of 10", labels["move-tetragon-observed_pair"])
+            self.assertIn("Not applicable.", labels["move-runtimeguard-observed_pair"])
 
     def test_print_bounds_and_description(self):
         with TemporaryDirectory() as work:
@@ -71,14 +79,15 @@ class FigureTests(unittest.TestCase):
             root = ElementTree.parse(dest / "summary.svg")
             description = root.findtext("{*}desc")
             for term in ("authorised reads", "no evidence about refusals", "RuntimeGuard", "Tetragon",
-                         "worker", "34-byte marker", "report linkage"):
+                         "worker", "34-byte marker", "report linkage", "file-open events",
+                         "active, verified policy", "enabled observer", "Pod UID and container ID"):
                 self.assertIn(term, description)
-            self.assertEqual(description.count("Observed in 10 of 10 pairs."), 14)
+            self.assertEqual(description.count("Observed in 10 of 10 pairs."), 16)
             for node in root.iterfind(".//{*}text"):
                 size, x, y = (float(node.get(k)) for k in ("font-size", "x", "y"))
                 self.assertGreaterEqual(size, 20)
                 self.assertLess(y+size/3, figure.HEIGHT)
-                if x < figure.CENTRES[0]-103 and 279 < y < 753:
+                if x < figure.CENTRES[0]-103 and figure.BODY_TOP < y < figure.BODY_END:
                     font = "D1-bold" if node.get("font-weight") == "700" else "D1"
                     end = x+figure.pdfmetrics.stringWidth(node.text, font, size)
                     self.assertLessEqual(end, figure.CENTRES[0]-103-20)
@@ -87,13 +96,17 @@ class FigureTests(unittest.TestCase):
         rows = fixtures()
         missing = dict(rows[0])
         del missing["policy_pair"]
+        missing_event = dict(rows[10])
+        del missing_event["observed_pair"]
         with TemporaryDirectory() as work:
             dest = Path(work)
             invalid = [rows[:-1], rows+[rows[0]], rows[1:]+[rows[-1]], rows[1:]+[missing],
-                       [*rows[:10], dict(rows[10], linked_pair=False), *rows[11:]]]
+                       [*rows[:10], dict(rows[10], linked_pair=False), *rows[11:]],
+                       [*rows[:10], dict(rows[10], observed_pair=None), *rows[11:]],
+                       [*rows[:10], missing_event, *rows[11:]]]
             for field, value in [("tool", "other"), ("placement", "other"), ("rep", True), ("rep", 11),
                                  ("identity", 1), ("allowed_pair", None), ("policy_pair", "True"),
-                                 ("linked_pair", None)]:
+                                 ("linked_pair", None), ("observed_pair", False)]:
                 invalid.append(rows[1:]+[dict(rows[0], **{field:value})])
             for bad in invalid:
                 with self.assertRaises(ValueError):

@@ -11,15 +11,19 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
 
-WIDTH, HEIGHT = 1400, 858
+WIDTH = 1400
+BODY_TOP, ROW_HEIGHT = 281, 118
 LEFT, RIGHT = 42, WIDTH-42
 INK, MUTED, GRID = "#162d42", "#41586a", "#c5d4de"
 BLUE, STRIPE, PAPER = "#194f77", "#f0f5f8", "#ffffff"
 TITLE = "Functional observations after Pod recreation"
+POLICY_NOTE = ("RuntimeGuard requires an active, verified policy. "
+               "Tetragon requires an enabled observer on the assigned worker.")
 DESCRIPTION = ("Forty same-name Pod pairs. The first Pod runs on A and the replacement on A or B. "
                "Each tool contributes ten pairs per placement. The strips show repetitions 1 to 10 "
                "from left to right. A filled square means observed and an outlined square with a dash "
-               "means not observed. Signed report linkage applies to RuntimeGuard only. "
+               "means not observed. " + POLICY_NOTE + " Signed report linkage applies to RuntimeGuard only. "
+               "Matching file-open events apply to Tetragon only. "
                "The authorised reads provide no evidence about refusals.")
 PLACEMENTS = {"same": "Same worker (A to A)", "move": "Different worker (A to B)"}
 TOOLS = {"runtimeguard": "RuntimeGuard", "tetragon": "Tetragon"}
@@ -29,9 +33,13 @@ REPS = range(1, 11)
 PROPERTIES = {
     "identity": ("New identities", "New Pod UID, container and", "cgroup on the target worker."),
     "allowed_pair": ("Marker read", "Both authorised reads return", "the expected 34-byte marker."),
-    "policy_pair": ("Active policy", "An active policy is confirmed", "for this tool at both readings."),
+    "policy_pair": ("Policy status", "Both Pods meet the policy", "check for their tool."),
     "linked_pair": ("Linked reports", "Both signed reports link to", "their respective policies."),
+    "observed_pair": ("File-open events", "Each read has an event with", "its Pod UID and container ID."),
 }
+EXCLUSIVE = {"linked_pair": "runtimeguard", "observed_pair": "tetragon"}
+BODY_END = BODY_TOP + len(PROPERTIES)*ROW_HEIGHT
+HEIGHT = BODY_END + 105
 
 
 def register_fonts():
@@ -105,9 +113,9 @@ def _index(rows):
         for field in PROPERTIES:
             if field not in row:
                 raise ValueError(f"Missing {field} at {key}")
-            if field == "linked_pair" and tool == "tetragon":
+            if field in EXCLUSIVE and tool != EXCLUSIVE[field]:
                 if row[field] is not None:
-                    raise ValueError("Tetragon linked_pair must be None")
+                    raise ValueError(f"{TOOLS[tool]} {field} must be None")
             elif type(row[field]) is not bool:
                 raise ValueError(f"Expected a boolean for {field} at {key}")
         table[key] = row
@@ -175,19 +183,19 @@ def _draw(table):
     d.line(LEFT, 279, RIGHT, 279)
 
     for i, (field, (title, first, second)) in enumerate(PROPERTIES.items()):
-        top = 281+i*118
+        top = BODY_TOP+i*ROW_HEIGHT
         if i % 2:
-            d.rect(LEFT, top, RIGHT-LEFT, 118, STRIPE)
+            d.rect(LEFT, top, RIGHT-LEFT, ROW_HEIGHT, STRIPE)
         d.text(LEFT+9, top+34, title, 24, INK, True)
         d.text(LEFT+9, top+63, first, 21, MUTED)
         d.text(LEFT+9, top+90, second, 21, MUTED)
         for centre, (placement, tool) in zip(CENTRES, COLUMNS):
             key = field, placement, tool
             _cell(d, centre, top, key, *cells[key])
-    d.line(872, 244, 872, 753)
-    d.line(LEFT, 754, RIGHT, 754)
-    d.text(LEFT, 794, "Each count uses ten pairs from one tool and placement. Signed report linkage applies only to RuntimeGuard.", 21, MUTED)
-    d.text(LEFT, 827, "The observations cover authorised reads only. They provide no evidence about access refusals.", 21, MUTED)
+    d.line(872, 244, 872, BODY_END)
+    d.line(LEFT, BODY_END+1, RIGHT, BODY_END+1)
+    d.text(LEFT, BODY_END+41, POLICY_NOTE, 21, MUTED)
+    d.text(LEFT, BODY_END+74, "The observations cover authorised reads only. They provide no evidence about access refusals.", 21, MUTED)
     return d.finish()
 
 
