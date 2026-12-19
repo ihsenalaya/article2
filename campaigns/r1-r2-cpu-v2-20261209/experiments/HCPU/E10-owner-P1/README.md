@@ -423,3 +423,52 @@ the restricted controller, guest guide, and offline tools. Run it once per
 generation with `adapter_bundle_p7_test.py --controller DIR --guide FILE
 --tools DIR --generation N`. Full independent replay of private observations
 requires the archived originals and preselected trust anchors.
+
+### P7 closure
+
+The [P7 session record](P7-session.json) documents an activation incident.
+The guest completed preparation, then a command in the controller diagnostic
+stage returned 255. The outer activation script exited with status 75.
+The snapshot showed both controllers ready with zero restarts. It does
+not identify the failing command. No diagnostic Pod or application case
+was issued. Case 2 therefore keeps the P6 incident as its latest attempt.
+
+The restoration command returned zero and the two image and executable
+identities matched the previous baseline. The separate closing comparison
+was never reached, so the supervisor did not certify full closure. Both the
+Azure instance view and the independent observer confirmed deallocation.
+The measured interval was 259.69 seconds, or USD 0.5035 at USD 6.98/hour.
+Total estimated compute through P7 was USD 4.5180.
+
+## Preparing subsequent sessions
+
+The [updated controller](../../../protocol/E10-owner-P1/r214_preflight.py)
+runs the read-only payload scan alongside identification and device
+diagnostics. Only successful completion of both paths permits the switch
+to the application profile. The guest still checks the current runtime
+image reference, file inventory, GPU status, secure boot and TPM device.
+Fresh per-request evidence and the independent shutdown observer remain
+mandatory.
+
+The [recorded verification intervals](preflight-performance.json) were
+235 seconds in P4 and 227 seconds in P6. Of the latter, approximately
+97 seconds were spent on the image and 130 seconds on the model and
+host checks. The two device probes took an additional 76 seconds. P7 failed earlier, so it provides no measurement of this
+optimization. The first run reads the full image and model. The controller
+can reuse a large file on later runs only if the expected digest, size,
+VM and verifier scope, manifest and kernel fs-verity measurement agree.
+If fs-verity is unavailable, the file is hashed again. No filesystem
+feature is enabled by the controller. The controller records scan duration, wait time, cache hits and bytes
+reused. Device-only probes may overlap with file reads. No model launch
+may overlap with verification.
+
+Use [r214_stage.configure](../../../protocol/E10-owner-P1/r214_stage.py)
+on the fresh controller directory before creating the asset archive.
+Pass the generated series, manager and rollout source texts. Package the
+returned entry points and the installed modules together, then freeze
+their hashes. The stage rejects an already sealed directory. A failed
+command reports its code location without exposing command arguments.
+Run `python3 -B -m unittest -q r214_preflight_test` in the protocol directory
+for the [offline tests](../../../protocol/E10-owner-P1/r214_preflight_test.py).
+These tests simulate immutable measurements and use disposable files.
+They provide no GPU timing or additional hardware result.

@@ -198,6 +198,36 @@ def check_p7():
                   r["pin_checks"] == 9 and r["stale_checks"] == 3, "P7 generation replay")
 
 
+
+    session = read(ROOT/"P7-session.json")
+    check(session["scope"] == "E10-P7" and
+          session["preflight_sha256"] == sha((ROOT/"P7-preflight.json").read_bytes()) and
+          session["controller_manifest_sha256"] == pre["private_source_manifest_sha256"] and
+          session["diagnostic_pods"] == session["formal_reservations"] ==
+          session["formal_verified_by_driver"] == 0 and not session["attempts"],
+          "P7 has no formal result")
+    check(session["error"] == dict(activation_exit=75, cause="command-failed", code=255,
+          root_cause_confirmed=False, stage="diagnostics") and session["controller_exit"] == 1
+          and session["restoration_rc"] == 0 and session["closed_rc"] is None
+          and session["previous_restoration_confirmed"] is session["original_images_and_binaries_matched"] is True
+          and session["operational_success"] is session["driver_closed"] is session["supervisor_restored"] is False,
+          "P7 activation or restoration record")
+    events, ops = session["events"], session["operations"]
+    off = events[-1]
+    check(events[0]["event"] == "reserved" and events[0]["cap"] <= pre["utc_ceiling"] and
+          [e["event"] for e in events].count("start-request") == 1 and
+          all(e["event"] not in ("stage", "reserved-model", "model-complete") for e in events) and
+          off["event"] == "off" and off["at"] < events[0]["cap"] and
+          ops[-1]["event"] == "confirmed" and any(op.get("status") == "PowerState/running" for op in ops) and
+          off["state"] == ops[-1]["status"] == session["independent_state"] ==
+          session["view"]["status"] == "PowerState/deallocated", "P7 release")
+    previous = read(ROOT/"P6-session.json")["estimate_p1_to_p6_usd"]
+    check(0 < off["seconds"] <= pre["duration_seconds"] and session["hourly_usd"] == 6.98 and
+          round(off["seconds"] * session["hourly_usd"] / 3600, 4) == off["computeUSD"] and
+          round(previous + off["computeUSD"], 4) == session["estimate_p1_to_p7_usd"],
+          "P7 estimated compute")
+
+
 def check_history(table):
     p4=read(ROOT/"P4-incident.json")
     path=ROOT/"02/incident.json"
