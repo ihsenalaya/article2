@@ -52,13 +52,54 @@ def check():
     need((HERE/"roster.csv").read_bytes()==design.plan(),"roster drift")
 
 
+def current_agents(hosts):
+    baseline=lab.ready(hosts)
+    if not baseline:
+        return
+    live={}
+    for n,item in baseline['agents'].items():
+        raw=ssh(n,"sudo -n crictl --runtime-endpoint unix:///run/containerd/containerd.sock ps -o json")
+        found=[c for c in json.loads(raw)["containers"] if "containerd://"+c["id"]==item["cid"] and
+               c["state"]=="CONTAINER_RUNNING" and c["metadata"]==dict(name="agent",attempt=item["restarts"])]
+        if len(found)!=1:
+            return
+        live[n]={k:found[0][k] for k in ("id","state","createdAt","metadata")}
+    return dict(baseline=baseline,live=live,utc=time.time())
+
+
+def reference():
+    file=out/"admitted.json"
+    return verify.load(file if file.exists() else out/"setup.json")["baseline"]
+
+
+def confirm_boot():
+    if (out/"admitted.json").exists() or session!="20261219T092550Z-split":
+        return
+    prior=history()
+    need(len(prior)==1 and prior[0]["id"]=="f5d32700c1aa" and prior[0]["status"]=="held"
+         and prior[0]["reason"]=="ValueError host drift","admission only before first workload")
+    record=lab.wait(lambda:current_agents(verify.load(out/"hosts.json")),120)
+    old=reference()
+    new=record["baseline"]
+    for field in ("versions","manager"):
+        need(old[field]==new[field],"changed "+field)
+    for n in workers:
+        a,b=old["agents"][n],new["agents"][n]
+        need(all(a[k]==b[k] for k in ("uid","image")) and a["restarts"]+1==b["restarts"] and
+             a["cid"]!=b["cid"] and int(record["live"][n]["createdAt"])>prior[0]["end"]*1e9,"boot status")
+    need(new==lab.ready(verify.load(out/"hosts.json")),"admission unstable")
+    save(out/"admitted.json",record)
+    clocks_legacy.sample(workers,out,"readmission")
+    beat("current agent identities confirmed against CRI before first workload")
+
+
 def prep():
     check()
     beat("waiting for current boots and clock synchronization")
     with cf.ThreadPoolExecutor(4) as pool:
         hosts=dict(zip(roles,pool.map(lab.host,roles)))
     save(out/"hosts.json",hosts)
-    before=lab.wait(lambda:lab.ready(hosts),290,4)
+    before=lab.wait(lambda:current_agents(hosts),290,4)["baseline"]
     check()
     beat("baseline workers and controller ready")
     workload={}
@@ -138,7 +179,7 @@ p.rmdir()"""
             perform(n,remove)
     def baseline():
         check=lab.wait(lambda:lab.ready(verify.load(out/"hosts.json")),150)
-        need(check==verify.load(out/"setup.json")["baseline"],"baseline drift")
+        need(check==reference(),"baseline drift")
         return check
     perform("baseline",baseline)
     save(out/"restored.json",dict(restored=not errors,errors=errors,observations=states,utc=time.time()))
@@ -233,7 +274,7 @@ def measure(folder,req,side,agents):
 
 def acquire(folder,req,agents):
     check()
-    need(lab.ready(verify.load(out/"hosts.json"))==verify.load(out/"setup.json")["baseline"],"host drift")
+    need(lab.ready(verify.load(out/"hosts.json"))==reference(),"host drift")
     ns=req["namespace"]
     need(not lab.owned(ns,session) and not lab.view(T,req),"namespace occupied")
     struct=dict(apiVersion="v1",kind="Namespace",metadata=dict(name=ns,labels={"d1fn-owner":session}))
@@ -313,6 +354,7 @@ def attempt(tool,kind,phase,agents=None):
 
 def collect():
     pending()
+    confirm_boot()
     for tool in design.TOOLS:
         remaining=[kind for kind in design.KIND if not any(r["tool"]==tool and r["kind"]==kind and
                    r["status"]=="complete" and r["phase"]=="study" for r in history())]
