@@ -306,11 +306,17 @@ def cleanup(folder,slot):
     assert reply['binding_absent'],'live cgroup remained'
     resources={}
     for resource in ('pods','runtimesecuritypolicies','aiplacementdecisions','runtimeplacementevidences'):
-        where='-n '+ns if resource!='runtimeplacementevidences' else '-n aiops-system'
-        response=json.loads(kub(f'get {resource} {where} -ojson'))
+        scope=ns if resource!='runtimeplacementevidences' else 'aiops-system'
+        prefix='/api/v1' if resource=='pods' else '/apis/aiops.imperium.io/v1alpha1'
+        path=f'{prefix}/namespaces/{scope}/{resource}'
+        # A generic kubectl List can lose the API list resourceVersion.
+        # Keep the original API metadata, even on a completely empty collection.
+        response=json.loads(kub(f'get --raw {path}'))
+        assert response['kind'].endswith('List') and not response['metadata'].get('continue')
         others=[v['metadata']['uid'] for v in response['items'] if resource!='runtimeplacementevidences' or
                 v.get('spec',{}).get('targetRef',{}).get('namespace')==ns or v['metadata']['name'] in slot['names']]
-        resources[resource]=dict(rv=response['metadata']['resourceVersion'],matches=others)
+        resources[resource]=dict(rv=response['metadata']['resourceVersion'],matches=others,path=path,
+                                  kind=response['kind'],metadata=response['metadata'],items=len(response['items']))
     assert not any(v['matches'] for v in resources.values()),'cleanup incomplete'
     save(folder/'cleanup.json',dict(requested=requested,checked=stamp(),resources=resources,
                                   binding_probe='cleanup-'+str(i)+'.json',namespace=ns))
