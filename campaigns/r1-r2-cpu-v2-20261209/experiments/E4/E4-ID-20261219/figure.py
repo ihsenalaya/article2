@@ -11,22 +11,31 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
 
-WIDTH, HEIGHT = 1400, 1092
+WIDTH, HEIGHT = 1400, 1315
 LEFT, RIGHT = 42, WIDTH-42
 INK, MUTED, GRID = "#162d42", "#41586a", "#c5d4de"
 BLUE, PAPER, OCHRE = "#174f79", "#ffffff", "#ad420b"
 LIGHT, STRIPE = "#e3f0f7", "#f4f7f9"
 TITLE = "Identity changes across 80 observation pairs"
-DESCRIPTION = ("Twenty pairs in each of four conditions. Panel A distinguishes the expected state "
-               "from observed counts of stable, changed and missing identities. Panel B counts pairs "
-               "of signed reports and pairs linked to their policies. Each strip runs from pair 1 to 20.")
+DESCRIPTION = ("The cross-worker group is descriptive after a failed pilot. Twenty pairs per condition compare Pod recreation on the same worker, a container "
+               "restart, an added ephemeral container and Pod recreation on the other worker. "
+               "Panel A shows expected states and counts of stable, changed and missing identities. "
+               "Panel B counts signed and linked report pairs. Linking requires matching Pod identity, "
+               "policy generation and signed hashes. The final rows independently check whether each "
+               "observed leaf occurs in the policy's applied cgroup list and whether each report names "
+               "that leaf in its single cgroup field. Strips run from repetition 1 to 20.")
 
 # Booleans indicate a change, in the order of the five identity fields below.
 IDENTITIES = (("uid_changed", "Pod UID"), ("node_changed", "Worker node"),
               ("container_changed", "Container ID"), ("cgroup_changed", "cgroup leaf"),
               ("policy_changed", "Policy object UID"))
-REPORTS = (("signed_pair", "Both signed"), ("linked_pair", "Both linked"))
+REPORTS = (("signed_pair", "Both signed"), ("linked_pair", "Both linked"),
+           ("both_applied_leaf", "Leaf in both lists"),
+           ("both_reports_select_leaf", "Leaf in both reports"))
 FIELD_TITLES = dict(IDENTITIES + REPORTS)
+FIELD_TITLES.update(signed_pair="Both reports signed", linked_pair="Both reports linked",
+                    both_applied_leaf="Each policy list includes its observed cgroup leaf",
+                    both_reports_select_leaf="Each report names its observed cgroup leaf")
 CONDITIONS = {
     "same": ("Recreate on A", "Same name on A", (True, False, True, True, True)),
     "restart": ("Restart", "Same Pod on A", (False, False, True, True, False)),
@@ -189,9 +198,9 @@ def _drawing(indexed):
     d.text(LEFT, 726, "The restart compares successive workload containers. The ephemeral case compares the original and added containers.",
            21, MUTED)
 
-    _panel(d, 786, "B", "Paired reports",
+    _panel(d, 786, "B", "Paired reports and policies",
            ((True, "Yes"), (False, "No"), (None, "Missing")))
-    d.text(LEFT, 862, "Report property", 21, MUTED, True)
+    d.text(LEFT, 862, "Pair property", 21, MUTED, True)
     for x, (title, _, _) in zip(COLUMNS, CONDITIONS.values()):
         d.text(x+119, 831, title, 24, INK, True, "middle")
         for offset, label in ((24, "Yes"), (105, "No"), (195, "Missing")):
@@ -201,17 +210,25 @@ def _drawing(indexed):
         y = 908+76*i
         if i % 2:
             d.rect(LEFT, y-27, RIGHT-LEFT, 73, STRIPE)
-        d.text(LEFT+4, y+10, name, 23, INK, True)
+        d.text(LEFT+4, y+10, name, 22, INK, True)
         for x, kind in zip(COLUMNS, CONDITIONS):
             values = [indexed[kind, rep][key] for rep in REPETITIONS]
             _cell(d, x, y, kind, key, values)
-    d.line(LEFT, 1028, RIGHT, 1028)
-    d.text(LEFT, 1065, "A pair is linked when each report matches the UID and generation of its corresponding policy.", 21, MUTED)
+    d.line(LEFT, 1180, RIGHT, 1180)
+    d.text(LEFT, 1216, "Linking requires both reports to match the Pod identity, policy generation and signed hashes for each observation.",
+           21, MUTED)
+    d.text(LEFT, 1249, "The last two rows independently check each leaf against the policy’s applied list and the report’s single cgroup field.",
+           21, MUTED)
+    d.text(LEFT, 1282, "The A to B group is descriptive only. Its pilot failed the policy linkage check.", 21, INK, True)
     return d.finish()
 
 
 def render(rows, dest):
-    """Write summary.svg and summary.pdf from 80 pairs, with explicit None for missing observations."""
+    """Write summary.svg and summary.pdf from 80 pairs, with explicit None for missing observations.
+
+    The caller supplies both_applied_leaf and both_reports_select_leaf independently.
+    Each refers to the observed leaf for each member of the pair, which can differ.
+    """
     svg, pdf = _drawing(_index(rows))
     dest = Path(dest)
     (dest / "summary.svg").write_bytes(svg)

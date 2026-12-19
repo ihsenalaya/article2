@@ -49,10 +49,18 @@ def detail(state,r):
     t=state["reports"][n]
     groups={str(i) for i in pol["status"].get("appliedCgroupIDs",[])}
     leaves={o["container"]:str(o["leaf_id"]) for o in state["scope"]["entries"] if o["name"]==n}
-    r.update(token_canonical_sha256=state["issued"][n]["canonical_sha256"],
+    prior=state["pods"][n]["status"]["containerStatuses"][0].get("lastState",{}).get("terminated",{})
+    status=pol["status"]
+    reasons=[x.get("reason","") for x in status.get("conditions",[]) if x.get("type")=="Verified"]
+    r.update(policy_decision=status.get("decision"),verification_status=status.get("verificationStatus"),
+             verification_reason="|".join(reasons),report_generation_value=t["status"].get("policyGeneration"),
+             prior_main_cid=prior.get("containerID"),prior_main_exit=prior.get("exitCode"),
+             prior_main_reason=prior.get("reason"),
+             token_canonical_sha256=state["issued"][n]["canonical_sha256"],
              payload_sha256=state["issued"][n]["payload_sha256"],
              report_resource_match=(t["metadata"]["name"]==r["policy_name"] and
                                     bool(r["report_uid"]) and bool(r["report_rv"])),
+             report_group_listed=str(r["reported_group"]) in groups,listed_groups=len(groups),
              workload_leaf=leaves["workload"],applied_workload=leaves["workload"] in groups,
              applied_live_leaves=set(leaves.values()).issubset(groups),
              report_workload=str(r["reported_group"])==leaves["workload"],
@@ -66,6 +74,8 @@ def audit_rows(match,stats):
     for pair in match:
         x,y=[selected[(pair["name"],s)] for s in ("first","second")]
         yield dict(kind=pair["kind"],rep=pair["rep"],attempt=pair["attempt"],
+            completed_restart=(y["prior_main_cid"]==x["main_cid"] and y["prior_main_exit"]==0 and
+                               y["prior_main_reason"]=="Completed") if pair["kind"]=="restart" else None,
             report_uid_changed=x["report_uid"]!=y["report_uid"],
             both_agree=x["agreements"] and y["agreements"],
             combined=pair["lifecycle"] and pair["linked_pair"] and x["agreements"] and y["agreements"],
@@ -161,6 +171,7 @@ def analyze(root,dest):
             need((kind=="move")==session.name.endswith("-split"),"worker set")
             need(info["phase"]=="pilot" or kind in pilots,"pilot needed")
             attempts.append({k:v for k,v in info.items() if k!="sources"})
+            need(verify.load(folder/"cleanup.json")["cleared"],"cleanup")
             if info["status"]!="complete":
                 need(info["status"]=="held" and info["reason"],"unclassified")
                 if (folder/"measurement-review.json").exists():
@@ -176,7 +187,6 @@ def analyze(root,dest):
                     consumed.update(s["uid"] for s in records)
                     details.extend(records)
                 continue
-            need(verify.load(folder/"cleanup.json")["cleared"],"cleanup")
             need((folder/"retired.json").exists()==(kind in ("same","move")),"retirement")
             match,stats=verify.replay(folder)
             verify_receipts(folder,stats,setup)
@@ -211,12 +221,35 @@ def analyze(root,dest):
     for kind in design.KIND:
         group=[r for r in pairs if r["kind"]==kind]
         totals.append(dict(kind=kind,pairs=len(group),**{k:sum(r[k] for r in group) for k in keys}))
+    for row in [*pairs,*audit,*details,*totals]:
+        row["pilot_linkage_pass"]=row["kind"] not in descriptive
+    groups=[]
+    for kind in design.KIND:
+        for side in ("first","second"):
+            states=[r for r in main if r["kind"]==kind and r["side"]==side]
+            fields=("active","signature","linked","agreements","applied_leaf","applied_workload",
+                    "applied_live_leaves","report_leaf","report_workload","reported_live_leaf","report_group_listed")
+            groups.append(dict(kind=kind,side=side,pilot_linkage_pass=kind not in descriptive,states=len(states),live_leaves=sum(r["live_leaves"] for r in states),
+                               **{k:sum(r[k] for r in states) for k in fields}))
+    verdicts=[]
+    for kind in design.KIND:
+        for side in ("first","second"):
+            facts=("mode","policy_decision","verification_status","verification_reason","authorization",
+                   "conformance","linked","signed_hashes","generation","report_generation_value")
+            rows=[r for r in main if r["side"]==side and r["kind"]==kind]
+            categories=sorted({tuple(r[k] for k in facts) for r in rows},key=str)
+            for values in categories:
+                members=sorted(r["name"][-2:] for r in rows if tuple(r[k] for k in facts)==values)
+                verdicts.append(dict(kind=kind,side=side,n=len(members),**dict(zip(facts,values)),
+                                     repetitions=" ".join(members)))
     summary=dict(study="E4-ID",security_trials_credited=0,pairs=len(pairs),states=len(main),
                  pods=len({r["uid"] for r in main}),policies=len({r["policy_uid"] for r in main}),
                  reports=sum(r["signature"] for r in main),modes=dict(Counter(r["evidence_mode"] for r in main)),
                  lifecycle=sum(r["lifecycle"] for r in pairs),linked=sum(r["linked_pair"] for r in pairs),
                  pilots=sum(a["phase"]=="pilot" and a["status"]=="complete" for a in attempts),
                  combined=sum(r["combined"] for r in audit),
+                 primary_pilot_pairs=sum(r["pilot_linkage_pass"] for r in audit),
+                 primary_pilot_combined=sum(r["combined"] and r["pilot_linkage_pass"] for r in audit),
                  both_reports_select_leaf=sum(r["both_reports_select_leaf"] for r in audit),
                  all_live_leaves_listed=sum(r["all_live_leaves_listed"] for r in audit),
                  descriptive_conditions=sorted(descriptive),
@@ -225,10 +258,14 @@ def analyze(root,dest):
                  elapsed_s=sum(r["elapsed_s"] for r in logs),estimate_usd=sum(r["estimate_usd"] for r in logs))
     dest.mkdir()
     for name,rows in [("reservations",logs),("clocks",clocks),("attempts",attempts),("pairs",pairs),
-                      ("states",details),("agreement",audit),("counts",totals)]:
+                      ("states",details),("groups",groups),("verdicts",verdicts),("agreement",audit),("counts",totals)]:
         table(dest/(name+".csv"),rows)
     (dest/"closure.json").write_bytes(json.dumps(summary,indent=2,sort_keys=True).encode()+b"\n")
-    figure.render(pairs,dest)
+    marks=[]
+    for pair,row in zip(pairs,audit,strict=True):
+        need(order(pair)==order(row) and pair["attempt"]==row["attempt"],"figure roster")
+        marks.append(dict(pair,both_reports_select_leaf=row["both_reports_select_leaf"]))
+    figure.render(marks,dest)
     return summary
 
 
