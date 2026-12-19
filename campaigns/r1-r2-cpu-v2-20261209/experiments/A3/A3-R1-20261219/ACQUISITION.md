@@ -17,3 +17,18 @@ Before retrying, the log reader was changed to accept the API's negotiated log f
 The repeated one-Pod pilot `36e2c5127e50` and the 50-Pod pilot `53b2c09a2233` were each re-read from the closed archive before the first formal wave. All 51 UIDs had a matching API and CRI log on the first API read, a worker-side container creation notification, both task notifications, the cgroup creation and launcher execution records, the main entry, first check, policy readiness and release timestamps. The one-Pod case had generation 2. At 50 Pods, 49 had generation 1 and one had generation 2, all verified for their respective UIDs. The corrected test of current generation is necessary even within a single wave.
 
 The [calibration record](sessions/20261219T064944Z-solo/calibrated.json) lists only the two accepted pilots. The [first formal controller revision](https://github.com/ihsenalaya/article2/tree/7e17432b65c223280f3dd0509e2db1d19f858001/campaigns/r1-r2-cpu-v2-20261209/experiments/A3/A3-R1-20261219) supersedes the pilot controller identified by the initial session admission. Each plan records the controller, verifier, pilot and worker source hashes. The measured workload, interval, observer clocks, launcher executable, cluster images and CPU configuration are identical to the accepted calibration. The pilot values do not enter the primary tables.
+
+## Primary position 13, first attempt
+
+The [initial attempt](sessions/20261219T064944Z-solo/attempts/98e3d0057212/) at the third 50-Pod series produced 50 launcher logs and 50 running workloads. The controller halted enrollment at the identity check before clearing the namespace. The archived [result](sessions/20261219T064944Z-solo/attempts/98e3d0057212/result.json) records the failed check. The Pod ending in `-001` has UID `49ee8f5f-9275-48e3-a553-b17405b51bd5`. The two observations identify the same policy UID `5b8c8912-8e5f-495d-87af-cfc7dfdf89d3`.
+
+| Event for this Pod | Generation | Worker RAW ns |
+| --- | ---: | ---: |
+| Readiness recorded by launcher, empty binding UID | 1 | 988484108303 |
+| First check | 1 | 990066046531 |
+| Release decision on the first query | 1 | 990103148621 |
+| Readiness observed in the later policy with matching Pod binding | 2 | 998693430465 |
+
+The [launcher's readiness check](launcher/main.go) requires the applied generation and the condition generation to match the policy read in that query. The release record shows agreement at generation 1 and a margin of 1,619.040318 ms against that generation. The generation 2 readiness timestamp is 8,590.281844 ms after the release decision. A margin computed by substituting that later timestamp would mix generations. The observation prevents a claim of release after **UID-bound** readiness across every attempted start. It does not time the binding update itself or establish the state of enforcement. The trial used audit mode.
+
+The entire wave was retained and the [retry](sessions/20261219T064944Z-solo/attempts/98e3d0057212/restart.json) authorized with new UIDs, the same controller, launcher, cluster configuration and criteria. The other 49 observations stay with that attempt. The reason is the identity discrepancy, independent of the duration. See [the separate ledger](results/superseded.csv) for the launcher observations and later snapshots.

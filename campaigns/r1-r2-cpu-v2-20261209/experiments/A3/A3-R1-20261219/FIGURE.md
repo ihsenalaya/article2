@@ -26,6 +26,7 @@ For each Pod let `p` denote readiness, `s` the first check and `r` the release d
 - `n_pre_positive` counts pairs with `W > 0`. The pre-check median uses these positive values only. `n_pre_gt_residual` counts pairs with `W > R`.
 - `residual_share_pct` is `100 × ΣR / ΣT` over the same paired records. This is a fraction of summed time. Each Pod's contribution depends on the duration of its margin. A zero denominator gives no estimate.
 - `n_stages` counts pairs with both container events. `n_main` counts this subset with a measured entry into `main`. Stage statistics retain zero contributions.
+- Among these pairs, `n_ready_before_cgroup` counts strictly positive lower bounds on the time before execution cgroup creation. The bounds on `before_creation_share` divide the respective sums by the sum of total margins for these same pairs. These additional descriptive columns were added during collection, after position 12. They do not affect enrollment.
 
 Each level pools individual Pods across the five series. The median and p95 use linear interpolation at zero-based ranks `0.50 × (n − 1)` and `0.95 × (n − 1)`, following the original [percentile convention](https://github.com/ihsenalaya/article2/blob/v1.0.0/artifacts/experiments/closure/scripts/analyze.py). Reported quantiles are descriptive. Pods in one series share load and can be dependent. No latency threshold removes observations. Empty estimates appear as blank CSV cells or dashes.
 

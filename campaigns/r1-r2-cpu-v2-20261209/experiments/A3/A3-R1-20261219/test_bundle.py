@@ -136,6 +136,12 @@ class Bundle(unittest.TestCase):
         self.assertEqual((result["created_all"], result["excluded"], result["archives"]), (409, 2, 21))
         self.assertEqual((result["clock_observations"], result["during"]), (1080, 180))
         self.assertEqual((result["reads_after_first"], result["over_1s"]), (305, 10))
+        with (dest/"cooperative.csv").open(encoding="utf-8", newline="") as stream:
+            combined = list(csv.DictReader(stream))
+        self.assertEqual(len({r["pod_uid"] for r in combined}), 415)
+        self.assertEqual([sum(r["experiment"] == k for r in combined) for k in ("A1","A2","A3")],
+                         [30, 80, 305])
+        self.assertEqual(sum(r["source"] == "v1.0.0" for r in combined), 110)
         for filename, rows in (("times", 407), ("clocks", 57), ("archives", 21),
                                ("observation", 21), ("reservations", 4), ("a3_pods", 305)):
             with (dest/(filename+".csv")).open(encoding="utf-8", newline="") as stream:

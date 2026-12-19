@@ -150,6 +150,11 @@ def summarize(pods, concurrency, repetition=None, long_only=False):
         for side in ("lo", "hi"):
             values = [p[f"{stage}_{side}_ns"] for p in stages]
             summary[f"{stage}_median_{side}_ms"] = _quantile_ms(values)
+    stage_total = sum(p["total_ns"] for p in stages)
+    summary["n_ready_before_cgroup"] = sum(p["before_creation_lo_ns"] > 0 for p in stages)
+    for side in ("lo", "hi"):
+        before = sum(p[f"before_creation_{side}_ns"] for p in stages)
+        summary[f"before_creation_share_{side}_pct"] = 100*before/stage_total if stage_total else None
     for side in ("lo", "hi"):
         values = [p[f"start_to_main_{side}_ns"] for p in with_main]
         summary[f"start_to_main_median_{side}_ms"] = _quantile_ms(values)

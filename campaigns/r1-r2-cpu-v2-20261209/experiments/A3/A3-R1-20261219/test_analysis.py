@@ -34,6 +34,15 @@ def event(**changes):
 
 
 class TimingTests(unittest.TestCase):
+    def test_creation_share_uses_only_complete_stage_rows(self):
+        trial = [a3.measure(event(created_ns=[29,31])),
+                 a3.measure(event(created_ns=None)),
+                 a3.measure(event(tp_ns=30, created_ns=[29,31]))]
+        summary = a3.summarize(trial, 1)
+        self.assertEqual((summary["n_ready_before_cgroup"], summary["n_stages"]), (1, 2))
+        self.assertAlmostEqual(summary["before_creation_share_lo_pct"], 1900/190)
+        self.assertAlmostEqual(summary["before_creation_share_hi_pct"], 2200/190)
+
     def test_orders(self):
         for p, bounds in [(10, (20, 15, 55)), (30, (0, 15, 55)), (38, (0, 7, 55)),
                           (45, (0, 0, 55)), (51, (0, 0, 49)), (100, (0, 0, 0)),

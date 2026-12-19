@@ -342,6 +342,14 @@ def build(root, dest):
          sum(r["n_decomposed"] for r in analysis["levels"]) == len(primary), "analysis denominator")
     table(dest/"reservations.csv", bookings)
     table(dest/"archives.csv", archives)
+    combined = [dict(source="v1.0.0", **r) for r in history.retained()]
+    combined.extend(dict(source="A3-R1-20261219", experiment="A3", condition="a3-concurrency",
+                         pod_uid=r["uid"], delta_pr_ns=r["total_ns"], attempt=r["attempt"],
+                         concurrency=r["concurrency"], repetition=r["repetition"])
+                    for r in primary)
+    need(len(combined) == len({r["pod_uid"] for r in combined}) == revised["total_valid"],
+         "cooperative UID inventory")
+    table(dest/"cooperative.csv", combined)
     for name, rows in data.items():
         table(dest/(name+".csv"), rows)
     excluded = [r for r in archives if r["result"] == "excluded"]
@@ -366,9 +374,19 @@ def build(root, dest):
     return closing
 
 
+def release(root, dest):
+    """Replay the enrolled study first, then report every superseded primary wave separately."""
+    import supplement
+    import sensitivity
+    closing = build(root, dest)
+    stats = supplement.build(root, dest)
+    table(dest/"sensitivity.csv", list(sensitivity.results(dest)))
+    return dict(**closing, superseded_primary=stats)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("dest", type=Path)
     args = parser.parse_args()
-    print(json.dumps(build(args.root, args.dest), allow_nan=False, sort_keys=True))
+    print(json.dumps(release(args.root, args.dest), allow_nan=False, sort_keys=True))
