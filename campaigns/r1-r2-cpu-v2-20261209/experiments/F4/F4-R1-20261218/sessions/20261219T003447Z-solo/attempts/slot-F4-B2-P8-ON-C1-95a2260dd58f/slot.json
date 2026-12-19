@@ -1,0 +1,38 @@
+{
+  "order": 23,
+  "slot": "F4-B2-P8-ON-C1",
+  "block": 2,
+  "node": "runtimeguard-worker-a",
+  "online": 8,
+  "user_cpus": 8,
+  "user_mask": "0-7",
+  "observation": "ON",
+  "agent": "audit",
+  "op": "exec",
+  "concurrency": 1,
+  "attempts_per_worker": 1500,
+  "attempts": 1500,
+  "argv": "/perf-workload --op=exec --n=1500 --concurrency=1",
+  "stage": "proposed",
+  "names": {
+    "rgs-f4-95a2260dd58f-000": "runtimeguard-worker-a"
+  },
+  "namespace": "run-rgs-f4-95a2260dd58f",
+  "image": "ghcr.io/ihsenalaya/runtimeguard-qcpu-perf-workload@sha256:d71e3971b49bb71c363172219173e52fdf46bd74a44d519aa58d6731ff704203",
+  "attempt": "slot-F4-B2-P8-ON-C1-95a2260dd58f",
+  "pilot": false,
+  "series": "F4",
+  "mode": "audit",
+  "pods": 1,
+  "converge_timeout_s": 90,
+  "post_wait_s": 35,
+  "kind": "retry",
+  "retry_of": {
+    "slot": "F4-B2-P8-ON-C1",
+    "attempt": "slot-F4-B2-P8-ON-C1-ed9566e10063",
+    "uid": "a7e34168-d43e-42de-8987-41f6e5101135",
+    "kind": "formal",
+    "status": "technical_failure",
+    "reason": "AssertionError in cleanup L320 cleanup incomplete"
+  }
+}

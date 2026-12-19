@@ -24,3 +24,20 @@ The timings in this table describe the thread census, one part of the collection
 [The first acquisition at position 23](sessions/20261219T000055Z-solo/attempts/slot-F4-B2-P8-ON-C1-ed9566e10063) completed 1,500 operations. The worker confirmed removal of the live binding. At least one of the four API lists still matched the attempt. The original controller asserted absence before it saved these four responses. The specific remaining object cannot be identified from that assertion. This attempt stays excluded even if the later recheck finds all four collections clear. The archive, Pod UID, diagnostic and previously archived evidence remain available. The supervisor restored the cluster and confirmed deallocation.
 
 Before the next calibration the controller records a separate later check against the same namespace and attempt. It keeps every list check, waits and checks again on residual matches, and restricts any delayed report cleanup to the recorded Pod identity and policy and target references. A delayed confirmation is never used to qualify a measurement. The replacement uses the same workload and a new Pod after the four fresh controls. The 22 preceding accepted observations remain in the analysis.
+
+## Separate check on 19 December 2026 UTC
+
+After restarting, the pilot found one matching RuntimePlacementEvidence and zero matching Pods, policies and placement decisions. The [first archived object](sessions/20261219T000055Z-solo/run-rgs-f4-ed9566e10063-0.json.gz) has sequence 1, creation time 00:29:50 UTC and UID `838cec38-a0d4-4646-b0cf-9942febba273`. The [second object](sessions/20261219T003447Z-solo/run-rgs-f4-ed9566e10063-1797640691596195800.json.gz) has sequence 2, creation time 00:30:20 UTC and UID `5d35762a-f058-4e16-b496-723e9ab98009`. Both refer to Pod `a7e34168-d43e-42de-8987-41f6e5101135`. This is consistent with the agent's 30 s reporting period. The new session preserved the [list observations before and after the targeted cleanup](sessions/20261219T003447Z-solo/recheck-slot-F4-B2-P8-ON-C1-ed9566e10063). The final scan found no matches in any collection. [Delayed confirmation](sessions/20261219T000055Z-solo/attempts/slot-F4-B2-P8-ON-C1-ed9566e10063/recovered.json) refers to the new session only.
+
+## Calibration after restart
+
+The [new calibration](sessions/20261219T003447Z-solo/calibrated.json) used four new Pods. Each completed 1,500 attempts without error. The two tracked Pods each produced a valid report. Neither untracked Pod produced one. The direct drop counter was unchanged across each invocation. Replaying all four archived controls and the delayed release separately confirmed the state before analysis. The controller started the replacement only after four new controls passed review.
+
+| Profile | Status | Completed | Exchanges within worker invocation | Complete exchange within invocation | User-thread scan (ms) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 0–1 | ON | 1500 | 24 | 24 | 33.981 |
+| 0–1 | OFF | 1500 | 23 | 22 | 35.044 |
+| 0–7 | ON | 1500 | 24 | 24 | 23.786 |
+| 0–7 | OFF | 1500 | 24 | 23 | 21.718 |
+
+The original run and the restart used separate monotonic boot domains. The session boundary falls within block 2, before the tracked and untracked pair at eight accessible CPUs and concurrency one. Keep this interruption visible when interpreting eight-minus-two comparisons in that block.
