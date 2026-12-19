@@ -7,6 +7,14 @@ node-level eBPF agent enforces that policy on the pod's cgroup (execve, file
 open, connect, device open) through BPF-LSM, and emits signed
 `RuntimePlacementEvidence` describing what actually happened.
 
+## Development branch after v2.0.0
+
+See the [candidate changes and local measurements](release/validation/README.md)
+and [build instructions](release/README.md). Local controller timings,
+kernel table checks and archived observations have separate denominators.
+The [published v2.0.0 release](https://github.com/ihsenalaya/article2/tree/v2.0.0)
+and its pinned images remain available.
+
 ## RuntimeGuard v2.0.0
 
 The [Helm chart](charts/runtimeguard/README.md) deploys one operator and
