@@ -62,13 +62,40 @@ def environment(s):
     return setup
 
 
+def release_record(d):
+    if (d/'release.json').exists():
+        require(not (d/'recovered.json').exists(),'conflicting release records')
+        return get(d/'release.json')
+    proof=get(d/'recovered.json')
+    source=d.parent.parent
+    receipt=source.parent.parent/'receipts'/d.name
+    require(get(d/'result.json')['status']=='invalid' and
+            get(receipt/'exclusion.json')['classification']=='technical' and
+            proof['attempt']==d.name and proof['original_release_unobserved'] is True and
+            proof['uid']==get(receipt/'receipt.json')['uid'] and proof['uid'] and
+            proof['namespace']==get(d/'slot.json')['namespace'] and proof['verified_absent'] is True,
+            'delayed release requires an excluded attempt')
+    later=source.parent/proof['session']
+    require(later in source.parent.glob('*-solo') and later.name>source.name and
+            f4_record.rows(source/'power.jsonl')[-1]['utc']<
+            f4_record.rows(later/'power.jsonl')[0]['utc']<proof['utc']<get(later/'calibrated.json')['utc'],
+            'delayed release time')
+    scans=sorted((later/('recheck-'+d.name)).glob('cleanup-lists-*.json'))
+    lists=proof['resources']
+    require(scans and get(scans[-1])['resources']==lists and
+            set(lists)=={'pods','runtimesecuritypolicies','aiplacementdecisions','runtimeplacementevidences'}
+            and all(r['rv'] and r['rv']==r['metadata']['resourceVersion'] and r['matches']==[] and
+                    r['path'].endswith('/namespaces/'+('aiops-system' if k=='runtimeplacementevidences'
+                                      else proof['namespace'])+'/'+k) for k,r in lists.items()),'recheck')
+    return proof
+
 def replay_one(root, d):
     session=d.parent.parent
     setup=environment(session)
     slot=get(d/'slot.json')
     receipt_dir=root/'receipts'/d.name
     result=get(d/'result.json')
-    release=get(d/'release.json')
+    release=release_record(d)
     require(slot['attempt']==d.name==result['attempt'] and slot['namespace']==release['namespace']
             and release['verified_absent'], 'release identity')
     with tempfile.TemporaryDirectory() as work:
@@ -77,6 +104,9 @@ def replay_one(root, d):
         export(d,folder)
         require(slot==get(folder/'slot.json'),'slot archive mismatch')
         if result['status']!='ok':
+            if release.get('original_release_unobserved'):
+                require(get(folder/'command.json')['uid']==release['uid'] and
+                        get(folder/'cleanup-0.json')['binding_absent'],'original binding check')
             exclusion=get(receipt_dir/'exclusion.json')
             require(exclusion['classification']=='technical' and exclusion['reason']==result['reason'],
                     'technical diagnosis')
@@ -164,7 +194,7 @@ def build(root,dest):
         cost=reservation(s)
         if bookings:require(bookings[-1]['released']<cost['opened'],'overlapping reservations')
         bookings.append(cost)
-        trials=sorted((s/'attempts').glob('*'),key=lambda d:get(d/'release.json')['utc'])
+        trials=sorted((s/'attempts').glob('*'),key=lambda d:release_record(d)['utc'])
         if any(not get(d/'slot.json')['pilot'] for d in trials):
             cal=get(s/'calibrated.json')
             require(len(cal['attempts'])==4 and set(cal['attempts'])=={d.name for d in trials if get(d/'slot.json')['pilot']}
@@ -173,9 +203,11 @@ def build(root,dest):
                     'missing calibration')
         for d in trials:
             slot=get(d/'slot.json')
-            release=get(d/'release.json')
+            release=release_record(d)
             logs.append(dict(attempt=d.name,slot=slot['slot'],session=s.name,namespace=slot['namespace'],
-                         released=release['utc'],kind=slot['kind'],sha256=get(d/'manifest.json')['sha256'],
+                         released=release['utc'],absence_checked_in=release.get('session',s.name),
+                         delayed=release.get('original_release_unobserved',False),
+                         kind=slot['kind'],sha256=get(d/'manifest.json')['sha256'],
                          file=(d/'raw.tar.gz').relative_to(root).as_posix()))
             replay=replay_one(root,d)
             if replay is None:continue

@@ -18,3 +18,9 @@ The replacement [session](sessions/20261219T000055Z-solo) used the corrected API
 | 0–7 | OFF | 1500 | 0 | 21.705 |
 
 The timings in this table describe the thread census, one part of the collection cost. They are elapsed intervals on the worker. They do not measure the observer's effect on throughput. Sampling and private probes can contend with the workload, especially under the narrower affinity. Keep the same procedure in both tracking conditions. The controller completed a fresh archive replay, signature review, identity and counter checks before approving the formal roster.
+
+## Interruption at position 23
+
+[The first acquisition at position 23](sessions/20261219T000055Z-solo/attempts/slot-F4-B2-P8-ON-C1-ed9566e10063) completed 1,500 operations. The worker confirmed removal of the live binding. At least one of the four API lists still matched the attempt. The original controller asserted absence before it saved these four responses. The specific remaining object cannot be identified from that assertion. This attempt stays excluded even if the later recheck finds all four collections clear. The archive, Pod UID, diagnostic and previously archived evidence remain available. The supervisor restored the cluster and confirmed deallocation.
+
+Before the next calibration the controller records a separate later check against the same namespace and attempt. It keeps every list check, waits and checks again on residual matches, and restricts any delayed report cleanup to the recorded Pod identity and policy and target references. A delayed confirmation is never used to qualify a measurement. The replacement uses the same workload and a new Pod after the four fresh controls. The 22 preceding accepted observations remain in the analysis.

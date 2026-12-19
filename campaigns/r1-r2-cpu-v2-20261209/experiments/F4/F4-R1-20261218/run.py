@@ -94,7 +94,7 @@ def stage():
     beat('setup ready')
     enroll()
 
-def clear(ns):
+def clear(ns,uid=None):
     assert re.fullmatch('run-rgs-f4-[a-f0-9]{12}',ns)
     obj=kub(f'get namespace {ns} -ojson --ignore-not-found')
     if obj:
@@ -107,9 +107,12 @@ def clear(ns):
         if remnants:
             names=[v['metadata']['name'] for v in remnants]
             assert all(re.fullmatch(ns[4:]+'-[0-9]{3}',n) and v['spec']['policyRef']==v['spec']['targetRef']=={'name':n,'namespace':ns} for n,v in zip(names,remnants))
+            if uid:
+                assert all(v.get('status',{}).get('podUID')==uid and v['metadata']['name']==ns[4:]+'-000'
+                           for v in remnants),'unexpected report identity'
             raw=json.dumps(remnants,separators=(',',':')).encode()
             safe(raw)
-            save(out/(ns+'-'+str(i)+'.json.gz'),gzip.compress(raw))
+            save(out/(ns+'-'+str(time.time_ns())+'.json.gz'),gzip.compress(raw))
             kub('-n aiops-system delete runtimeplacementevidences '+' '.join(names)+' --wait=true --timeout=150s',timeout=200)
         if not remnants and not kub('get runtimesecuritypolicies -A -oname').strip():return
         time.sleep(1)
@@ -291,8 +294,8 @@ def capture(folder,slot):
 def cleanup(folder,slot):
     ns=slot['namespace']
     requested=stamp()
-    clear(ns)
-    (private/ns).unlink(missing_ok=True)
+    uid=read(folder/'command.json')['uid'] if (folder/'command.json').exists() else None
+    clear(ns,uid)
     if not (folder/'invoked.json').exists():return
     measurement=read(folder/'invoked.json')
     if not all(k in measurement for k in ('cgroup','cgroup_path','config_map_id')):return
@@ -304,6 +307,13 @@ def cleanup(folder,slot):
         if reply['binding_absent']:break
         time.sleep(1)
     assert reply['binding_absent'],'live cgroup remained'
+    resources=confirm_lists(folder,slot,uid)
+    save(folder/'cleanup.json',dict(requested=requested,checked=stamp(),resources=resources,
+                                  binding_probe='cleanup-'+str(i)+'.json',namespace=ns))
+    (private/ns).unlink(missing_ok=True)
+
+def collect_lists(slot):
+    ns=slot['namespace']
     resources={}
     for resource in ('pods','runtimesecuritypolicies','aiplacementdecisions','runtimeplacementevidences'):
         scope=ns if resource!='runtimeplacementevidences' else 'aiops-system'
@@ -317,9 +327,48 @@ def cleanup(folder,slot):
                 v.get('spec',{}).get('targetRef',{}).get('namespace')==ns or v['metadata']['name'] in slot['names']]
         resources[resource]=dict(rv=response['metadata']['resourceVersion'],matches=others,path=path,
                                   kind=response['kind'],metadata=response['metadata'],items=len(response['items']))
-    assert not any(v['matches'] for v in resources.values()),'cleanup incomplete'
-    save(folder/'cleanup.json',dict(requested=requested,checked=stamp(),resources=resources,
-                                  binding_probe='cleanup-'+str(i)+'.json',namespace=ns))
+    return resources
+
+def confirm_lists(folder,slot,uid):
+    for i in range(5):
+        resources=collect_lists(slot)
+        save(folder/f'cleanup-lists-{i}.json',dict(checked=stamp(),resources=resources))
+        if not any(v['matches'] for v in resources.values()):return resources
+        if i<4:
+            time.sleep(6)
+            assert uid and not kub('get namespace '+slot['namespace']+' -oname --ignore-not-found').strip()
+            clear(slot['namespace'],uid)
+    raise AssertionError('cleanup incomplete')
+
+def reconcile():
+    for d in sorted((pub/'sessions').glob('*/attempts/*')):
+        if (d/'release.json').exists() or (d/'recovered.json').exists():continue
+        slot=read(d/'slot.json')
+        ns=slot['namespace']
+        rdir=pub/'receipts'/d.name
+        receipt=read(rdir/'receipt.json')
+        result=read(d/'result.json')
+        exclusion=read(rdir/'exclusion.json')
+        assert d.parent.parent.name < session and result['status']=='invalid'
+        assert exclusion['classification']=='technical' and exclusion['reason']==result['reason']
+        assert 'cleanup incomplete' in result['reason'] and re.fullmatch('run-rgs-f4-[a-f0-9]{12}',ns)
+        assert slot['attempt']==d.name==receipt['attempt']==result['attempt']==exclusion['attempt']
+        assert d.name.endswith(ns[-12:]) and slot['names']=={ns[4:]+'-000':A}
+        assert not kub('get namespace '+ns+' -oname --ignore-not-found').strip()
+        with tempfile.TemporaryDirectory() as work:
+            raw=Path(work)/'raw'
+            raw.mkdir()
+            export(d,raw)
+            assert slot==read(raw/'slot.json') and read(raw/'command.json')['uid']==receipt['uid']
+            assert receipt['uid'] and read(raw/'cleanup-0.json')['binding_absent']
+        beat('rechecking excluded attempt '+d.name)
+        proof=out/('recheck-'+d.name)
+        proof.mkdir()
+        resources=confirm_lists(proof,slot,receipt['uid'])
+        assert all(r['rv'] for r in resources.values())
+        save(d/'recovered.json',dict(namespace=ns,attempt=d.name,uid=receipt['uid'],session=session,
+                                     verified_absent=True,original_release_unobserved=True,utc=time.time(),
+                                     resources=resources))
 
 
 import f4_record,replay_decisions,tempfile
@@ -440,6 +489,7 @@ def remaining():
 try:
     if action=='collect':
         stage()
+        reconcile()
         calibration()
         remaining()
     elif action=='restore':restore()

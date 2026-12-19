@@ -15,7 +15,7 @@ function Publish-Checkpoint {
   $row|ConvertTo-Json|Set-Content "$area/checkpoints/$($stamp.ToString('yyyyMMddTHHmmssZ')).json" -Encoding utf8NoBOM
   git add -f -- "$area/checkpoints"
   if((Test-Path "$area/sessions")) {
-    $files=@(Get-ChildItem "$area/sessions" -Recurse -File | Where-Object { $_.Name -match '^(profiles\.jsonl|calibrated\.json|issuer\.json|checks\.json|power\.jsonl|run-rgs-f4-[a-f0-9]+-[0-9]+\.json\.gz|progress\.jsonl|setup\.json|restored\.json|pre-audit\.json|baseline\.json|restored-profile\.json|preflight\.json|result\.json|manifest\.json|raw\.tar\.gz|release\.json|clock-check\.json|slot\.json|hold\.json|ledger-size\.jsonl|admission(-anchors|-summary)?\.json)$' } | ForEach-Object {
+    $files=@(Get-ChildItem "$area/sessions" -Recurse -File | Where-Object { $_.Name -match '^(profiles\.jsonl|calibrated\.json|issuer\.json|checks\.json|power\.jsonl|run-rgs-f4-[a-f0-9]+-[0-9]+\.json\.gz|progress\.jsonl|setup\.json|restored\.json|pre-audit\.json|baseline\.json|restored-profile\.json|preflight\.json|result\.json|manifest\.json|raw\.tar\.gz|release\.json|recovered\.json|cleanup-lists-[0-9]+\.json|clock-check\.json|slot\.json|hold\.json|ledger-size\.jsonl|admission(-anchors|-summary)?\.json)$' } | ForEach-Object {
       if($_.Length -gt 90MB){throw 'oversize observation'}
       $_.FullName
     })
