@@ -30,6 +30,11 @@ def encode(x):
     return json.dumps(x, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
 
 
+def cached_workload(cached):
+    return [{"image":IMAGE,"id":v["id"]} for v in cached["images"]
+            if IMAGE in (v.get("repoDigests") or [])]
+
+
 def roster():
     return [dict(kind=k, rep=i, slot=f"{k}-{i:02d}", first=A, second=B if k == "move" else A)
             for k in KIND for i in range(1,21)]

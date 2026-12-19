@@ -63,11 +63,8 @@ def prep():
     beat("baseline workers and controller ready")
     workload={}
     for n in workers:
-        images=lab.api("get node "+n)["status"].get("images",[])
-        workload[n]=[i for i in images if design.IMAGE in i["names"]]
-        if not workload[n]:
-            cached=json.loads(ssh(n,"sudo -n crictl --runtime-endpoint unix:///run/containerd/containerd.sock images -o json"))
-            workload[n]=[{"image":design.IMAGE,"id":v["id"]} for v in cached["images"] if design.IMAGE in (v.get("repoDigests") or [])]
+        cached=json.loads(ssh(n,"sudo -n crictl --runtime-endpoint unix:///run/containerd/containerd.sock images -o json"))
+        workload[n]=design.cached_workload(cached)
         need(len(workload[n])==1,"workload image cache")
     save(out/"setup.json",dict(session=session, baseline=before,workload=workload,utc=time.time(),source=receipt()["sha"],
         sources={p.name:digest(p.read_bytes()) for p in HERE.glob("*.py")}))
