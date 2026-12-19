@@ -154,6 +154,50 @@ def check_p6():
           and all(r["expected"]==r["observed"] for r in after["reasons"]),"adapter results")
 
 
+def check_p7():
+    pre = read(ROOT/"P7-preflight.json")
+    old = read(ROOT/"02/incident-p6.json")
+    check(pre["session"] == "P7" and pre["predecessor"] == "P6" and
+          pre["previous_attempt"] == old["attempt"] and
+          pre["prior_sha256"] == sha((ROOT/"P6-session.json").read_bytes()) and
+          pre["owner_freeze_sha256"] == read(ROOT/"P6-preflight.json")["owner_freeze_sha256"] and
+          pre["build_sha256"] == sha((ROOT/"P4-build.json").read_bytes()) and
+          pre["permitted_slots"] == list(range(2, 8)) and pre["technical_repeat"] == [2] and
+          pre["formal_attempts_added"] == 0, "P7 predecessor and scope")
+    check(pre["duration_seconds"] == 4500 and pre["stop_reserve_seconds"] == 900 and
+          pre["compute_ceiling_usd"] == 8.73 and pre["utc_ceiling"] == "2026-12-19T12:30:00Z",
+          "P7 reservation limits")
+    sources = {"adapter_bundle_p7_test.py", "adapter_p7_test.py", "p1_adapter_p7.py",
+               "rollout_p7.py", "rollout_p7_test.py", "series_p7.py"}
+    reports = {"P7-unit.log", "P7-adapter.json", "P7-simulation.json"}
+    for folder, pins, expected in ((ROOT, pre["control_sha256"], reports),
+                                   (P, pre["public_sha256"], sources)):
+        check(set(pins) == expected and all(sha((folder/name).read_bytes()) == value
+              for name, value in pins.items()), "P7 source or record changed")
+    tests = read(ROOT/"P7-simulation.json")
+    for name, count in (("safety_p7", 161), ("safety_p7_test", 139)):
+        run = tests[name]
+        check(run["tests_passed"] == len(run["checks"]) == count and
+              run["simulation_only"] is True, "P7 simulation scope")
+    log = (ROOT/"P7-unit.log").read_text()
+    check("Ran 139 tests" in log and log.strip().endswith("OK"), "P7 unit results")
+    runs, cases = read(ROOT/"P7-adapter.json"), read(P/"cases.json")
+    check(set(runs) == {"1", "2", "7"}, "P7 generation coverage")
+    for key, run in runs.items():
+        check(run["bundle_sha256"]["adapter"] == pre["public_sha256"]["p1_adapter_p7.py"] and
+              run["D_generation"] == 1 and run["P_generation"] == int(key) and
+              run["cpu_development"] is True and run["hardware"] is False and
+              run["api_simulated"] is run["observations_simulated"] is True and
+              run["formal_attempts"] == 0 and run["file_grants"] == 201 and
+              run["live_OPA"] == run["live_Transit"] == 6 and
+              run["pin_checks"] == 54 and run["stale_checks"] == 18, "P7 adapter checks")
+        check([r["case"] for r in run["reasons"]] == list(range(2, 8)), "P7 simulated cases")
+        for r in run["reasons"]:
+            check(r["expected"] == r["observed"] == cases[str(r["case"])] and
+                  r["policy_generation"] == int(key) and r["decision_generation"] == 1 and
+                  r["pin_checks"] == 9 and r["stale_checks"] == 3, "P7 generation replay")
+
+
 def check_history(table):
     p4=read(ROOT/"P4-incident.json")
     path=ROOT/"02/incident.json"
@@ -228,7 +272,7 @@ def verify_hardware(plan, table):
     if rows:
         refs={k:plan["cases"]["3"][k] for k in ("vm_pcr_sha256","gpu_ueid_sha256")}
         summary=verify(rows,complete=len(rows)==6,refs=refs)
-        check(summary==read(ROOT/"P6-summary.json"),"public hardware aggregate")
+        check(summary==read(ROOT/"P7-summary.json"),"public hardware aggregate")
     return len(rows)
 
 
@@ -308,6 +352,7 @@ def replay(opa=None):
         check(row["expected"]==cases[k],"endpoint")
     check_history(table)
     check_p6()
+    check_p7()
     hw=verify_hardware(plan, table)
     first = read(ROOT/"P1-incident.json")
     check(first["formal_starts"]==first["formal_reservations"]==0 and first["exit_status"]==1

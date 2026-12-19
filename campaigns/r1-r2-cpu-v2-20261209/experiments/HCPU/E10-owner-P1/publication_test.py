@@ -30,7 +30,7 @@ class Publication(unittest.TestCase):
         self.files[d/"timing.json"]=t
         self.table[str(n)]=dict(attempt=row["attempt"],state="complete",observed=row["reason"],
                                 sha256=api.sha(_wire(row)),timing_sha256=api.sha(_wire(t)))
-        self.files[api.ROOT/"P6-summary.json"]=verify(self.rows,complete=n==7,refs=REFS)
+        self.files[api.ROOT/"P7-summary.json"]=verify(self.rows,complete=n==7,refs=REFS)
 
     def replay(self):
         def read_bytes(p):
@@ -65,7 +65,7 @@ class Publication(unittest.TestCase):
 
     def test_aggregate(self):
         self.add(2)
-        self.files[api.ROOT/"P6-summary.json"]["counts"]["starts"]=0
+        self.files[api.ROOT/"P7-summary.json"]["counts"]["starts"]=0
         with self.assertRaises((ValueError,RuntimeError,AssertionError)):
             self.replay()
 

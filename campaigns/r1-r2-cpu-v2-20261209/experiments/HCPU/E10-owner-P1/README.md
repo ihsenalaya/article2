@@ -399,3 +399,27 @@ with this lifecycle. The signed decision version and the Kubernetes policy
 generation belong to different objects. A replay of this incident uses two
 archived reads, including the late snapshot. It cannot retroactively qualify
 a launch or measure attestation or inference.
+
+## P7 technical repeat
+
+The [preflight record](P7-preflight.json) links the next case 2 request to
+P6. The controller now checks the independently derived spec, records the
+actual Kubernetes UID and generation, and checks both on subsequent reads.
+The version of the signed decision stays independent. The owner data,
+model and GPU profile remain fixed. The previous P4 and P6 attempts are
+retained as technical incidents.
+
+The [CPU replay](P7-adapter.json) exercised cases 2–7 at policy generations
+1, 2 and 7 with decision version 1. All 18 paths used OPA and OpenBao.
+The API and hardware observations were simulated. The [139 unit tests](P7-unit.log)
+and [300 supervision checks](P7-simulation.json) cover preparation only.
+They contribute zero H100 results. The release deadline was rescheduled
+before any P7 start request. The session remains limited to 4,500 seconds
+including 900 seconds for shutdown.
+
+Run the additional tests from the protocol directory with
+`python3 -B -m unittest -q rollout_p7_test`. The P7 bundle test requires
+the restricted controller, guest guide, and offline tools. Run it once per
+generation with `adapter_bundle_p7_test.py --controller DIR --guide FILE
+--tools DIR --generation N`. Full independent replay of private observations
+requires the archived originals and preselected trust anchors.
