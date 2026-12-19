@@ -72,7 +72,32 @@ def verify_build(binaries):
             print("Private seed OCI archives reproduced",len(manifests))
 
 
+def verify_startup():
+    prior = read(ROOT/"P2-incident.json")
+    pre = read(ROOT/"P3-preflight.json")
+    check(prior["exit_status"]==1 and prior["formal_reservations"]==prior["app_starts"]==0 and
+          not prior["ssh"] and prior["deployments"]==0 and
+          [row["event"] for row in prior["events"]]==["reserved","start-request","closing","off"],
+          "P2 acquisition boundary")
+    check(sum(e.get("event")=="unavailable" and e.get("op")=="view" for e in prior["gateway"])==2 and
+          any(e.get("cause")=="unconfirmed power state" for e in prior["observer"]),"P2 observation")
+    state = "PowerState/deallocated"
+    last=prior["events"][-1]
+    check(prior["view"]["status"]==last["state"]==state and
+          any(e.get("status")==state and e["event"]=="power" for e in prior["observer"]) and
+          round(last["seconds"]*6.98/3600,4)==last["computeUSD"],"P2 termination")
+    check(pre["prior_sha256"]==sha((ROOT/"P2-incident.json").read_bytes()) and
+          pre["build_sha256"]==sha((ROOT/"P2-build.json").read_bytes()) and
+          pre["owner_freeze_sha256"]==sha((ROOT/"freeze.json").read_bytes()) and
+          pre["logical_slots"]==[f"P1-F-{i:02d}" for i in range(2,8)],"P3 lineage")
+    for name,h in pre["public_sha256"].items():
+        check(Path(name).name==name and sha((P/name).read_bytes())==h,name)
+    check(pre["controller_sha256"]["rollout.py"]==pre["public_sha256"]["rollout_p3.py"] and
+          pre["tests"]["unit_log_sha256"]==sha((ROOT/"P3-start-tests.log").read_bytes()),"P3 launch files")
+
+
 def replay(opa=None):
+    verify_startup()
     verify_preflight()
     f = read(ROOT/"freeze.json")
     plan = read(ROOT/"plan.json")

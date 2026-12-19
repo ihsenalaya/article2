@@ -154,3 +154,37 @@ python3 -B "$c/experiments/HCPU/E10-owner-P1/verify.py" --build "$out" --opa "$O
 
 The previous deployment and the original formal reader receipt remain
 immutable. No P2 allocation is evidenced by an offline build record.
+
+## P2 startup incident and P3 admission checks
+
+The [P2 lease](P2-incident.json) ended after 66.76 seconds (estimated USD
+0.1294). Two instance-view reads caused assertions in the transport. The
+independent observer recorded an unconfirmed power state during startup.
+The controller had already begun closing when a later read returned
+`PowerState/starting`. The two original failing payloads were not retained.
+An empty status list is consistent with the record, but its exact contents
+cannot be established. There was no SSH session, rollout or case reservation.
+The independent observer and instance view both confirmed deallocation.
+
+The [P3 preflight](P3-preflight.json) preserves the six original application
+slots and P2 build. The gateway now treats only the absence of a power code
+as a transient observation during an already-issued start. It checks the
+owner and deadline before each GET and checks resource identity, SKU and
+security settings anew. It issues at most eight reads per transport request.
+No new start command is issued. An unknown or ambiguous status never
+establishes readiness. The direct Windows simulation supplied two empty
+lists followed by a starting state. It also checked a duplicate status,
+a resource mismatch and a confidentiality mismatch. The independent shutdown
+mechanism and the stop reserve are unchanged. The owner and transport use
+the same numerical time and cost limits.
+
+The [nine local tests](P3-start-tests.log) can be replayed independently.
+
+```sh
+(cd campaigns/r1-r2-cpu-v2-20261209/protocol/E10-owner-P1 && python3 -B -m unittest -v boot_view_test)
+```
+
+The public launch driver uses the same two redactions as P1. The private
+gateway, subscription, raw instance views and the original signed evidence
+remain restricted. The diagnostic bootstrap and startup observations do
+not count as any of the six hardware attempts.
