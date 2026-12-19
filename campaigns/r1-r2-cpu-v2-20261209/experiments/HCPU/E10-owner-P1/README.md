@@ -120,7 +120,7 @@ of an active CUDA kernel.
 
 ## Deployment build selected after clean replay
 
-[P2-build.json](P2-build.json) records the current candidate. The earlier
+[P2-build.json](P2-build.json) records the candidate used in P3. The earlier
 [hardware inventory](hardware-preparation.json) remains part of the P1
 incident record. Its agent, gpu-decision and owner-policy binaries are
 superseded. The pre-staged agent did not reproduce from the published
@@ -188,3 +188,81 @@ The public launch driver uses the same two redactions as P1. The private
 gateway, subscription, raw instance views and the original signed evidence
 remain restricted. The diagnostic bootstrap and startup observations do
 not count as any of the six hardware attempts.
+
+## P3 result and correction of the target build
+
+The [P3 incident](P3-incident.json) preceded all application requests.
+The independent instance view confirmed deallocation. Elapsed reservation
+time was 261.06 seconds, estimated at USD 0.5062. P1 through P3 consumed
+approximately USD 1.12 in total at the stated rate. These are elapsed-time
+estimates rather than invoice items.
+
+On this boot the controller matched the volatile public key, the persisted
+H0-A3 key and the system tmpfiles rule to the archived digests. It restored
+and read back the N10 anchor before the diagnostic rollout. This observation
+establishes how the P3 boot was initialized. The P1 boot has no equivalent
+record.
+
+During rollout the observed agent PID disappeared before its cgroup could
+be read. The transcript places the subsequent restoration request at the
+timer stop, after verification of the base controllers and creation of a
+guest receipt. That second stop returned status 5. The host receipt was
+not exported in P3. A recovery deployment must read it, verify baseline
+resources and executables, and check for idle state before changing the
+controllers. The recovery gate distinguishes the pre-existing controllers
+across a proven boot change from new study controllers. No restart is
+accepted for a new study controller. A repeated timer stop can succeed
+only with a verified restoration and an inactive or absent timer.
+
+### Target-specific error
+
+The P2 build reproduced exactly, but the selected embedded object was the
+generic CPU version. The agent packaged for P3 contained the 61,072-byte
+object `b716a0ba…`. It read the chained LSM return at offset 24 instead of
+32 and lacked the H0 signed directory helper. The archived [A3
+replay](../../../protocol/H100-activation-20261218-A3/replay.py) documents
+the rejected hook prototype on this target. The missing process is consistent
+with an agent initialization failure. P3 did not capture the terminating
+agent's log, so this explanation remains unconfirmed. No observation here
+is an owner-policy rejection, a vLLM execution or a key-service decision.
+
+The [corrected P4 build](P4-build.json) uses the historical
+[A3 ABI adjustment](../../../protocol/H100-activation-20261218-A3/build_bpf.sh)
+and the [A5 signed directory helper](../../../protocol/H100-launch-20261218-A5/trees.h).
+It reproduces the 66,096-byte object `92563eea…` inside the N10 seed. An
+independent readback of the new OCI archive verifies that this exact object
+is present once in the agent binary. The other six
+executables are unchanged. The owner plan, inference image and six application
+cases are unchanged. [P4 preflight](P4-preflight.json) records the static
+preparations. [Local tests](P4-offline.log) and [simulated lease
+checks](P4-simulation.json) add zero experimental observations. The first
+readback on hardware and all six application cases remain open.
+
+### Reproduction of the target correction
+
+The public tests require no cloud access. The supervisor fixtures that use
+the private installation are represented by their results and commitments.
+The controller captures service status and logs before rollback and limits
+the exported diagnostic to selected fields. Its raw files stay private.
+
+```sh
+c=campaigns/r1-r2-cpu-v2-20261209
+p="$c/protocol/E10-owner-P1"
+r="$c/experiments/HCPU/E10-owner-P1"
+python3 -B "$r/verify.py" --opa "$OPA"
+(cd "$p" && python3 -B -m unittest -q target_p4_test rollout_p4_test rollout_test boot_pin_test boot_view_test summary_p2_test)
+```
+
+For the restricted rebuild use the archived H100 kernel header, LLVM 14
+and the matching libbpf headers, the pinned Go toolchain and the N10 OCI
+seeds. Use a fresh output directory outside the repository. Set HEADERS to
+the directory containing vmlinux.h, LIBBPF to the include root and N10_OUT
+to the absolute directory containing the N10 seed archives. The development
+checkout retains its original generic object.
+
+```sh
+export HEADERS LIBBPF N10_OUT
+out=$(mktemp -d)/target
+python3 -B "$p/build_p4.py" "$out"
+python3 -B "$p/target_p4.py" --candidate "$out" --seed "$N10_OUT/agent/guest/images/agent-h0trees5.oci.tar"
+```

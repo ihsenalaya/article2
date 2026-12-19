@@ -96,7 +96,38 @@ def verify_startup():
           pre["tests"]["unit_log_sha256"]==sha((ROOT/"P3-start-tests.log").read_bytes()),"P3 launch files")
 
 
+def verify_target():
+    from target_p4 import check as target_check
+    target_check()
+    from boot_pin import RULE_SHA, A3_SHA, N10_SHA
+    issue = read(ROOT/"P3-incident.json")
+    pre = read(ROOT/"P4-preflight.json")
+    build = read(ROOT/"P4-build.json")
+    check(issue["boot_pins"] == dict(source="h0-a3-tmpfiles",bootstrap_sha256=A3_SHA,rule_sha256=RULE_SHA,
+              readback="n10",active_before_diagnostics_sha256=N10_SHA),"P3 boot anchors")
+    check(issue["starts"]==issue["reservations"]==issue["diagnostic_pods"]==0 and
+          issue["controller_exit"]==issue["second_restore_rc"]==1 and issue["timer_stop_exit"]==5
+          and issue["remote_restoration_receipt_collected"] is False
+          and issue["unconfirmed_root_cause"] is True,"P3 evidence boundary")
+    off=issue["events"][-1]
+    check(off["event"]=="off" and off["state"]==issue["view"]["status"]==issue["independent_state"]
+          =="PowerState/deallocated" and round(off["seconds"]*6.98/3600,4)==off["computeUSD"],"P3 release")
+    check(pre["prior_sha256"]==sha((ROOT/"P3-incident.json").read_bytes()) and
+          pre["build_sha256"]==sha((ROOT/"P4-build.json").read_bytes()) and
+          pre["owner_freeze_sha256"]==sha((ROOT/"freeze.json").read_bytes()) and
+          pre["logical_slots"]==[f"P1-F-{i:02d}" for i in range(2,8)],"P4 lineage")
+    for f,h in pre["public_sha256"].items():
+        check(Path(f).name==f and sha((P/f).read_bytes())==h,f)
+    check(pre["controller_sha256"]["rollout.py"]==pre["public_sha256"]["rollout_p4.py"] and
+          pre["tests"]["unit_log_sha256"]==sha((ROOT/"P4-offline.log").read_bytes()) and
+          pre["tests"]["supervisor_sha256"]==sha((ROOT/"P4-simulation.json").read_bytes()),"P4 controls")
+    check(build["baseline_readback"]["object_sha256"]==build["kernel"]["sha256"]==
+          build["readback"]["object_sha256"] and build["previous_readback"]["object_sha256"]==
+          build["kernel"]["generic_sha256"],"target object mismatch")
+
+
 def replay(opa=None):
+    verify_target()
     verify_startup()
     verify_preflight()
     f = read(ROOT/"freeze.json")
