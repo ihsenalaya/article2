@@ -248,6 +248,24 @@ def build(root,dest):
             result[k+'_sd']=statistics.stdev(v)
         cells.append(result)
     table(dest/'cells.csv',cells)
+    # Supplementary sensitivity check after the interruption. The primary
+    # estimates in metrics/paired.csv always retain all three blocks.
+    by_slot={v['slot']:v for v in primary}
+    pairs={(int(v['block']),int(v['user_cpus']),v['observation'],int(v['concurrency'])):v for v in data}
+    sensitivity=[]
+    for mode,c in product(['ON','OFF'],[1,2,4,8]):
+        kept=[]
+        for b in [1,2,3]:
+            a,q=[pairs[b,n,mode,c] for n in [2,8]]
+            if by_slot[a['slot']]['boot_id']==by_slot[q['slot']]['boot_id']:
+                kept.append(b)
+        require(kept,'no same-boot pairs')
+        for metric in ('cpu_us_per_attempt','completed_per_second'):
+            deltas={b:float(pairs[b,8,mode,c][metric])-float(pairs[b,2,mode,c][metric]) for b in [1,2,3]}
+            sensitivity.append(dict(contrast='8 minus 2',tracking=mode,concurrency=c,metric=metric,
+                                    all_blocks=statistics.mean(deltas.values()),same_boot_blocks=kept,
+                                    same_boot_mean=statistics.mean(deltas[b] for b in kept)))
+    table(dest/'sensitivity.csv',sensitivity)
     closing=dict(complete=True,missing=[],trials=len(primary),cells=len(cells),raw=len(logs),
                  pilots=sum(r['kind']=='pilot' for r in logs),technical_exclusions=len(logs)-len(controls),
                  attempts=sum(r['attempts'] for r in cells),completed=sum(r['completed'] for r in cells),
