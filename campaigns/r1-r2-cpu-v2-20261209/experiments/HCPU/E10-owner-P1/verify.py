@@ -444,6 +444,30 @@ def check_enrollment_review():
           "CPU exercise outcomes")
 
 
+def check_issuer_roster():
+    review = read(ROOT/"P8-enrollment-review.json")
+    data = read(ROOT/"P8-issuer-replay.json")
+    history = read(ROOT/"historical-replay.json")
+    check(data["scope"] == "offline issuer replay" and data["activated"] is False
+          and data["may_release"] is False and data["formal_observations"] == 0
+          and data["historical_pairs"] == data["vm_only"] == data["gpu_only"] == history["complete_pairs"] == 46
+          and data["distinct_n10_signers"] == 4 and
+          data["rejected"] == ["unlisted signer","different certificate","different GPU identity"]
+          and data["sources"] == {n:sha((P/n).read_bytes()) for n in
+                                  ("enrollment_roster.py","enrollment_roster_replay.py")},
+          "issuer replay scope")
+    counts = dict(N10=24,P4=29,P6=32,P8=32)
+    check(set(data["sessions"]) == set(counts), "issuer replay coverage")
+    for key, count in counts.items():
+        row = data["sessions"][key]
+        pair = review["sessions"][key]
+        check(row["distinct_active_keys"] == pair["active_signers"] <= row["key_count"] == count and
+              row["enrolled_at"] == pair["diagnostics"][1]["signed_at"] and
+              len(row["input_sha256"]) == 2 and
+              all(len(v) == 64 and bytes.fromhex(v).hex() == v
+                  for v in [row["commitment"],*row["input_sha256"]]), "issuer snapshot correspondence")
+
+
 def check_history(table):
     p4=read(ROOT/"P4-incident.json")
     path=ROOT/"02/incident.json"
@@ -607,6 +631,7 @@ def replay(opa=None):
     check_p8_outcome(table)
     check_identity_replay()
     check_enrollment_review()
+    check_issuer_roster()
     hw=verify_hardware(plan, table)
     first = read(ROOT/"P1-incident.json")
     check(first["formal_starts"]==first["formal_reservations"]==0 and first["exit_status"]==1

@@ -653,3 +653,32 @@ r="$PWD/experiments/HCPU/E10-owner-P1"
 python3 -B "$p/enrollment_replay.py" "$STATE" "$FORMAL_P1" "$PRIVATE_CHECKER" "$PRIVATE_OUTPUT" --cpu-tools "$CPU_TOOLS"
 python3 -B "$r/verify.py" --opa "$CPU_TOOLS/opa"
 ```
+
+### Signing keys during a reservation
+
+The [issuer replay](P8-issuer-replay.json) separates NVIDIA service keys
+from hardware identity. Its [selection code](../../../protocol/E10-owner-P1/enrollment_roster.py)
+retains only identical key entries present in both controller-side JWKS
+snapshots with a verified certificate at the second signed observation.
+The list includes the public key fingerprint and a commitment to the
+entire certificate entry. An application cannot add a key. The selected
+entry must still pass certificate checks at issuance and verification.
+The existing verifier checks each token, nonce and exact device identity.
+When GPU evidence is absent the issuer routine does not read a key set.
+
+The hypothetical lists contain 24 eligible keys for N10, 29 for P4,
+32 for P6 and 32 for P8. Both diagnostic signers are included in each
+respective list. Four distinct signers cover the 46 archived N10
+application evidence pairs. The two N10 diagnostics precede all 46.
+The historical tests also verified the VM-only and GPU-only subsets
+of all 46 pairs. The omitted family remained absent. A signer outside
+the list, a changed certificate entry and a different GPU identity each
+failed the relevant check. This review grants no trust to a new device
+and makes no prediction about future issuer availability.
+
+Run the additional checks using the same private inputs and checker.
+
+```sh
+(cd "$p" && python3 -B -m unittest -q enrollment_roster_test)
+python3 -B "$p/enrollment_roster_replay.py" "$STATE" "$FORMAL_P1" "$PRIVATE_CHECKER" "$PRIVATE_OUTPUT/issuer.json"
+```
