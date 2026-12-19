@@ -1,6 +1,10 @@
 # R2.14 — P1 owner conditions before inference
 
-One CPU access decision and 6 of six H100 cases have complete replay records.
+All seven outcomes matched the protocol. Case 1 used a real CPU access
+decision. The six hardware cases ran in [P9](P9-session.json) on one H100.
+[Case 6](06/review.json) answers the main question. OPA accepted the request
+and the VM evidence was valid. With no GPU proof in the submitted dossier,
+the RuntimeGuard agent withheld the OCI release before vLLM could start.
 This extension is independent of the closed N10 network trial set.
 
 | Case | Expected | Observed | Bench |
@@ -13,7 +17,7 @@ This extension is independent of the closed N10 network trial set.
 | 6 | GPUProofMissing | [GPUProofMissing](06/review.json) | H100 |
 | 7 | VMProofMissing | [VMProofMissing](07/review.json) | H100 |
 
-The [protocol](../../../protocol/E10-owner-P1/PROTOCOL.md) and [input commitments](freeze.json)
+The [parent protocol](../../../protocol/E10-owner-P1/PROTOCOL.md) and [input commitments](freeze.json)
 precede the reader request. The [signed receipt](01/receipt.json) covers the
 controller's explicit denial and terminal path. No downstream client was
 instantiated. Only the authenticated lab reader was tested in the formal
@@ -139,7 +143,7 @@ OCI image uses the same restricted N10 seed. The build changes no case,
 criterion, owner reference, model or inference image. The six CPU adapter
 paths used actual OPA and Transit with the rebuilt decision tools and
 independent agent checker. Placement, measurements and Kubernetes responses
-were simulated. The actual container and physical GPU remain to be tested.
+were simulated. The hardware results are reported below under P9.
 
 Reproduce the seven Linux executables with Go 1.25.14 on amd64. Set N10_OUT
 to the absolute directory containing the restricted agent and controller
@@ -687,8 +691,8 @@ python3 -B "$p/enrollment_roster_replay.py" "$STATE" "$FORMAL_P1" "$PRIVATE_CHEC
 
 [Network series N10](../E10-network-20261219-N10/README.md) is closed.
 Its 10 formal trials concern the fourth lot after a network violation.
-E10-owner-P1 concerns first application execution. P9 is the planned
-reservation for the six hardware cases in that study.
+E10-owner-P1 concerns first application execution. P9 covered all six
+hardware cases in that study.
 
 The [P9 controller](../../../protocol/E10-owner-P1/series_p9.py) uses a
 new enrollment rule for one reservation, following the P8 acquisition
@@ -766,3 +770,50 @@ reference digests, verifies the plan commitment and checks each recorded
 OPA answer. Signature verification, signed table transitions, the
 independent execution observer and inference evidence require the private
 originals. The device-to-process link also relies on host observations.
+
+## P9 results and closure
+
+The [results index](results.json) separates expectations and observations.
+The [session ledger](P9-session.json) links the decisions, timing files and
+archived receipts. P9 used the signed per-reservation enrollment described
+above in place of the parent protocol's fixed N10 device identity. The
+reference was fixed before any formal hardware request. Earlier attempts
+and acquisition failures retain their original records.
+
+All six requests passed live OPA. OpenBao Transit signed D for the held
+Pod. The operator derived P and the agent independently checked the
+derivation and the authenticated component observations. The two existing
+assignment fields still carry the same assignment digest. The signed T
+binds enrollment separately. The enriched policy adds owner-selected
+PCR and GPU UEID references, a freshness limit below 50 seconds and
+mandatory presentation of both proof families.
+
+* Cases 2 and 3 each had one observed launch, one key release, GPU activity
+  and ten verified outputs. The two output digests differ. This test checks
+  completion and attribution, without requiring identical generated text.
+* Cases 4 and 5 changed one required reference at a time on the same host.
+  Both proofs remained valid. The agent denied on the selected reference.
+* Cases 6 and 7 omitted one proof family after collection. The other proof
+  was verified against the fresh challenge. No complete pair was presented.
+  The GPU-only observation in case 7 cannot establish joint VM assignment.
+* For all four denials the agent withheld the OCI release. The signed
+  refusals and independent observations through removal showed zero
+  application starts, zero key releases and zero inference outputs.
+  No observer records were dropped in any of the six cases.
+
+This is one functional observation per case. The results address first
+execution only. They do not measure interruption of active CUDA work.
+The public verifier with `--opa` re-executes the CPU decision and checks
+reconstructed hardware answers. Full hardware replay uses the private
+originals. Run `python3 -B -m unittest -q publication_test` in this
+directory to exercise the publication checks.
+
+On 19 December 2026 both controllers were restored and their original
+images and binaries checked before shutdown. The independent watcher
+confirmed deallocation at 10:48:14 UTC. Azure instance view confirmed
+`PowerState/deallocated` at 10:48:24 UTC. The controller measured 1,028.54 s
+at USD 6.98 per hour, or USD 1.9942 for P9 and USD 7.6781 for P1 through
+P9. These are elapsed-time compute estimates. Preparation from opening
+to the switch took 196 s compared with 331 s in P6 and 188 s in P8.
+The concurrent scan verified 44 files in 185.511 s, overlapping other
+checks and leaving 70.718 s to wait. It reused zero cached bytes.

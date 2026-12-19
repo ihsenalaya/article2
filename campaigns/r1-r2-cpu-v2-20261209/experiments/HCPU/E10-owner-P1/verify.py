@@ -586,6 +586,96 @@ def check_p9_prefix(table):
     return count
 
 
+def check_p9_closure(table):
+    from datetime import datetime
+    def ts(value):
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp()
+
+    session = read(ROOT/"P9-session.json")
+    pre = read(ROOT/"P9-preflight.json")
+    enroll = read(ROOT/"P9-enrollment.json")
+    prior = read(ROOT/"P8-session.json")
+    for field, name in (("preflight", "P9-preflight"), ("enrollment", "P9-enrollment"),
+                        ("summary", "P9-summary"), ("index", "results")):
+        check(session[field+"_sha256"] == sha((ROOT/(name+".json")).read_bytes()), "P9 "+field)
+    check(session["scope"] == "E10-P9" and session["status"] == "complete" and
+          session["controller_manifest_sha256"] == pre["private_source_manifest_sha256"] and
+          session["previous_restoration_sha256"] == prior["canonical_restoration_sha256"] and
+          session["formal_reservations"] == session["formal_verified_by_driver"] ==
+          session["exported"] == len(session["attempts"]) == 6, "P9 scope and lineage")
+    check(all(session[k] is True for k in ("previous_restoration_confirmed",
+          "original_images_and_binaries_matched", "supervisor_restored", "driver_closed",
+          "operational_success")) and session["controller_exit"] == session["restoration_rc"] ==
+          session["closed_rc"] == 0, "P9 restoration")
+    for name in ("grant", "withhold"):
+        probe = session["diagnostics"][name]
+        check(probe["valid"] is True and probe["authorized_and_compliant"] is (name == "grant")
+              and probe["errno"] == int(name == "withhold") and probe["empty_reads"] == 2,
+              "P9 diagnostic "+name)
+    events = session["events"]
+    def select(kind, count=1, stage=None):
+        hits = [e for e in events if e["event"] == kind and
+                (stage is None or e.get("stage") == stage)]
+        check(len(hits) == count, "P9 event count "+kind)
+        return hits if count != 1 else hits[0]
+
+    start, off = events[0], events[-1]
+    observed = session["operations"][-1]
+    check(start["event"] == "reserved" and off["event"] == "off" and
+          observed["event"] == "confirmed" and off["state"] == observed["status"] ==
+          session["view"]["status"] == session["independent_state"] == "PowerState/deallocated",
+          "P9 deallocation")
+    cap = ts(start["cap"])
+    check(cap - ts(start["at"]) == pre["duration_seconds"] == 4500 and
+          cap <= ts(pre["utc_ceiling"]) and ts(start["guard"]) == enroll["expires"] and
+          cap - enroll["expires"] >= pre["stop_reserve_seconds"] == 900 and
+          all(ts(start["at"]) < ts(e["at"]) < cap for e in [observed, off, session["view"]]) and
+          abs(ts(off["at"])-ts(start["at"])-off["seconds"]) < 1 and
+          session["hourly_usd"] == 6.98 and round(off["seconds"]*6.98/3600,4) ==
+          off["computeUSD"] <= pre["compute_ceiling_usd"] and
+          session["estimate_p1_to_p9_usd"] == round(prior["estimate_p1_to_p8_usd"] +
+          off["computeUSD"],4), "P9 time and cost")
+    setup = session["preparation"]
+    opened = ts(select("stage", stage="opened")["at"])
+    switch = ts(select("stage", stage="switch")["at"])
+    signed = select("owner-enrolled")
+    check(opened < ts(select("cache-verified")["at"]) < ts(signed["at"]) < switch and
+          signed["freeze"] == enroll["freeze_sha256"] and
+          ts(signed["at"]) == enroll["frozen_ns"]//10**9 and
+          switch-opened == setup["opened_to_switch_s"] and
+          setup["scan"] == select("payload-scan-ready") and
+          prior["preparation"]["windows"]["P6"]["window_s"]-(switch-opened) ==
+          setup["saved_s_vs_p6"], "P9 preparation")
+    reserved, held, policy, done = (select(k,6) for k in
+            ("reserved-model","held","D-P-owner","model-complete"))
+    effects = select("protected-launch",2) + select("owner-denial-observed",4)
+    for i, record in enumerate(session["attempts"]):
+        n = i+2
+        item = table[str(n)]
+        timing = read(ROOT/f"{n:02d}/timing.json")
+        check(record["case"] == n and record["attempt"] == item["attempt"] and
+              record["completed"] is True and record["review_sha256"] == item["sha256"] and
+              record["timing_sha256"] == item["timing_sha256"] and
+              record["reserved_sha256"] == timing["registration_sha256"] and
+              record["closure_sha256"] == timing["closure_sha256"] and
+              record["stage"] == timing["stage"], "P9 ledger")
+        check(record["opa_allowed"] is record["signed_D_verified"] is
+              record["derived_P_verified"] is True and record["generation"] == policy[i]["generation"]
+              and record["pair_valid"] is (n < 6) and record["decider"] == "RuntimeGuard agent" and
+              record["boundary"] == "OCI hold" and record["reason"] == item["observed"] ==
+              done[i]["reason"] and record["outcome"] == ("released" if n < 4 else "withheld"),
+              "P9 decision stages")
+        check(reserved[i]["slot"] == done[i]["slot"] == f"P1-F-{n:02d}" and
+              (n < 4 or effects[i]["slot"] == done[i]["slot"]) and
+              # The second-resolution log may be written just after the ledger second rolls over.
+              abs(ts(reserved[i]["at"])-timing["issued_ns"]/1e9) < 1 and
+              ts(done[i]["at"]) == timing["closed_ns"]//10**9 and
+              switch < ts(reserved[i]["at"]) < ts(held[i]["at"]) < ts(policy[i]["at"]) <
+              ts(effects[i]["at"]) < ts(done[i]["at"]) < ts(select("restored")["at"]) <
+              ts(select("running-binaries-verified",stage="closed")["at"]) <
+              ts(select("closing")["at"]) < ts(off["at"]), "P9 event order")
+
+
 def check_history(table):
     p4=read(ROOT/"P4-incident.json")
     path=ROOT/"02/incident.json"
@@ -755,6 +845,8 @@ def replay(opa=None):
     active_plan=check_p9_enrollment(plan)
     hw=verify_hardware(active_plan,table,enrolled=True)
     check(hw==check_p9_prefix(table),"P9 progress")
+    check(hw == 6, "P9 incomplete")
+    check_p9_closure(table)
     first = read(ROOT/"P1-incident.json")
     check(first["formal_starts"]==first["formal_reservations"]==0 and first["exit_status"]==1
           and first["view"]["status"]==first["independent_state"]=="PowerState/deallocated",

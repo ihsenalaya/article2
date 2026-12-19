@@ -91,6 +91,32 @@ class Publication(unittest.TestCase):
         with self.assertRaises(ValueError):
             api.check_p8_outcome(table)
 
+    def test_p9_closure(self):
+        original = api.read
+        table = original(api.ROOT/"results.json")
+        api.check_p9_closure(table)
+        for path, bad in [
+            (("view","status"),"PowerState/stopped"),
+            (("attempts",4,"pair_valid"),True),
+            (("attempts",2,"reason"),"Approved"),
+            (("attempts",5,"derived_P_verified"),False),
+            (("attempts",1,"closure_sha256"),"0"*64),
+            (("supervisor_restored",),False),
+            (("estimate_p1_to_p9_usd",),0),
+            (("events",0,"guard"),"2026-12-19T11:46:07Z"),
+        ]:
+            def altered(file):
+                data = original(file)
+                if file == api.ROOT/"P9-session.json":
+                    target = data
+                    for part in path[:-1]:
+                        target = target[part]
+                    target[path[-1]] = bad
+                return data
+            with self.subTest(path=path), patch.object(api,"read",altered):
+                with self.assertRaises(ValueError):
+                    api.check_p9_closure(table)
+
     def test_aggregate(self):
         self.add(2)
         self.files[api.ROOT/"P7-summary.json"]["counts"]["starts"]=0
