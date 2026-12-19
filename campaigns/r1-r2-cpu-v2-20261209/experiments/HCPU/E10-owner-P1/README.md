@@ -682,3 +682,64 @@ Run the additional checks using the same private inputs and checker.
 (cd "$p" && python3 -B -m unittest -q enrollment_roster_test)
 python3 -B "$p/enrollment_roster_replay.py" "$STATE" "$FORMAL_P1" "$PRIVATE_CHECKER" "$PRIVATE_OUTPUT/issuer.json"
 ```
+
+## P9 preparation and enrollment revision
+
+[Network series N10](../E10-network-20261219-N10/README.md) is closed.
+Its 10 formal trials concern the fourth lot after a network violation.
+E10-owner-P1 concerns first application execution. P9 is the planned
+reservation for the six hardware cases in that study.
+
+The [P9 controller](../../../protocol/E10-owner-P1/series_p9.py) uses a
+new enrollment rule for one reservation, following the P8 acquisition
+incident. The [preparation record](P9-preflight.json) preserves the
+original parent freeze, P8 attempt, workload, OCI images, rights,
+operator build and expected outcomes. The CPU reader result belongs to
+the parent protocol. It does not certify hardware under this revision.
+
+The enrolled device can differ from N10. The enrollment must use the same
+VM identifier, approved VM measurement and PCRs, AK, T key, GPU model,
+driver, VBIOS and algorithm. The existing diagnostic grant and withhold
+probes must independently verify on the same boot, node and device.
+The platform verifier checks the AMD chain, chip and TCB, report, TPM,
+GPU and signed T. Both probes must agree on the new VCEK, GPU UUID,
+UEID and certificate chain. A new VCEK on this VM can be accepted only
+through that verification. The NVIDIA key set is restricted to certified
+entries shared by the two issuer snapshots. Every presented GPU proof
+is checked against the exact entry and the enrolled device.
+
+The [enrollment code](../../../protocol/E10-owner-P1/session_enrollment.py)
+requires a unique signed record before the application switch. The
+private controller uses the pre-enrolled lab model-owner key under a
+separate signature domain. It binds the active lease, session, boot,
+diagnostics, device, issuer list, plan and parent freeze. Each reservation
+ticket retains the signed freeze digest. The adapter verifies the
+commitment before OPA and checks the actual Pod assignment again before
+the fresh challenge. No subsequent case can enroll a replacement.
+No diagnostic attestation is submitted in a formal application case.
+The original requirement for a fresh challenge and the exact missing
+proof semantics remain in force. There is no fallback to N10.
+
+[Private replay](P9-rehearsal.json) reproduced the P8 target rejection
+under its original pins. The staged controller passed the same target
+check under the proposed enrollment, verified both complete diagnostic
+pairs and each single-family subset, and ran all six OPA profiles with
+a disposable signing identity and simulated lease. The first offline
+build rejected extra signed session fields in the platform comparison.
+The corrected build verifies session scope separately from the original
+platform fields. The [supervisor simulation](P9-simulation.json) covers
+386 local checks. Preparation creates zero formal observations and
+cannot demonstrate either a launch or a refusal on hardware.
+
+To verify the revision, run the following from the campaign root.
+The final command needs the restricted P8 records, local enrollment
+baseline, P9 tool directory and staged P9 controller. It writes one new
+redacted rehearsal report and cannot start a VM.
+
+```sh
+p="$PWD/protocol/E10-owner-P1"
+r="$PWD/experiments/HCPU/E10-owner-P1"
+(cd "$p" && python3 -B -m unittest -q session_enrollment_test rollout_p9_test)
+python3 -B "$r/verify.py" --opa "$CPU_TOOLS/opa"
+python3 -B "$p/session_rehearsal.py" "$P9_CONTROLLER" "$P9_TOOLS" "$P8_ARCHIVE" "$H0_BASELINE" "$NEW_REPORT"
+```

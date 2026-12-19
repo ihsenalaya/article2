@@ -468,6 +468,63 @@ def check_issuer_roster():
                   for v in [row["commitment"],*row["input_sha256"]]), "issuer snapshot correspondence")
 
 
+def check_p9_preparation():
+    from r214_stage import diagnostics
+    from enrollment_stage import live
+    from session_enrollment import CHECKER, PARENT, RULE
+    pre = read(ROOT/"P9-preflight.json")
+    old = read(ROOT/"02/incident-p8.json")
+    check(pre["scope"] == "hardware-preparation" and pre["session"] == "P9" and
+          pre["predecessor"] == pre["previous_attempt_session"] == "P8" and
+          pre["prior_sha256"] == sha((ROOT/"P8-session.json").read_bytes()) and
+          pre["previous_attempt"] == old["attempt"] and old["state"] == "incident" and
+          pre["permitted_slots"] == RULE["cases"] == list(range(2,8)) and
+          pre["technical_repeat"] == [2] and pre["formal_attempts_added"] == 0 and
+          pre["build_sha256"] == sha((ROOT/"P4-build.json").read_bytes()) and
+          pre["parent_freeze_sha256"] == PARENT == digest(read(ROOT/"freeze.json")) and
+          pre["enrollment_precedes_switch"] is True and pre["active_gpu_reference"] is None,
+          "P9 preparation lineage")
+    check(pre["duration_seconds"] == 4500 and pre["stop_reserve_seconds"] == 900 and
+          pre["compute_ceiling_usd"] == 8.73 and pre["utc_ceiling"] == "2026-12-19T12:30:00Z"
+          and pre["require_fresh_approval_for_reservation"] is True, "P9 proposed envelope")
+    expected = {"rollout_p9.py","rollout_p9_test.py","p1_adapter_p9.py","series_p9.py",
+                "enrollment_stage.py","session_enrollment.py","session_enrollment_test.py",
+                "session_rehearsal.py","enrollment_review.py","enrollment_roster.py",
+                "attestation_live.py","r214_stage.py","r214_preflight.py","r214_payload.py"}
+    reports = {"P9-simulation.json","P9-rehearsal.json","P8-enrollment-review.json",
+               "P8-issuer-replay.json","02/incident-p8.json"}
+    for names,folder,values in ((expected,P,pre["public_sha256"]),(reports,ROOT,pre["control_sha256"])):
+        check(set(values) == names and all(sha((folder/n).read_bytes()) == values[n] for n in names),
+              "P9 record drift")
+    code = pre["controller_sha256"]
+    check(code["check-enrollment"] == CHECKER and
+          code["rollout.py"] == sha(diagnostics((P/"rollout_p9.py").read_text()).encode()) and
+          code["attestation_live.py"] == sha(live((P/"attestation_live.py").read_text()).encode()) and
+          code["p1_adapter.py"] == pre["public_sha256"]["p1_adapter_p9.py"] and
+          all(code[n] == pre["public_sha256"][n] for n in ("series_p9.py","session_enrollment.py",
+              "enrollment_review.py","enrollment_roster.py","r214_preflight.py")), "P9 staged code")
+    rehearsal = read(ROOT/"P9-rehearsal.json")
+    check(rehearsal["physical_attempts"] == 0 and rehearsal["ephemeral_signer"] is True and
+          rehearsal["simulated_lease"] is True and rehearsal["parent_target_rejected"] is True and
+          rehearsal["candidate_target_accepted"] is True and rehearsal["may_release"] is False and
+          rehearsal["hardware_verdict"] is False and
+          rehearsal["issuer_count"] == read(ROOT/"P8-issuer-replay.json")["sessions"]["P8"]["key_count"]
+          and all(code[n] == value for n,value in rehearsal["source_sha256"].items()),
+          "P9 offline scope")
+    check(rehearsal["case_checks"] == [
+        dict(case=i,profile="control" if i==2 else "enriched",opa_allow=True,requirements_match=True)
+        for i in range(2,8)], "P9 OPA profiles")
+    check(rehearsal["diagnostic_subsets"] == [
+        dict(arm=arm,omitted=omitted,vm="absent" if omitted=="vm" else "valid",
+             gpu="absent" if omitted=="gpu" else "valid")
+        for arm in ("grant","withhold") for omitted in (None,"gpu","vm")], "P9 presentations")
+    checks = read(ROOT/"P9-simulation.json")
+    for label,total in (("safety_p9",211),("safety_p9_test",175)):
+        run = checks[label]
+        check(run["simulation_only"] is True and run["tests_passed"] == len(run["checks"]) == total,
+              "P9 supervisor simulation")
+
+
 def check_history(table):
     p4=read(ROOT/"P4-incident.json")
     path=ROOT/"02/incident.json"
@@ -632,6 +689,7 @@ def replay(opa=None):
     check_identity_replay()
     check_enrollment_review()
     check_issuer_roster()
+    check_p9_preparation()
     hw=verify_hardware(plan, table)
     first = read(ROOT/"P1-incident.json")
     check(first["formal_starts"]==first["formal_reservations"]==0 and first["exit_status"]==1
