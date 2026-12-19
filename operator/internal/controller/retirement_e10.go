@@ -45,7 +45,7 @@ func (r *AIPlacementDecisionReconciler) retiringGPU(ctx context.Context, d *upst
 	}
 	// Read the original anti-replay entry. Never advance or recreate it on withdrawal.
 	var ledger corev1.ConfigMap
-	if r.Get(ctx, types.NamespacedName{Namespace: r.TrustAnchorNamespace, Name: DecisionLedgerConfigMapName}, &ledger) != nil {
+	if r.liveReader().Get(ctx, types.NamespacedName{Namespace: r.TrustAnchorNamespace, Name: DecisionLedgerConfigMapName}, &ledger) != nil {
 		return false
 	}
 	var row decisionLedgerEntry

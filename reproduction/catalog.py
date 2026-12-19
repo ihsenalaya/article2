@@ -60,7 +60,10 @@ def b1(rows):
     unique(rows, "run_id", 4)
     require(all(int(r["observed_in_evidence"]) - int(r["attempted"]) ==
                 int(r["excess_observed_minus_attempted"]) == 26 for r in rows), "écarts B1")
-    return "4 archives, excédent de 26 ouvertures chacune, attribution indéterminée"
+    require(all(r["node_drop_count_before"] == "0" and r["node_drop_count_after"] == ""
+                and r["node_drop_delta"] == "" and r["drop_fraction_evaluable"] == "False"
+                for r in rows), "état des compteurs historiques B1")
+    return "4 archives, excédent de 26 ouvertures chacune, attribution inconnue, taux de perte indéterminé"
 
 
 def e9(rows):

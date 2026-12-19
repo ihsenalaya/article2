@@ -28,7 +28,7 @@ type verificationReport struct {
 	// AuthorizedAndCompliant is Task 06/C4's explicit answer to "can this
 	// evidence be read as a positive attestation that the workload is
 	// BOTH currently authorized AND behaviorally compliant" -- computed
-	// as authorizationState=="authorized" && conformance=="conform"
+	// as Valid && authorizationState=="authorized" && conformance=="conform"
 	// (with authorization-currency, if checked, also required). This is
 	// deliberately reported separately from Valid: a correctly-signed,
 	// fresh evidence object honestly reporting a REVOKED-but-quiescent
@@ -197,6 +197,8 @@ func verifyPinned(ev *aiopsv1alpha1.RuntimePlacementEvidence, policy *aiopsv1alp
 	// distinction (experiment protocol Task 05 B1). Similarly, a stale heartbeat
 	// means the monitor's own liveness cannot be confirmed as of `now`, so
 	// its conformance claim (even "conform") cannot be trusted either.
+	add("behavior-counters", payload.Behavior.Valid() && (payload.Conformance != "conform" || !payload.Behavior.HasDenials()),
+		"counts must be nonnegative and exact, and a conforming report must have no denials")
 	add("observation-completeness", !payload.LossUnknown && payload.EventsDroppedSinceLastEvidence == 0 && ev.Status.Conformance != "incomplete",
 		fmt.Sprintf("conformance=%q eventsDroppedSinceLastEvidence=%d dropCount=%d", ev.Status.Conformance, ev.Status.EventsDroppedSinceLastEvidence, ev.Status.DropCount))
 	if maxAge > 0 && !ev.Status.LastHeartbeat.IsZero() {
@@ -233,7 +235,7 @@ func verifyPinned(ev *aiopsv1alpha1.RuntimePlacementEvidence, policy *aiopsv1alp
 		add("authorization-currency", false, "lastAuthorizationSync is unset -- authorization currency cannot be confirmed")
 	}
 
-	report.AuthorizedAndCompliant = !payload.LossUnknown && payload.EventsDroppedSinceLastEvidence == 0 && ev.Status.AuthorizationState == "authorized" &&
+	report.AuthorizedAndCompliant = report.Valid && !payload.LossUnknown && payload.EventsDroppedSinceLastEvidence == 0 && ev.Status.AuthorizationState == "authorized" &&
 		ev.Status.Conformance == "conform" &&
 		(maxAuthAge <= 0 || (authCurrencySeconds >= 0 && authCurrencySeconds <= int64(maxAuthAge.Seconds())))
 

@@ -61,7 +61,7 @@ func TestApplyPlanReplacesKernelRules(t *testing.T) {
 		var action bpfobjs.AgentRuleAction
 		var key any
 		if entry.name == "net_rules" {
-			key = bpfobjs.AgentNetRuleKey{CgroupId: 101, DestAddrV4: 13, DestPort: 80}
+			key = networkKey(101, policy.NetRule{DestAddrV4: 13, DestPort: 80, Allow: true})
 		} else {
 			hash := uint64(11)
 			if entry.name == "file_rules" {
@@ -73,7 +73,7 @@ func TestApplyPlanReplacesKernelRules(t *testing.T) {
 			t.Fatalf("stale key in %s: err=%v", entry.name, err)
 		}
 		if entry.name == "net_rules" {
-			key = bpfobjs.AgentNetRuleKey{CgroupId: 202, DestAddrV4: 13, DestPort: 80}
+			key = networkKey(202, policy.NetRule{DestAddrV4: 13, DestPort: 80, Allow: true})
 		} else {
 			hash := uint64(11)
 			if entry.name == "file_rules" {

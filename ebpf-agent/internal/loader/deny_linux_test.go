@@ -103,7 +103,7 @@ func TestDenyOverrideLSM(t *testing.T) {
 	if action.Allow != 1 {
 		t.Fatal("missing stale file allow")
 	}
-	must(a.maps.NetRules.Lookup(bpfobjs.AgentNetRuleKey{CgroupId: id, DestAddrV4: 0x0100007f, DestPort: 12345}, &action))
+	must(a.maps.NetRules.Lookup(networkKey(id, policy.NetRule{DestAddrV4: 0x0100007f, DestPort: 12345, Allow: true}), &action))
 	if action.Allow != 1 {
 		t.Fatal("missing stale IPv4 allow")
 	}

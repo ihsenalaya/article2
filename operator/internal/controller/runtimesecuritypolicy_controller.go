@@ -24,8 +24,10 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/predicate"
 
 	aiopsv1alpha1 "github.com/ihsenalaya/runtime-guard-operator/api/v1alpha1"
+	"github.com/ihsenalaya/runtime-guard-operator/internal/upstream"
 )
 
 // RuntimeSecurityPolicyReconciler reconciles a RuntimeSecurityPolicy object.
@@ -54,13 +56,15 @@ func (r *RuntimeSecurityPolicyReconciler) Reconcile(ctx context.Context, req ctr
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
 
-	policy.Status.ObservedGeneration = policy.Generation
-	meta.SetStatusCondition(&policy.Status.Conditions, metav1.Condition{
-		Type:    "Ready",
-		Status:  metav1.ConditionTrue,
-		Reason:  "PolicyAccepted",
-		Message: "policy schema accepted; agent integrity/enforcement status pending node agent (Phase 4)",
-	})
+	// The decision controller records both conditions in one status update
+	// for its own policies. Never advance ObservedGeneration on its behalf.
+	if owner := metav1.GetControllerOf(&policy); owner != nil &&
+		owner.Kind == "AIPlacementDecision" && owner.APIVersion == upstream.GroupVersion.String() {
+		return ctrl.Result{}, nil
+	}
+	if !acknowledgeSchema(&policy) {
+		return ctrl.Result{}, nil
+	}
 	if err := r.Status().Update(ctx, &policy); err != nil {
 		return ctrl.Result{}, err
 	}
@@ -68,9 +72,23 @@ func (r *RuntimeSecurityPolicyReconciler) Reconcile(ctx context.Context, req ctr
 	return ctrl.Result{}, nil
 }
 
+// acknowledgeSchema never asserts enforcement or changes node-owned fields.
+func acknowledgeSchema(policy *aiopsv1alpha1.RuntimeSecurityPolicy) bool {
+	changed := policy.Status.ObservedGeneration != policy.Generation
+	policy.Status.ObservedGeneration = policy.Generation
+	return meta.SetStatusCondition(&policy.Status.Conditions, metav1.Condition{
+		Type:               "Ready",
+		Status:             metav1.ConditionTrue,
+		Reason:             "PolicyAccepted",
+		Message:            "policy schema accepted; agent integrity/enforcement status pending node agent (Phase 4)",
+		ObservedGeneration: policy.Generation,
+	}) || changed
+}
+
 // SetupWithManager sets up the controller with the Manager.
 func (r *RuntimeSecurityPolicyReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
 		For(&aiopsv1alpha1.RuntimeSecurityPolicy{}).
+		WithEventFilter(predicate.GenerationChangedPredicate{}).
 		Complete(r)
 }

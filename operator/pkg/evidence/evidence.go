@@ -67,6 +67,32 @@ type BehaviorCounters struct {
 	ConnectDenied       int64 `json:"connect_denied"`
 	DeviceAccessAllowed int64 `json:"device_access_allowed"`
 	DeviceAccessDenied  int64 `json:"device_access_denied"`
+	// Preserve the historical wire representation when all extensions are zero.
+	SendmsgAllowed     int64 `json:"sendmsg_allowed,omitempty"`
+	SendmsgDenied      int64 `json:"sendmsg_denied,omitempty"`
+	SocketCreateDenied int64 `json:"socket_create_denied,omitempty"`
+	BindMountDenied    int64 `json:"bind_mount_denied,omitempty"`
+}
+
+// Valid constrains observed counts to the integer range preserved by
+// the shared JSON canonicalizer.
+func (b BehaviorCounters) Valid() bool {
+	for _, n := range [...]int64{
+		b.ExecAllowed, b.ExecDenied, b.FileOpenAllowed, b.FileOpenDenied,
+		b.ConnectAllowed, b.ConnectDenied, b.DeviceAccessAllowed, b.DeviceAccessDenied,
+		b.SendmsgAllowed, b.SendmsgDenied, b.SocketCreateDenied, b.BindMountDenied,
+	} {
+		if n < 0 || n > 1<<53-1 {
+			return false
+		}
+	}
+	return true
+}
+
+// HasDenials includes the agent's audit-mode would-deny decisions.
+func (b BehaviorCounters) HasDenials() bool {
+	return b.ExecDenied > 0 || b.FileOpenDenied > 0 || b.ConnectDenied > 0 || b.DeviceAccessDenied > 0 ||
+		b.SendmsgDenied > 0 || b.SocketCreateDenied > 0 || b.BindMountDenied > 0
 }
 
 type Signature struct {
@@ -149,16 +175,8 @@ func PayloadFromObject(obj *aiopsv1alpha1.RuntimePlacementEvidence) Payload {
 		EvidenceMode:        string(obj.Status.EvidenceMode),
 		AgentImageDigest:    obj.Status.AgentIntegrity.ImageDigest,
 		AgentDigestVerified: obj.Status.AgentIntegrity.DigestVerified,
-		Behavior: BehaviorCounters{
-			ExecAllowed:         obj.Status.Behavior.ExecAllowed,
-			ExecDenied:          obj.Status.Behavior.ExecDenied,
-			FileOpenAllowed:     obj.Status.Behavior.FileOpenAllowed,
-			FileOpenDenied:      obj.Status.Behavior.FileOpenDenied,
-			ConnectAllowed:      obj.Status.Behavior.ConnectAllowed,
-			ConnectDenied:       obj.Status.Behavior.ConnectDenied,
-			DeviceAccessAllowed: obj.Status.Behavior.DeviceAccessAllowed,
-			DeviceAccessDenied:  obj.Status.Behavior.DeviceAccessDenied,
-		},
+		// Struct conversion checks that both projections carry all fields.
+		Behavior:                       BehaviorCounters(obj.Status.Behavior),
 		EvidenceSequence:               obj.Status.EvidenceSequence,
 		PreviousDigest:                 obj.Status.PreviousEvidenceDigest,
 		DropCount:                      obj.Status.DropCount,

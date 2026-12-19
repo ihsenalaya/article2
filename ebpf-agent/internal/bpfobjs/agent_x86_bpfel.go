@@ -42,12 +42,25 @@ type AgentEvent struct {
 	_           [4]byte
 }
 
+type AgentFileIdKey struct {
+	_        structs.HostLayout
+	CgroupId uint64
+	Id       uint64
+}
+
+type AgentInodeCookie struct {
+	_  structs.HostLayout
+	Id uint64
+}
+
 type AgentNetRuleKey struct {
-	_          structs.HostLayout
-	CgroupId   uint64
-	DestAddrV4 uint32
-	DestPort   uint16
-	Pad        uint16
+	_         structs.HostLayout
+	Prefixlen uint32
+	DestPort  uint16
+	Family    uint8
+	Deny      uint8
+	CgroupId  uint64
+	Addr      [16]uint8
 }
 
 type AgentPathRuleKey struct {
@@ -66,22 +79,27 @@ type AgentRuleAction struct {
 //
 // Used for safe lookups in a Collection or CollectionSpec.
 const (
-	AgentMapBpfLockEngaged = "bpf_lock_engaged"
-	AgentMapCgroupConfigs  = "cgroup_configs"
-	AgentMapEventCounters  = "event_counters"
-	AgentMapEvents         = "events"
-	AgentMapExecRules      = "exec_rules"
-	AgentMapFileRules      = "file_rules"
-	AgentMapNetRules       = "net_rules"
-	AgentProgLsmBpfLock    = "lsm_bpf_lock"
-	AgentProgLsmConnect    = "lsm_connect"
-	AgentProgLsmExec       = "lsm_exec"
-	AgentProgLsmFileOpen   = "lsm_file_open"
-	AgentProgTraceConnect  = "trace_connect"
-	AgentProgTraceExecve   = "trace_execve"
-	AgentProgTraceOpen     = "trace_open"
-	AgentProgTraceOpenat   = "trace_openat"
-	AgentVarUnusedEvent    = "unused_event"
+	AgentMapBpfLockEngaged   = "bpf_lock_engaged"
+	AgentMapCgroupConfigs    = "cgroup_configs"
+	AgentMapEventCounters    = "event_counters"
+	AgentMapEvents           = "events"
+	AgentMapExecRules        = "exec_rules"
+	AgentMapFileIdRules      = "file_id_rules"
+	AgentMapFileIds          = "file_ids"
+	AgentMapFileRules        = "file_rules"
+	AgentMapNetRules         = "net_rules"
+	AgentProgLsmBpfLock      = "lsm_bpf_lock"
+	AgentProgLsmConnect      = "lsm_connect"
+	AgentProgLsmExec         = "lsm_exec"
+	AgentProgLsmFileOpen     = "lsm_file_open"
+	AgentProgLsmMount        = "lsm_mount"
+	AgentProgLsmSendmsg      = "lsm_sendmsg"
+	AgentProgLsmSocketCreate = "lsm_socket_create"
+	AgentProgTraceConnect    = "trace_connect"
+	AgentProgTraceExecve     = "trace_execve"
+	AgentProgTraceOpen       = "trace_open"
+	AgentProgTraceOpenat     = "trace_openat"
+	AgentVarUnusedEvent      = "unused_event"
 )
 
 // LoadAgent returns the embedded CollectionSpec for Agent.
@@ -126,14 +144,17 @@ type AgentSpecs struct {
 //
 // It can be passed ebpf.CollectionSpec.Assign.
 type AgentProgramSpecs struct {
-	LsmBpfLock   *ebpf.ProgramSpec `ebpf:"lsm_bpf_lock"`
-	LsmConnect   *ebpf.ProgramSpec `ebpf:"lsm_connect"`
-	LsmExec      *ebpf.ProgramSpec `ebpf:"lsm_exec"`
-	LsmFileOpen  *ebpf.ProgramSpec `ebpf:"lsm_file_open"`
-	TraceConnect *ebpf.ProgramSpec `ebpf:"trace_connect"`
-	TraceExecve  *ebpf.ProgramSpec `ebpf:"trace_execve"`
-	TraceOpen    *ebpf.ProgramSpec `ebpf:"trace_open"`
-	TraceOpenat  *ebpf.ProgramSpec `ebpf:"trace_openat"`
+	LsmBpfLock      *ebpf.ProgramSpec `ebpf:"lsm_bpf_lock"`
+	LsmConnect      *ebpf.ProgramSpec `ebpf:"lsm_connect"`
+	LsmExec         *ebpf.ProgramSpec `ebpf:"lsm_exec"`
+	LsmFileOpen     *ebpf.ProgramSpec `ebpf:"lsm_file_open"`
+	LsmMount        *ebpf.ProgramSpec `ebpf:"lsm_mount"`
+	LsmSendmsg      *ebpf.ProgramSpec `ebpf:"lsm_sendmsg"`
+	LsmSocketCreate *ebpf.ProgramSpec `ebpf:"lsm_socket_create"`
+	TraceConnect    *ebpf.ProgramSpec `ebpf:"trace_connect"`
+	TraceExecve     *ebpf.ProgramSpec `ebpf:"trace_execve"`
+	TraceOpen       *ebpf.ProgramSpec `ebpf:"trace_open"`
+	TraceOpenat     *ebpf.ProgramSpec `ebpf:"trace_openat"`
 }
 
 // AgentMapSpecs contains maps before they are loaded into the kernel.
@@ -145,6 +166,8 @@ type AgentMapSpecs struct {
 	EventCounters  *ebpf.MapSpec `ebpf:"event_counters"`
 	Events         *ebpf.MapSpec `ebpf:"events"`
 	ExecRules      *ebpf.MapSpec `ebpf:"exec_rules"`
+	FileIdRules    *ebpf.MapSpec `ebpf:"file_id_rules"`
+	FileIds        *ebpf.MapSpec `ebpf:"file_ids"`
 	FileRules      *ebpf.MapSpec `ebpf:"file_rules"`
 	NetRules       *ebpf.MapSpec `ebpf:"net_rules"`
 }
@@ -181,6 +204,8 @@ type AgentMaps struct {
 	EventCounters  *ebpf.Map `ebpf:"event_counters"`
 	Events         *ebpf.Map `ebpf:"events"`
 	ExecRules      *ebpf.Map `ebpf:"exec_rules"`
+	FileIdRules    *ebpf.Map `ebpf:"file_id_rules"`
+	FileIds        *ebpf.Map `ebpf:"file_ids"`
 	FileRules      *ebpf.Map `ebpf:"file_rules"`
 	NetRules       *ebpf.Map `ebpf:"net_rules"`
 }
@@ -192,6 +217,8 @@ func (m *AgentMaps) Close() error {
 		m.EventCounters,
 		m.Events,
 		m.ExecRules,
+		m.FileIdRules,
+		m.FileIds,
 		m.FileRules,
 		m.NetRules,
 	)
@@ -208,14 +235,17 @@ type AgentVariables struct {
 //
 // It can be passed to LoadAgentObjects or ebpf.CollectionSpec.LoadAndAssign.
 type AgentPrograms struct {
-	LsmBpfLock   *ebpf.Program `ebpf:"lsm_bpf_lock"`
-	LsmConnect   *ebpf.Program `ebpf:"lsm_connect"`
-	LsmExec      *ebpf.Program `ebpf:"lsm_exec"`
-	LsmFileOpen  *ebpf.Program `ebpf:"lsm_file_open"`
-	TraceConnect *ebpf.Program `ebpf:"trace_connect"`
-	TraceExecve  *ebpf.Program `ebpf:"trace_execve"`
-	TraceOpen    *ebpf.Program `ebpf:"trace_open"`
-	TraceOpenat  *ebpf.Program `ebpf:"trace_openat"`
+	LsmBpfLock      *ebpf.Program `ebpf:"lsm_bpf_lock"`
+	LsmConnect      *ebpf.Program `ebpf:"lsm_connect"`
+	LsmExec         *ebpf.Program `ebpf:"lsm_exec"`
+	LsmFileOpen     *ebpf.Program `ebpf:"lsm_file_open"`
+	LsmMount        *ebpf.Program `ebpf:"lsm_mount"`
+	LsmSendmsg      *ebpf.Program `ebpf:"lsm_sendmsg"`
+	LsmSocketCreate *ebpf.Program `ebpf:"lsm_socket_create"`
+	TraceConnect    *ebpf.Program `ebpf:"trace_connect"`
+	TraceExecve     *ebpf.Program `ebpf:"trace_execve"`
+	TraceOpen       *ebpf.Program `ebpf:"trace_open"`
+	TraceOpenat     *ebpf.Program `ebpf:"trace_openat"`
 }
 
 func (p *AgentPrograms) Close() error {
@@ -224,6 +254,9 @@ func (p *AgentPrograms) Close() error {
 		p.LsmConnect,
 		p.LsmExec,
 		p.LsmFileOpen,
+		p.LsmMount,
+		p.LsmSendmsg,
+		p.LsmSocketCreate,
 		p.TraceConnect,
 		p.TraceExecve,
 		p.TraceOpen,

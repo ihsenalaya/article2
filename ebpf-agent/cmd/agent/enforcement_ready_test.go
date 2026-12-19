@@ -34,7 +34,7 @@ func TestMarkPolicyEnforcementReady(t *testing.T) {
 		WithStatusSubresource(&aiopsv1alpha1.RuntimeSecurityPolicy{}).
 		Build()
 
-	if err := markPolicyEnforcementReady(context.Background(), kubeClient, policy, pod, "node-a", []uint64{101, 202}, lsmdetect.ModeAudit); err != nil {
+	if err := markPolicyEnforcementReady(context.Background(), kubeClient, policy, pod, "node-a", []uint64{101, 202}, lsmdetect.ModeAudit, policy.Status.DeepCopy()); err != nil {
 		t.Fatalf("mark readiness: %v", err)
 	}
 
@@ -72,13 +72,17 @@ func TestMarkPolicyEnforcementReady(t *testing.T) {
 	}
 	firstMonotonicNs := *gotPolicy.Status.EnforcementReadyMonotonicNs
 
+	policyRV, podRV := gotPolicy.ResourceVersion, gotPod.ResourceVersion
 	firstReadyAt := gotPolicy.Status.EnforcementReadyAt.DeepCopy()
-	if err := markPolicyEnforcementReady(context.Background(), kubeClient, &gotPolicy, &gotPod, "node-a", []uint64{101, 202}, lsmdetect.ModeAudit); err != nil {
+	if err := markPolicyEnforcementReady(context.Background(), kubeClient, &gotPolicy, &gotPod, "node-a", []uint64{101, 202}, lsmdetect.ModeAudit, gotPolicy.Status.DeepCopy()); err != nil {
 		t.Fatalf("mark readiness again: %v", err)
 	}
 	var afterSecondMark aiopsv1alpha1.RuntimeSecurityPolicy
 	if err := kubeClient.Get(context.Background(), types.NamespacedName{Name: "guarded", Namespace: "workloads"}, &afterSecondMark); err != nil {
 		t.Fatalf("get policy after second mark: %v", err)
+	}
+	if afterSecondMark.ResourceVersion != policyRV || gotPod.ResourceVersion != podRV {
+		t.Fatal("unchanged readiness should not write status or annotate the Pod again")
 	}
 	if !afterSecondMark.Status.EnforcementReadyAt.Equal(firstReadyAt) {
 		t.Fatalf("expected enforcementReadyAt to remain stable for same generation, got first=%s second=%s", firstReadyAt, afterSecondMark.Status.EnforcementReadyAt)
@@ -122,7 +126,7 @@ func TestMarkPolicyEnforcementReady_NewGenerationResetsFirstObservedOperation(t 
 		WithStatusSubresource(&aiopsv1alpha1.RuntimeSecurityPolicy{}).
 		Build()
 
-	if err := markPolicyEnforcementReady(context.Background(), kubeClient, policy, pod, "node-a", []uint64{101}, lsmdetect.ModeAudit); err != nil {
+	if err := markPolicyEnforcementReady(context.Background(), kubeClient, policy, pod, "node-a", []uint64{101}, lsmdetect.ModeAudit, policy.Status.DeepCopy()); err != nil {
 		t.Fatalf("mark readiness: %v", err)
 	}
 
@@ -136,5 +140,54 @@ func TestMarkPolicyEnforcementReady_NewGenerationResetsFirstObservedOperation(t 
 	}
 	if got.Status.AppliedPolicyGeneration != 2 {
 		t.Fatalf("expected applied generation 2, got %d", got.Status.AppliedPolicyGeneration)
+	}
+}
+
+// Exercise the status race with a real resource-version conflict in the fake API.
+func TestReadyConflictRespectsOperatorStatus(t *testing.T) {
+	for _, verdict := range []string{"active", "rejected", "new-generation"} {
+		t.Run(verdict, func(t *testing.T) {
+			ctx := context.Background()
+			scheme := runtime.NewScheme()
+			if err := aiopsv1alpha1.AddToScheme(scheme); err != nil {
+				t.Fatal(err)
+			}
+			if err := corev1.AddToScheme(scheme); err != nil {
+				t.Fatal(err)
+			}
+			key := types.NamespacedName{Name: "p", Namespace: "ns"}
+			p := &aiopsv1alpha1.RuntimeSecurityPolicy{ObjectMeta: metav1.ObjectMeta{Name: key.Name, Namespace: key.Namespace, UID: "a", Generation: 7}}
+			pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: key.Name, Namespace: key.Namespace}}
+			c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(p, pod).WithStatusSubresource(p).Build()
+			if err := c.Get(ctx, key, p); err != nil {
+				t.Fatal(err)
+			}
+			current := p.DeepCopy()
+			current.Status.ObservedGeneration = 7
+			current.Status.Decision = "active"
+			current.Status.VerificationStatus = aiopsv1alpha1.VerificationStatusVerified
+			if verdict == "rejected" {
+				current.Status.Decision = verdict
+			}
+			if err := c.Status().Update(ctx, current); err != nil {
+				t.Fatal(err)
+			}
+			if verdict == "new-generation" {
+				current.Generation++
+				if err := c.Update(ctx, current); err != nil {
+					t.Fatal(err)
+				}
+			}
+			err := markPolicyEnforcementReady(ctx, c, p, pod, "node", []uint64{18}, lsmdetect.ModeEnforce, p.Status.DeepCopy())
+			if (err == nil) != (verdict == "active") {
+				t.Fatalf("unexpected result %v", err)
+			}
+			if err := c.Get(ctx, key, current); err != nil {
+				t.Fatal(err)
+			}
+			if (current.Status.AppliedPolicyGeneration == 7) != (verdict == "active") || current.Status.ObservedGeneration != 7 {
+				t.Fatalf("wrong status %+v", current.Status)
+			}
+		})
 	}
 }

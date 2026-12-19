@@ -329,3 +329,37 @@ func writeYAML(t *testing.T, path string, obj any) {
 		t.Fatalf("write yaml: %v", err)
 	}
 }
+
+func TestVerifyExtendedBehaviorCounters(t *testing.T) {
+	pub, priv, err := crypto.GenerateEd25519KeyPair()
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Unix(1000, 0).UTC()
+	type counts = aiopsv1alpha1.ObservedBehaviorCounters
+	for _, tc := range []struct {
+		name             string
+		behavior         counts
+		conformance      string
+		valid, compliant bool
+	}{
+		{"allowed", counts{SendmsgAllowed: 1}, "conform", true, true},
+		{"reported denial", counts{SendmsgDenied: 1}, "violation", true, false},
+		{"unreported send denial", counts{SendmsgDenied: 1}, "conform", false, false},
+		{"unreported socket denial", counts{SocketCreateDenied: 1}, "conform", false, false},
+		{"unreported mount denial", counts{BindMountDenied: 1}, "conform", false, false},
+		{"negative", counts{SendmsgAllowed: -1}, "conform", false, false},
+		{"out of range", counts{SendmsgAllowed: 1 << 53}, "conform", false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			policy, ev := signedFixture(t, priv, now)
+			ev.Status.Conformance = tc.conformance
+			ev.Status.Behavior = tc.behavior
+			resignFixture(t, priv, ev)
+			got := verifyEvidence(ev, policy, pub, now.Add(30*time.Second), time.Minute, time.Minute)
+			if got.Valid != tc.valid || got.AuthorizedAndCompliant != tc.compliant {
+				t.Fatalf("valid=%t compliant=%t", got.Valid, got.AuthorizedAndCompliant)
+			}
+		})
+	}
+}

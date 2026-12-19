@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/binary"
 	"errors"
 	"os"
 	"path/filepath"
@@ -36,7 +37,11 @@ func TestGuestLeafCleanup(t *testing.T) {
 		info, err := m.Info()
 		f.must(err)
 		if old, ok := tables[info.Name]; ok {
-			if old != nil || info.KeySize != 16 {
+			wantSize := uint32(16)
+			if info.Name == "net_rules" {
+				wantSize = 32
+			}
+			if old != nil || info.KeySize != wantSize {
 				t.Fatalf("unexpected table %s", info.Name)
 			}
 			tables[info.Name] = m
@@ -54,15 +59,19 @@ func TestGuestLeafCleanup(t *testing.T) {
 				t.Fatalf("missing %s", name)
 			}
 			it := m.Iterate()
-			// Each rule key starts with the 64-bit cgroup ID.
-			var key [2]uint64
+			// Network trie keys place the cgroup after the LPM header.
+			offset := 0
+			if name == "net_rules" {
+				offset = 8
+			}
+			key := make([]byte, m.KeySize())
 			var value [8]byte
 			var got []uint64
 			for it.Next(&key, &value) {
 				if value[0] != 1 {
 					t.Fatalf("expected explicit allow in %s", name)
 				}
-				got = append(got, key[0])
+				got = append(got, binary.LittleEndian.Uint64(key[offset:]))
 			}
 			f.must(it.Err())
 			slices.Sort(got)

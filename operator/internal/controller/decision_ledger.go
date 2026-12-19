@@ -10,6 +10,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/client-go/util/retry"
 
 	"github.com/ihsenalaya/runtime-guard-operator/internal/upstream"
 	platformcrypto "github.com/ihsenalaya/runtime-guard-operator/pkg/crypto"
@@ -19,6 +20,7 @@ import (
 const DecisionLedgerConfigMapName = "runtime-guard-decision-ledger"
 
 var errDecisionRollback = errors.New("decision rollback detected")
+var errDecisionReplay = errors.New("decision replay detected")
 
 type decisionLedgerEntry struct {
 	DecisionID        string `json:"decisionID"`
@@ -34,9 +36,19 @@ type decisionLedgerEntry struct {
 }
 
 func (r *AIPlacementDecisionReconciler) reserveDecision(ctx context.Context, decision *upstream.AIPlacementDecision, payload placementtoken.Payload) error {
+	// A concurrent reservation may have created or advanced the shared
+	// ConfigMap. Re-read it and repeat ALL checks before each new write.
+	return retry.OnError(retry.DefaultRetry, func(err error) bool {
+		return apierrors.IsAlreadyExists(err) || apierrors.IsConflict(err)
+	}, func() error {
+		return r.reserveDecisionOnce(ctx, decision, payload)
+	})
+}
+
+func (r *AIPlacementDecisionReconciler) reserveDecisionOnce(ctx context.Context, decision *upstream.AIPlacementDecision, payload placementtoken.Payload) error {
 	ledger := &corev1.ConfigMap{}
 	ledgerKey := types.NamespacedName{Namespace: r.TrustAnchorNamespace, Name: DecisionLedgerConfigMapName}
-	if err := r.Get(ctx, ledgerKey, ledger); err != nil {
+	if err := r.liveReader().Get(ctx, ledgerKey, ledger); err != nil {
 		if !apierrors.IsNotFound(err) {
 			return fmt.Errorf("load decision ledger: %w", err)
 		}
@@ -91,12 +103,12 @@ func (r *AIPlacementDecisionReconciler) reserveDecision(ctx context.Context, dec
 			if sameSource && payload.DecisionNonce == existing.DecisionNonce && ownerHash == existing.OwnerDecisionHash {
 				return nil
 			}
-			return fmt.Errorf("decision replay detected: decision_id=%s epoch/version=%d/%d nonce=%s already recorded for %s/%s",
-				payload.DecisionID, payload.DecisionEpoch, payload.DecisionVersion, payload.DecisionNonce,
+			return fmt.Errorf("%w: decision_id=%s epoch/version=%d/%d nonce=%s already recorded for %s/%s",
+				errDecisionReplay, payload.DecisionID, payload.DecisionEpoch, payload.DecisionVersion, payload.DecisionNonce,
 				existing.SourceNamespace, existing.SourceName)
 		}
 		if payload.DecisionNonce == existing.DecisionNonce {
-			return fmt.Errorf("decision nonce replay detected: decision_id=%s nonce=%s already recorded", payload.DecisionID, payload.DecisionNonce)
+			return fmt.Errorf("%w: decision_id=%s nonce=%s already recorded", errDecisionReplay, payload.DecisionID, payload.DecisionNonce)
 		}
 	}
 
@@ -136,4 +148,8 @@ func decisionLedgerKey(decisionID string) string {
 
 func isRollbackError(err error) bool {
 	return errors.Is(err, errDecisionRollback)
+}
+
+func isReplayError(err error) bool {
+	return errors.Is(err, errDecisionReplay)
 }

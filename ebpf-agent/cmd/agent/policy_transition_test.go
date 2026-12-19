@@ -44,6 +44,11 @@ func (r *recordingWriter) RevokeCgroup(id uint64) (loader.Invalidation, error) {
 
 // Use an independent fixture with the operator's canonical JSON field order.
 func TestSignedPolicyTransition(t *testing.T) {
+	t.Run("full", func(t *testing.T) { testSignedPolicyTransition(t, false) })
+	t.Run("point", func(t *testing.T) { testSignedPolicyTransition(t, true) })
+}
+
+func testSignedPolicyTransition(t *testing.T, keyed bool) {
 	for _, tc := range []string{"baseline", "rule", "mode", "decisionHash", "policyHash", "revoked", "revokedRewrite", "revokedShrink", "expired", "missingToken"} {
 		t.Run(tc, func(t *testing.T) {
 			must := func(err error) {
@@ -119,7 +124,11 @@ func TestSignedPolicyTransition(t *testing.T) {
 			key := types.NamespacedName{Name: "policy", Namespace: "lab"}
 			run := func() trackedPod {
 				*writer = recordingWriter{}
-				reconcileOnce(ctx, logger, c, writer, tracker, acc, "node", lsmdetect.ModeEnforce, trust)
+				if keyed {
+					reconcilePolicies(ctx, logger, c, writer, tracker, acc, "node", lsmdetect.ModeEnforce, trust, nil, &key)
+				} else {
+					reconcileOnce(ctx, logger, c, writer, tracker, acc, "node", lsmdetect.ModeEnforce, trust)
+				}
 				info, ok := tracker.tracked[key]
 				if !ok || info.podUID != uid {
 					t.Fatal("missing reconciliation or identity mismatch")

@@ -150,9 +150,16 @@ spec:
                 - unknown
                 type: string
               behavior:
-                description: Behavior accumulates hook observation counters since
-                  the last emission.
+                description: Behavior reports cumulative hook counts for the tracked
+                  cgroups.
                 properties:
+                  bindMountDenied:
+                    description: BindMountDenied counts bind mount denials, including
+                      audit denials.
+                    format: int64
+                    maximum: 9007199254740991
+                    minimum: 0
+                    type: integer
                   connectAllowed:
                     description: ConnectAllowed counts connect() calls permitted by
                       policy.
@@ -195,6 +202,27 @@ spec:
                       FileOpenDenied counts file_open calls denied by policy (or that would
                       have been denied, in audit mode).
                     format: int64
+                    type: integer
+                  sendmsgAllowed:
+                    description: SendmsgAllowed counts permitted sends with an explicit
+                      destination.
+                    format: int64
+                    maximum: 9007199254740991
+                    minimum: 0
+                    type: integer
+                  sendmsgDenied:
+                    description: SendmsgDenied counts denied sends with an explicit
+                      destination, including audit denials.
+                    format: int64
+                    maximum: 9007199254740991
+                    minimum: 0
+                    type: integer
+                  socketCreateDenied:
+                    description: SocketCreateDenied counts socket creation denials,
+                      including audit denials.
+                    format: int64
+                    maximum: 9007199254740991
+                    minimum: 0
                     type: integer
                 type: object
               bpfLockActive:

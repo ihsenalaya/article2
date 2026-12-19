@@ -17,6 +17,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"maps"
 	"sync"
 
 	"github.com/cilium/ebpf"
@@ -49,10 +50,13 @@ type auditPrograms struct {
 
 type enforcePrograms struct {
 	bpfobjs.AgentMaps
-	LsmExec     *ebpf.Program `ebpf:"lsm_exec"`
-	LsmFileOpen *ebpf.Program `ebpf:"lsm_file_open"`
-	LsmConnect  *ebpf.Program `ebpf:"lsm_connect"`
-	LsmBpfLock  *ebpf.Program `ebpf:"lsm_bpf_lock"`
+	LsmExec         *ebpf.Program `ebpf:"lsm_exec"`
+	LsmFileOpen     *ebpf.Program `ebpf:"lsm_file_open"`
+	LsmSendmsg      *ebpf.Program `ebpf:"lsm_sendmsg"`
+	LsmSocketCreate *ebpf.Program `ebpf:"lsm_socket_create"`
+	LsmMount        *ebpf.Program `ebpf:"lsm_mount"`
+	LsmConnect      *ebpf.Program `ebpf:"lsm_connect"`
+	LsmBpfLock      *ebpf.Program `ebpf:"lsm_bpf_lock"`
 }
 
 // Agent owns the loaded BPF objects and their kernel attachments for the
@@ -65,15 +69,19 @@ type Agent struct {
 	// These maps are private to the Agent. Track successful writes by cgroup
 	// so periodic reconciliation neither scans all rules nor briefly deletes
 	// rules that are still part of the current plan.
-	policyMu sync.Mutex
-	execKeys ruleIndex[bpfobjs.AgentPathRuleKey]
-	fileKeys ruleIndex[bpfobjs.AgentPathRuleKey]
-	netKeys  ruleIndex[bpfobjs.AgentNetRuleKey]
+	policyMu     sync.Mutex
+	filePins     map[uint64]*fileBindings
+	nextCookie   uint64
+	identityKeys ruleIndex[bpfobjs.AgentFileIdKey]
+	execKeys     ruleIndex[bpfobjs.AgentPathRuleKey]
+	fileKeys     ruleIndex[bpfobjs.AgentPathRuleKey]
+	netKeys      ruleIndex[bpfobjs.AgentNetRuleKey]
 
 	traceExecve, traceOpen, traceOpenat, traceConnect *ebpf.Program
 	lsmExec, lsmFileOpen, lsmConnect, lsmBpfLock      *ebpf.Program
 
-	links []link.Link
+	links    []link.Link
+	extraLSM []*ebpf.Program
 
 	// lsmExecLink/lsmFileOpenLink/lsmConnectLink are BENCHMARK-ONLY (see
 	// common.h's BENCH_MODE_* doc comment): kept as named fields, separate
@@ -85,7 +93,7 @@ type Agent struct {
 	lsmExecLink, lsmFileOpenLink, lsmConnectLink link.Link
 }
 
-// allProgramNames lists every program name bpf2go generated (see
+// These lists partition all generated programs (see
 // bpfobjs.AgentProg* constants) — used to compute which ones to prune per mode.
 var auditProgramNames = []string{
 	bpfobjs.AgentProgTraceExecve,
@@ -98,7 +106,25 @@ var enforceProgramNames = []string{
 	bpfobjs.AgentProgLsmExec,
 	bpfobjs.AgentProgLsmFileOpen,
 	bpfobjs.AgentProgLsmConnect,
+	bpfobjs.AgentProgLsmSendmsg,
+	bpfobjs.AgentProgLsmSocketCreate,
+	bpfobjs.AgentProgLsmMount,
 	bpfobjs.AgentProgLsmBpfLock,
+}
+
+// ActivePrograms identifies configured attachments for the evidence
+// digest. The optional lock is loaded but attached only when requested.
+func ActivePrograms(mode lsmdetect.Mode, lock bool) []string {
+	if mode != lsmdetect.ModeEnforce {
+		return append([]string(nil), auditProgramNames...)
+	}
+	var names []string
+	for _, name := range enforceProgramNames {
+		if name != bpfobjs.AgentProgLsmBpfLock || lock {
+			names = append(names, name)
+		}
+	}
+	return names
 }
 
 // Load loads the compiled BPF collection and attaches the program family
@@ -115,14 +141,9 @@ func Load(mode lsmdetect.Mode) (*Agent, error) {
 	}
 
 	a := &Agent{mode: mode}
-	// LogSize/LogLevel are raised from cilium/ebpf's defaults (which return
-	// only a short truncated tail on a verifier rejection) so a load failure
-	// during development yields a full, actionable verifier log instead of
-	// "(N line(s) omitted)". Harmless in production: this only affects the
-	// log captured when a load fails, not runtime behavior on success.
-	opts := &ebpf.CollectionOptions{
-		Programs: ebpf.ProgramOptions{LogLevel: ebpf.LogLevelInstruction, LogSizeStart: 4 * 1024 * 1024},
-	}
+	// Request diagnostics on verifier failure. Tracing every instruction on
+	// successful loads makes startup depend on log volume.
+	opts := &ebpf.CollectionOptions{Programs: ebpf.ProgramOptions{LogSizeStart: 4 * 1024 * 1024}}
 
 	if mode == lsmdetect.ModeEnforce {
 		pruneProgramSpecs(spec, auditProgramNames)
@@ -132,6 +153,7 @@ func Load(mode lsmdetect.Mode) (*Agent, error) {
 		}
 		a.maps = o.AgentMaps
 		a.lsmExec, a.lsmFileOpen, a.lsmConnect, a.lsmBpfLock = o.LsmExec, o.LsmFileOpen, o.LsmConnect, o.LsmBpfLock
+		a.extraLSM = []*ebpf.Program{o.LsmSendmsg, o.LsmSocketCreate, o.LsmMount}
 		if err := a.attachEnforce(); err != nil {
 			a.Close()
 			return nil, err
@@ -207,6 +229,13 @@ func (a *Agent) attachEnforce() error {
 		return fmt.Errorf("attach lsm/socket_connect: %w", err)
 	}
 	a.lsmConnectLink = l
+	for _, prog := range a.extraLSM {
+		hook, err := link.AttachLSM(link.LSMOptions{Program: prog})
+		if err != nil {
+			return fmt.Errorf("attach %s: %w", prog, err)
+		}
+		a.links = append(a.links, hook)
+	}
 	return nil
 }
 
@@ -350,37 +379,72 @@ func (a *Agent) ApplyPlan(plan *policy.Plan) error {
 	if err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
 		return fmt.Errorf("read cgroup_configs[%d]: %w", plan.CgroupID, err)
 	}
+	installed := err == nil
 	cfg.BenchmarkMode = existing.BenchmarkMode
-	publish := func() error {
-		if err := a.maps.CgroupConfigs.Put(&plan.CgroupID, &cfg); err != nil {
-			return fmt.Errorf("write cgroup_configs[%d]: %w", plan.CgroupID, err)
-		}
-		return nil
+	pins, err := a.bindFiles(plan)
+	if err != nil {
+		return fmt.Errorf("resolve file identities: %w", err)
 	}
-	// Preserve the override during a regrant, including partial map failures.
-	if existing.DenyOverride == 0 {
-		if err := publish(); err != nil {
-			return err
-		}
-	}
-
 	// The policy translator emits ALLOW before DENY for the same key.
 	// Collapse duplicate keys in userspace so the kernel sees only the
 	// final action even during an otherwise non-atomic update.
 	execRules := pathActions(plan.CgroupID, plan.ExecRules)
 	fileRules := pathActions(plan.CgroupID, plan.FileRules)
-	netRules := make(map[bpfobjs.AgentNetRuleKey]bpfobjs.AgentRuleAction, len(plan.NetRules))
-	for _, rule := range plan.NetRules {
-		key := bpfobjs.AgentNetRuleKey{CgroupId: plan.CgroupID, DestAddrV4: rule.DestAddrV4, DestPort: rule.DestPort}
-		netRules[key] = bpfobjs.AgentRuleAction{Allow: boolToU8(rule.Allow)}
+	netRules := netActions(plan.CgroupID, plan.NetRules)
+	id := plan.CgroupID
+	if existing == cfg && installed &&
+		maps.Equal(a.execKeys[id], execRules) && maps.Equal(a.fileKeys[id], fileRules) &&
+		maps.Equal(a.identityKeys[id], pins.actions) && maps.Equal(a.netKeys[id], netRules) {
+		return nil
 	}
-	if err := a.replaceRules(plan.CgroupID, execRules, fileRules, netRules); err != nil {
+	// A changed enforcing plan becomes visible only after all tables agree.
+	// Preserve revocation through regrant and any partial write failures.
+	if existing.DenyOverride == 0 && (existing.EnforcementMode != 0 || cfg.EnforcementMode != 0) {
+		guard := bpfobjs.AgentCgroupConfig{EnforcementMode: 1, DenyOverride: 1}
+		if err := a.maps.CgroupConfigs.Put(&id, &guard); err != nil {
+			return fmt.Errorf("stage policy %d: %w", id, err)
+		}
+	}
+	if err := a.identityKeys.replace(a.maps.FileIdRules, id, pins.actions); err != nil {
+		return fmt.Errorf("replace file identities: %w", err)
+	}
+	if err := a.replaceRules(id, execRules, fileRules, netRules); err != nil {
 		return err
 	}
-	if existing.DenyOverride != 0 {
-		return publish()
+	if err := a.maps.CgroupConfigs.Put(&id, &cfg); err != nil {
+		return fmt.Errorf("publish policy %d: %w", id, err)
 	}
 	return nil
+}
+
+// Keep namespace, family, port and cgroup outside the variable-length prefix.
+const netFixedBits = 96
+
+func networkKey(id uint64, r policy.NetRule) bpfobjs.AgentNetRuleKey {
+	bits := r.PrefixBits
+	// Manually built single-host plans need no CIDR string.
+	if r.CIDR == "" && bits == 0 {
+		bits = 32
+		if r.IPv6 {
+			bits = 128
+		}
+	}
+	k := bpfobjs.AgentNetRuleKey{Prefixlen: netFixedBits + uint32(bits), Family: unix.AF_INET, DestPort: r.DestPort, CgroupId: id, Deny: boolToU8(!r.Allow)}
+	if r.IPv6 {
+		k.Family = unix.AF_INET6
+		k.Addr = r.DestAddrV6
+	} else {
+		binary.LittleEndian.PutUint32(k.Addr[:4], r.DestAddrV4)
+	}
+	return k
+}
+
+func netActions(id uint64, rules []policy.NetRule) map[bpfobjs.AgentNetRuleKey]bpfobjs.AgentRuleAction {
+	actions := make(map[bpfobjs.AgentNetRuleKey]bpfobjs.AgentRuleAction, len(rules))
+	for _, r := range rules {
+		actions[networkKey(id, r)] = bpfobjs.AgentRuleAction{Allow: boolToU8(r.Allow)}
+	}
+	return actions
 }
 
 func pathActions(cgroupID uint64, rules []policy.PathRule) map[bpfobjs.AgentPathRuleKey]bpfobjs.AgentRuleAction {
@@ -426,6 +490,10 @@ func (a *Agent) RevokeCgroup(cgroupID uint64) (Invalidation, error) {
 			return inv, fmt.Errorf("revoke cgroup_configs[%d]: %w", cgroupID, err)
 		}
 		inv.Applied = true
+	}
+	a.releaseFiles(cgroupID)
+	if err := a.identityKeys.replace(a.maps.FileIdRules, cgroupID, nil); err != nil {
+		return inv, err
 	}
 	return inv, a.replaceRules(cgroupID, nil, nil, nil)
 }
@@ -567,6 +635,11 @@ func (a *Agent) ReadEvents(handler func(bpfobjs.AgentEvent)) error {
 
 // Close detaches all links and closes the BPF maps/programs.
 func (a *Agent) Close() error {
+	a.policyMu.Lock()
+	defer a.policyMu.Unlock()
+	for id := range a.filePins {
+		a.releaseFiles(id)
+	}
 	for _, l := range a.links {
 		_ = l.Close()
 	}
@@ -576,7 +649,7 @@ func (a *Agent) Close() error {
 		}
 	}
 	closers := []ebpfCloser{&a.maps}
-	for _, p := range []*ebpf.Program{a.traceExecve, a.traceOpenat, a.traceConnect, a.lsmExec, a.lsmFileOpen, a.lsmConnect, a.lsmBpfLock} {
+	for _, p := range append([]*ebpf.Program{a.traceExecve, a.traceOpen, a.traceOpenat, a.traceConnect, a.lsmExec, a.lsmFileOpen, a.lsmConnect, a.lsmBpfLock}, a.extraLSM...) {
 		if p != nil {
 			closers = append(closers, p)
 		}

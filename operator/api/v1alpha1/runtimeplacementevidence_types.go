@@ -20,9 +20,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-// ObservedBehaviorCounters accumulates hook observations for a pod's cgroup
-// since the last evidence emission. Counters, not full traces, keep the CRD
-// lightweight; raw traces (if enabled) go to the agent's own logs, not the CRD.
+// ObservedBehaviorCounters contains cumulative observations for tracked cgroups.
+// Counters persist across evidence emissions until the cgroup is retired.
 type ObservedBehaviorCounters struct {
 	// ExecAllowed counts execve calls permitted by policy.
 	// +optional
@@ -55,6 +54,30 @@ type ObservedBehaviorCounters struct {
 	// would have been denied, in audit mode).
 	// +optional
 	DeviceAccessDenied int64 `json:"deviceAccessDenied,omitempty"`
+
+	// SendmsgAllowed counts permitted sends with an explicit destination.
+	// +kubebuilder:validation:Minimum=0
+	// +kubebuilder:validation:Maximum=9007199254740991
+	// +optional
+	SendmsgAllowed int64 `json:"sendmsgAllowed,omitempty"`
+
+	// SendmsgDenied counts denied sends with an explicit destination, including audit denials.
+	// +kubebuilder:validation:Minimum=0
+	// +kubebuilder:validation:Maximum=9007199254740991
+	// +optional
+	SendmsgDenied int64 `json:"sendmsgDenied,omitempty"`
+
+	// SocketCreateDenied counts socket creation denials, including audit denials.
+	// +kubebuilder:validation:Minimum=0
+	// +kubebuilder:validation:Maximum=9007199254740991
+	// +optional
+	SocketCreateDenied int64 `json:"socketCreateDenied,omitempty"`
+
+	// BindMountDenied counts bind mount denials, including audit denials.
+	// +kubebuilder:validation:Minimum=0
+	// +kubebuilder:validation:Maximum=9007199254740991
+	// +optional
+	BindMountDenied int64 `json:"bindMountDenied,omitempty"`
 }
 
 // ViolationRecord captures the most recent policy violation observed for this
@@ -246,7 +269,7 @@ type RuntimePlacementEvidenceStatus struct {
 	// AgentIntegrity carries the Janus-inspired agent self-integrity evidence.
 	AgentIntegrity AgentIntegrityObserved `json:"agentIntegrity"`
 
-	// Behavior accumulates hook observation counters since the last emission.
+	// Behavior reports cumulative hook counts for the tracked cgroups.
 	// +optional
 	Behavior ObservedBehaviorCounters `json:"behavior,omitempty"`
 

@@ -10,7 +10,7 @@ package policy
 
 import (
 	"fmt"
-	"net"
+	"net/netip"
 
 	aiopsv1alpha1 "github.com/ihsenalaya/runtime-guard-operator/api/v1alpha1"
 
@@ -36,12 +36,14 @@ type PathRule struct {
 	Allow    bool
 }
 
-// NetRule is one net_rules entry. DestPort == 0 is the loader's "any port"
-// wildcard (see resolve_net_decision in agent.bpf.c) — never a real
-// connect() destination port.
+// NetRule is a network prefix in wire byte order. A zero port means any
+// port. DestAddrV4 retains the raw little-endian IPv4 representation.
 type NetRule struct {
-	CIDR       string // kept for logging/debugging
-	DestAddrV4 uint32 // network byte order (matches struct in_addr.s_addr)
+	CIDR       string
+	DestAddrV4 uint32
+	DestAddrV6 [16]byte
+	IPv6       bool
+	PrefixBits uint8
 	DestPort   uint16
 	Allow      bool
 }
@@ -49,18 +51,17 @@ type NetRule struct {
 // Plan is the full, pure translation of a RuntimeSecurityPolicy for one
 // cgroup.
 type Plan struct {
-	CgroupID  uint64
-	Config    CgroupConfig
-	ExecRules []PathRule
-	FileRules []PathRule // covers plain files and /dev/* device paths — see agent.bpf.c doc comment
-	NetRules  []NetRule
+	PolicyUID  string
+	LeafPath   string // CPU only, resolved by the node agent
+	Generation int64
+	CgroupID   uint64
+	Config     CgroupConfig
+	ExecRules  []PathRule
+	FileRules  []PathRule // covers plain files and /dev/* device paths — see agent.bpf.c doc comment
+	NetRules   []NetRule
 }
 
-// SkippedCIDR records a CIDR entry that BuildPlan could not translate into an
-// exact-match rule (broader than /32 — see the documented limitation in
-// bpf/common.h: no BPF_MAP_TYPE_LPM_TRIE support yet). Callers should log
-// these, not silently drop them, so an operator can see that a rule is not
-// actually being enforced/audited rather than assuming it is.
+// SkippedCIDR is diagnostic information. Enforcement rejects a partial plan.
 type SkippedCIDR struct {
 	Policy string // "allowedCIDRs" or "deniedCIDRs", for error context
 	CIDR   string
@@ -85,7 +86,9 @@ func buildPlan(cgroupID uint64, p *aiopsv1alpha1.RuntimeSecurityPolicy, enforcem
 	}
 
 	plan := &Plan{
-		CgroupID: cgroupID,
+		PolicyUID:  string(p.UID),
+		CgroupID:   cgroupID,
+		Generation: p.Generation,
 		Config: CgroupConfig{
 			EnforcementMode:    enforcementMode,
 			ExecDefaultAllow:   p.Spec.Exec.DefaultAction == "allow",
@@ -120,31 +123,26 @@ func buildPlan(cgroupID uint64, p *aiopsv1alpha1.RuntimeSecurityPolicy, enforcem
 	}
 
 	var skipped []SkippedCIDR
-	for _, cidr := range p.Spec.NetworkEgress.AllowedCIDRs {
-		rules, skip, err := netRulesForCIDR(cidr, p.Spec.NetworkEgress.AllowedPorts, true)
-		if err != nil {
-			skipped = append(skipped, SkippedCIDR{Policy: "allowedCIDRs", CIDR: cidr, Reason: err.Error()})
-			continue
+	add := func(name string, cidrs []string, ports []int32, allow bool) {
+		for _, cidr := range cidrs {
+			rules, err := netRulesForCIDR(cidr, ports, allow)
+			if err != nil {
+				skipped = append(skipped, SkippedCIDR{Policy: name, CIDR: cidr, Reason: err.Error()})
+				continue
+			}
+			plan.NetRules = append(plan.NetRules, rules...)
 		}
-		if skip {
-			skipped = append(skipped, SkippedCIDR{Policy: "allowedCIDRs", CIDR: cidr, Reason: "broader than /32 — exact-match-only implementation, see bpf/common.h"})
-			continue
-		}
-		plan.NetRules = append(plan.NetRules, rules...)
 	}
-	for _, cidr := range p.Spec.NetworkEgress.DeniedCIDRs {
-		rules, skip, err := netRulesForCIDR(cidr, nil, false)
-		if err != nil {
-			skipped = append(skipped, SkippedCIDR{Policy: "deniedCIDRs", CIDR: cidr, Reason: err.Error()})
-			continue
+	for _, port := range p.Spec.NetworkEgress.AllowedPorts {
+		if port < 1 || port > 65535 {
+			return nil, nil, fmt.Errorf("invalid destination port %d", port)
 		}
-		if skip {
-			skipped = append(skipped, SkippedCIDR{Policy: "deniedCIDRs", CIDR: cidr, Reason: "broader than /32 — exact-match-only implementation, see bpf/common.h"})
-			continue
-		}
-		plan.NetRules = append(plan.NetRules, rules...)
 	}
-
+	add("allowedCIDRs", p.Spec.NetworkEgress.AllowedCIDRs, p.Spec.NetworkEgress.AllowedPorts, true)
+	add("deniedCIDRs", p.Spec.NetworkEgress.DeniedCIDRs, nil, false)
+	if len(skipped) > 0 && enforcementMode != 0 {
+		return nil, skipped, fmt.Errorf("invalid %s entry %q: %s", skipped[0].Policy, skipped[0].CIDR, skipped[0].Reason)
+	}
 	return plan, skipped, nil
 }
 
@@ -152,49 +150,36 @@ func pathRule(path string, allow bool) PathRule {
 	return PathRule{Path: path, PathHash: pathhash.Hash(path), Allow: allow}
 }
 
-// netRulesForCIDR expands one CIDR entry into exact-match NetRules. Only
-// /32 (a single host) is currently supported — see Plan's doc comment.
-// ports empty means "any port" (encoded as the DestPort==0 wildcard).
-func netRulesForCIDR(cidr string, ports []int32, allow bool) (rules []NetRule, skip bool, err error) {
-	ip, ipNet, err := net.ParseCIDR(cidr)
+func netRulesForCIDR(cidr string, ports []int32, allow bool) ([]NetRule, error) {
+	prefix, err := netip.ParsePrefix(cidr)
 	if err != nil {
-		// Accept a bare IP address (no "/32" suffix) as shorthand for a /32.
-		if parsed := net.ParseIP(cidr); parsed != nil {
-			ip = parsed
-			ipNet = &net.IPNet{IP: parsed, Mask: net.CIDRMask(32, 32)}
-		} else {
-			return nil, false, fmt.Errorf("parse CIDR/IP %q: %w", cidr, err)
+		ip, e := netip.ParseAddr(cidr)
+		if e != nil || ip.Zone() != "" {
+			return nil, fmt.Errorf("invalid IP address or prefix %q", cidr)
 		}
+		prefix = netip.PrefixFrom(ip, ip.BitLen())
 	}
-	ones, bits := ipNet.Mask.Size()
-	if bits != 32 || ones != 32 {
-		return nil, true, nil
+	if prefix.Addr().Is4In6() {
+		if prefix.Bits() < 96 {
+			return nil, fmt.Errorf("ambiguous mapped IPv4 prefix %q", cidr)
+		}
+		prefix = netip.PrefixFrom(prefix.Addr().Unmap(), prefix.Bits()-96)
 	}
-	v4 := ip.To4()
-	if v4 == nil {
-		return nil, false, fmt.Errorf("%q is not an IPv4 address (IPv6 out of scope for this phase)", cidr)
+	ip := prefix.Masked().Addr()
+	r := NetRule{CIDR: cidr, IPv6: ip.Is6(), PrefixBits: uint8(prefix.Bits()), Allow: allow}
+	if r.IPv6 {
+		r.DestAddrV6 = ip.As16()
+	} else {
+		v := ip.As4()
+		r.DestAddrV4 = uint32(v[3])<<24 | uint32(v[2])<<16 | uint32(v[1])<<8 | uint32(v[0])
 	}
-	addr := rawSAddr(v4)
-
 	if len(ports) == 0 {
-		return []NetRule{{CIDR: cidr, DestAddrV4: addr, DestPort: 0, Allow: allow}}, false, nil
+		return []NetRule{r}, nil
 	}
+	out := make([]NetRule, 0, len(ports))
 	for _, port := range ports {
-		rules = append(rules, NetRule{CIDR: cidr, DestAddrV4: addr, DestPort: uint16(port), Allow: allow})
+		r.DestPort = uint16(port)
+		out = append(out, r)
 	}
-	return rules, false, nil
-}
-
-// rawSAddr reproduces the exact numeric value agent.bpf.c uses as a map key:
-// struct in_addr's s_addr field holds the IP's 4 bytes in network
-// (big-endian) order, but agent.bpf.c never byte-swaps it (bpf_ntohl is only
-// applied to the port, not the address) — it uses the raw bit pattern
-// directly. On this project's little-endian target (x86_64/amd64), loading
-// those 4 memory bytes into a u32 register reverses them arithmetically:
-// IP 1.2.3.4 (bytes [1,2,3,4]) becomes the number 0x04030201, not 0x01020304.
-// Verified against a compiled C reference (see EXPERIMENTS_LOG.md Phase 4) —
-// this is exactly the kind of byte-order detail that is easy to get
-// confidently wrong through reasoning alone.
-func rawSAddr(ip net.IP) uint32 {
-	return uint32(ip[3])<<24 | uint32(ip[2])<<16 | uint32(ip[1])<<8 | uint32(ip[0])
+	return out, nil
 }

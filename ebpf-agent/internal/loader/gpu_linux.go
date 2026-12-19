@@ -57,10 +57,10 @@ func (a *Agent) CheckGPUPlan(p *policy.Plan) error {
 	if err := exactGPUKeys(a.maps.FileRules, leaf, pathActions(id, p.FileRules)); err != nil {
 		return err
 	}
-	net := map[bpfobjs.AgentNetRuleKey]bpfobjs.AgentRuleAction{}
-	for _, r := range p.NetRules {
-		net[bpfobjs.AgentNetRuleKey{CgroupId: id, DestAddrV4: r.DestAddrV4, DestPort: r.DestPort}] = bpfobjs.AgentRuleAction{Allow: boolToU8(r.Allow)}
+	if err := exactGPUKeys(a.maps.FileIdRules, func(k bpfobjs.AgentFileIdKey) bool { return k.CgroupId == id }, nil); err != nil {
+		return err
 	}
+	net := netActions(id, p.NetRules)
 	if err := exactGPUKeys(a.maps.NetRules, func(k bpfobjs.AgentNetRuleKey) bool { return k.CgroupId == id }, net); err != nil {
 		return err
 	}

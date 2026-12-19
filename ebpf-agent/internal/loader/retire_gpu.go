@@ -51,7 +51,7 @@ func (a *Agent) RetireGPUOverride(id uint64, gone func() error) error {
 		return fmt.Errorf("unexpected mode")
 	}
 	return retireDeny(a.maps.CgroupConfigs, id, func() error {
-		if len(a.execKeys[id])+len(a.fileKeys[id])+len(a.netKeys[id]) != 0 {
+		if len(a.execKeys[id])+len(a.fileKeys[id])+len(a.netKeys[id])+len(a.identityKeys[id]) != 0 {
 			return fmt.Errorf("indexed rules remain")
 		}
 		path := func(k bpfobjs.AgentPathRuleKey) bool { return k.CgroupId == id }
@@ -59,6 +59,9 @@ func (a *Agent) RetireGPUOverride(id uint64, gone func() error) error {
 			return err
 		}
 		if err := exactGPUKeys(a.maps.FileRules, path, nil); err != nil {
+			return err
+		}
+		if err := exactGPUKeys(a.maps.FileIdRules, func(k bpfobjs.AgentFileIdKey) bool { return k.CgroupId == id }, nil); err != nil {
 			return err
 		}
 		return exactGPUKeys(a.maps.NetRules, func(k bpfobjs.AgentNetRuleKey) bool { return k.CgroupId == id }, nil)

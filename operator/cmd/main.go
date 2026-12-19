@@ -19,6 +19,8 @@ package main
 import (
 	"crypto/tls"
 	"flag"
+	"fmt"
+	"math"
 	"os"
 
 	// Import all Kubernetes client auth plugins (e.g. Azure, GCP, OIDC, etc.)
@@ -28,6 +30,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
+	"k8s.io/client-go/util/flowcontrol"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/healthz"
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
@@ -63,6 +66,12 @@ func main() {
 	var trustAnchorConfigMapName string
 	var trustAnchorConfigMapKey string
 	var agentImageDigest string
+	// Each changed grant normally requires four calls (read and write
+	// the ledger, write the policy, publish status). At 10 grants/s this
+	// is 40 requests/s. Allow 50% headroom and 1.5 s of burst capacity.
+	// This is an operator budget, independent of the number of workers.
+	apiQPS := flag.Int("kube-api-qps", 60, "Kubernetes API client rate limit for the operator (requests per second).")
+	apiBurst := flag.Int("kube-api-burst", 90, "Kubernetes API client burst capacity for the operator (requests).")
 	requireOwner := flag.Bool("require-owner", false, "reject decisions without signed OPA owner requirements on this dedicated deployment")
 	flag.StringVar(&metricsAddr, "metrics-bind-address", ":8080", "The address the metric endpoint binds to.")
 	flag.StringVar(&probeAddr, "health-probe-bind-address", ":8081", "The address the probe endpoint binds to.")
@@ -110,7 +119,17 @@ func main() {
 		TLSOpts: tlsOpts,
 	})
 
-	mgr, err := ctrl.NewManager(ctrl.GetConfigOrDie(), ctrl.Options{
+	if *apiQPS <= 0 || *apiBurst <= 0 || *apiQPS > math.MaxInt32 || *apiBurst > math.MaxInt32 {
+		fmt.Fprintln(os.Stderr, "--kube-api-qps and --kube-api-burst must be positive 32-bit integers")
+		os.Exit(2)
+	}
+	cfg := ctrl.GetConfigOrDie()
+	cfg.QPS = float32(*apiQPS)
+	cfg.Burst = *apiBurst
+	// Share a single bucket across controller-runtime's per-kind REST
+	// clients and its uncached reader instead of granting each a budget.
+	cfg.RateLimiter = flowcontrol.NewTokenBucketRateLimiter(cfg.QPS, cfg.Burst)
+	mgr, err := ctrl.NewManager(cfg, ctrl.Options{
 		Scheme: scheme,
 		Metrics: metricsserver.Options{
 			BindAddress:   metricsAddr,

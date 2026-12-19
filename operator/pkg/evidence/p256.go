@@ -32,7 +32,10 @@ func digestP256(p Payload) ([32]byte, string, error) {
 	}
 	// The shared canonicalizer round-trips JSON numbers via float64.
 	// Fail closed on unsafe integer values without changing historical Ed25519 bytes.
-	for _, n := range []int64{p.PolicyGeneration, p.EvidenceSequence, p.DropCount, p.EventsDroppedSinceLastEvidence, p.LastHeartbeat, p.RevokedAtUnix, p.LastAuthorizationSyncUnix, p.IssuedAt, p.ExpiresAt, p.Behavior.ExecAllowed, p.Behavior.ExecDenied, p.Behavior.FileOpenAllowed, p.Behavior.FileOpenDenied, p.Behavior.ConnectAllowed, p.Behavior.ConnectDenied, p.Behavior.DeviceAccessAllowed, p.Behavior.DeviceAccessDenied} {
+	if !p.Behavior.Valid() {
+		return zero, "", errors.New("integer outside safe canonical range")
+	}
+	for _, n := range []int64{p.PolicyGeneration, p.EvidenceSequence, p.DropCount, p.EventsDroppedSinceLastEvidence, p.LastHeartbeat, p.RevokedAtUnix, p.LastAuthorizationSyncUnix, p.IssuedAt, p.ExpiresAt} {
 		if n < 0 || n > 1<<53-1 {
 			return zero, "", errors.New("integer outside safe canonical range")
 		}

@@ -39,6 +39,26 @@ python3 -B -m unittest discover -s reproduction
 
 La colonne `DOC` couvre également les guides des autres essais CPU, les répétitions locales et les projets d’études. Les noms de famille comme `V1-*` servent à décrire la liste. La commande attend des identifiants exacts. La présence d’un plan ne vaut pas résultat. Les unités, les exclusions et les reprises varient selon les protocoles. Les effectifs Q8, D12, N10 et P1 ne doivent pas être additionnés pour conclure à une couverture intégrale d’E10.
 
+## Vérifier les compteurs B1 avant de retenir un essai
+
+Le contrôle complémentaire `b1_counters.py` accepte un ou plusieurs dossiers de la forme `records/<essai>` produits par le collecteur B1-C. Il lit chaque dossier après sa clôture et produit une ligne JSON par tentative. Un échec renvoie `ok=false`, le motif et un code de sortie global de 1. Une reprise conserve son propre identifiant. Le programme ne choisit pas les tentatives à retenir.
+
+```sh
+records=campaigns/r1-r2-cpu-v2-20261209/experiments/B1/B1-R2-20261218-C/records
+python3 -B reproduction/b1_counters.py --git "$records/B1-029-r2" "$records/B1-034"
+B1_CHECK_GIT=1 python3 -B -m unittest discover -s reproduction -p 'test_b1_counters.py'
+```
+
+Omettre `--git` pour lire de nouveaux fichiers locaux. Le test d’archive utilise les fichiers présents ou les objets Git locaux avec `B1_CHECK_GIT=1`. Il recalcule les 30 paliers, les 6 essais mixtes et les 9 contrôles d’attribution retenus, puis vérifie séparément le rejet de B1-029, dont la génération de politique a changé. Les tests synthétiques de remise à zéro et de valeurs manquantes sont distincts.
+
+Conserver `SHA256SUMS`, les identités de l’agent et du Pod avant et après la charge, les trois relevés bruts `counters-start.json`, `counters-end.json` et `counters-settled.json`, les rapports T, les commandes et les sorties du générateur. Le contrôle vérifie les empreintes des fichiers lus, la continuité des identités et l’ordre des trois lectures sur l’horloge monotone du worker. Les trois compteurs doivent être explicites, croissants au sens large et identiques aux deux dernières lectures. Un changement de démarrage, de conteneur, d’époque du moniteur ou de génération de politique invalide le calcul. Les empreintes servent à vérifier la cohérence du dossier. La validation des signatures reste indépendante.
+
+* `target_open_attempts` compte les tentatives de la charge sur la cible. A1 exécute la boucle sans cible.
+* `pod_file_opens_final` est le cumul des ouvertures du Pod dans le dernier rapport.
+* `node_events` contient les différences des compteurs globaux du nœud. Le rapport `node_loss_fraction` vaut ΔDropped / ΔGenerated si ΔGenerated est positif et `null` sinon. Une perte mesurée reste une observation valide.
+
+Ces grandeurs ont des périmètres différents. Aucun excédent fixe n’est retranché. Pour les quatre anciens essais de `B1-OFFLINE`, le compteur final du nœud est absent. Le zéro du récapitulatif ne permet pas de calculer leur taux de perte.
+
 ## Refaire une mesure
 
 Pour une répétition historique, conserver les références, les correctifs, le modèle, les images et les jeux de données indiqués dans le guide concerné. [S](../campaigns/r1-r2-cpu-v2-20261209/protocol/S00-R4-20261216-H/manifest.json) et REXT A/B comparent des binaires différents. Les mesures d’une nouvelle version doivent avoir leur propre identifiant et des fichiers de sortie distincts.

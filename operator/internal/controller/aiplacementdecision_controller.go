@@ -22,6 +22,7 @@ import (
 	"fmt"
 
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/equality"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -45,6 +46,9 @@ import (
 // not own that CRD (see internal/upstream package doc).
 type AIPlacementDecisionReconciler struct {
 	client.Client
+	// APIReader bypasses informer lag for the shared ledger and status
+	// conflict retries. Clients without a cache can leave it nil.
+	APIReader           client.Reader
 	E10StrictRetirement bool
 
 	// TrustAnchorNamespace/Name/Key locate the ConfigMap holding the
@@ -74,6 +78,8 @@ const (
 	ReasonInvalidToken = "InvalidPlacementToken"
 	// ReasonReplayDetected is used when a signed decision reuses monotonic state.
 	ReasonReplayDetected = "ReplayDetected"
+	// ReasonLedgerUnavailable denotes a storage failure, not a replay verdict.
+	ReasonLedgerUnavailable = "DecisionLedgerUnavailable"
 	// ReasonRollbackDetected is used when a signed decision regresses epoch/version state.
 	ReasonRollbackDetected = "RollbackDetected"
 	// ReasonDecisionRevoked is used when the upstream decision is explicitly revoked.
@@ -145,36 +151,59 @@ func (r *AIPlacementDecisionReconciler) Reconcile(ctx context.Context, req ctrl.
 		logger.Info("reconciled RuntimeSecurityPolicy", "name", policy.Name, "namespace", policy.Namespace, "result", result)
 	}
 
+	// CreateOrUpdate already contains the server's write response. Reading
+	// from an informer here can still return NotFound or the old spec.
+	// If another writer reported agent status first, merge on a fresh copy.
+	// A different policy needs a complete reconciliation and new verdict.
+	refresh := false
 	if err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
-		if err := r.Get(ctx, types.NamespacedName{Name: policy.Name, Namespace: policy.Namespace}, policy); err != nil {
-			return err
+		if refresh {
+			var source upstream.AIPlacementDecision
+			if err := r.liveReader().Get(ctx, req.NamespacedName, &source); err != nil {
+				return err
+			}
+			if source.UID != decision.UID || source.ResourceVersion != decision.ResourceVersion {
+				return fmt.Errorf("decision changed while recording verification, reconcile again")
+			}
+			next := &aiopsv1alpha1.RuntimeSecurityPolicy{}
+			if err := r.liveReader().Get(ctx, req.NamespacedName, next); err != nil {
+				return err
+			}
+			if next.UID != policy.UID || next.Generation != policy.Generation ||
+				!metav1.IsControlledBy(next, &decision) || !equality.Semantic.DeepEqual(next.Spec, policy.Spec) {
+				return fmt.Errorf("policy changed while recording verification, reconcile again")
+			}
+			policy = next
 		}
+		refresh = true
+		before := policy.Status.DeepCopy()
 		if a := policy.Status.Attestation; a != nil && (verdict != verdictActive || policy.Spec.OwnerRequirements == nil ||
 			a.Generation != policy.Generation || a.PodUID != policy.Spec.Binding.PodUID ||
 			a.DecisionHash != policy.Spec.Derivation.DecisionHash || a.PolicyHash != policy.Spec.Derivation.PolicyHash) {
 			policy.Status.Attestation = nil
 		}
-		policy.Status.ObservedGeneration = policy.Generation
 		switch verdict {
 		case verdictActive:
 			policy.Status.Decision = "active"
 			policy.Status.RejectionReason = ""
 			policy.Status.VerificationStatus = aiopsv1alpha1.VerificationStatusVerified
 			meta.SetStatusCondition(&policy.Status.Conditions, metav1.Condition{
-				Type:    "Verified",
-				Status:  metav1.ConditionTrue,
-				Reason:  ReasonVerified,
-				Message: "placement token verified against trust anchor",
+				ObservedGeneration: policy.Generation,
+				Type:               "Verified",
+				Status:             metav1.ConditionTrue,
+				Reason:             ReasonVerified,
+				Message:            "placement token verified against trust anchor",
 			})
 		case verdictPending:
 			policy.Status.Decision = "pending"
 			policy.Status.RejectionReason = reason
 			policy.Status.VerificationStatus = aiopsv1alpha1.VerificationStatusUnavailable
 			meta.SetStatusCondition(&policy.Status.Conditions, metav1.Condition{
-				Type:    "Verified",
-				Status:  metav1.ConditionUnknown,
-				Reason:  ReasonUpstreamNotAllow,
-				Message: reason,
+				ObservedGeneration: policy.Generation,
+				Type:               "Verified",
+				Status:             metav1.ConditionUnknown,
+				Reason:             ReasonUpstreamNotAllow,
+				Message:            reason,
 			})
 		default: // verdictRejected
 			policy.Status.Decision = "rejected"
@@ -184,17 +213,28 @@ func (r *AIPlacementDecisionReconciler) Reconcile(ctx context.Context, req ctrl.
 				conditionReason = ReasonInvalidToken
 			}
 			meta.SetStatusCondition(&policy.Status.Conditions, metav1.Condition{
-				Type:    "Verified",
-				Status:  metav1.ConditionFalse,
-				Reason:  conditionReason,
-				Message: reason,
+				ObservedGeneration: policy.Generation,
+				Type:               "Verified",
+				Status:             metav1.ConditionFalse,
+				Reason:             conditionReason,
+				Message:            reason,
 			})
 		}
-		return r.Status().Update(ctx, policy)
+		acknowledgeSchema(policy)
+		if equality.Semantic.DeepEqual(before, &policy.Status) {
+			return nil
+		}
+		// Update may mutate its argument even on a conflict. Preserve the
+		// originally verified UID, generation and spec for the retry guard.
+		return r.Status().Update(ctx, policy.DeepCopy())
 	}); err != nil {
 		return ctrl.Result{}, fmt.Errorf("update RuntimeSecurityPolicy status: %w", err)
 	}
 
+	if conditionReason == ReasonLedgerUnavailable {
+		// Fail closed first, then let the work queue retry with backoff.
+		return ctrl.Result{}, fmt.Errorf("reserve decision: %s", reason)
+	}
 	return ctrl.Result{}, nil
 }
 
@@ -245,9 +285,11 @@ func (r *AIPlacementDecisionReconciler) evaluate(ctx context.Context, decision *
 	}
 
 	if err := r.reserveDecision(ctx, decision, tok.Payload); err != nil {
-		reason := ReasonReplayDetected
+		reason := ReasonLedgerUnavailable
 		if isRollbackError(err) {
 			reason = ReasonRollbackDetected
+		} else if isReplayError(err) {
+			reason = ReasonReplayDetected
 		}
 		return verdictRejected, err.Error(), nil, reason
 	}
@@ -292,7 +334,15 @@ func (r *AIPlacementDecisionReconciler) loadTrustAnchor(ctx context.Context) (ed
 	return platformcrypto.PubKeyFromHex(hexKey)
 }
 
+func (r *AIPlacementDecisionReconciler) liveReader() client.Reader {
+	if r.APIReader != nil {
+		return r.APIReader
+	}
+	return r.Client
+}
+
 func (r *AIPlacementDecisionReconciler) SetupWithManager(mgr ctrl.Manager) error {
+	r.APIReader = mgr.GetAPIReader()
 	return ctrl.NewControllerManagedBy(mgr).
 		For(&upstream.AIPlacementDecision{}).
 		Complete(r)

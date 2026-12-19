@@ -26,20 +26,20 @@
       "policy_tests": ["TestBuildPlan_DefaultActionsTranslated", "TestBuildPlan_FileRulesCombineFileAndDevicePolicies"],
       "attack_case": "A2 file open denied path",
       "raw_result": "research/tasks/TASK-07/stdout/mediation-go-test.out",
-      "coverage_status": "covered_in_policy_translation_and_bpf_source; exact path hash only, CRD prefix wording is a known limitation"
+      "coverage_status": "covered_in_policy_translation_and_bpf_source; exact paths with generation-scoped regular file identity binding on CPU"
     },
     {
       "id": "network_connect",
       "policy_fields": ["RuntimeSecurityPolicy.spec.networkEgress.defaultAction", "RuntimeSecurityPolicy.spec.networkEgress.allowedCIDRs", "RuntimeSecurityPolicy.spec.networkEgress.allowedPorts", "RuntimeSecurityPolicy.spec.networkEgress.deniedCIDRs"],
       "audit_hooks": ["tracepoint/syscalls/sys_enter_connect"],
-      "enforce_hooks": ["lsm/socket_connect"],
+      "enforce_hooks": ["lsm/socket_connect", "lsm/socket_sendmsg", "lsm/socket_create"],
       "event_type": "EVENT_TYPE_CONNECT",
       "bpf_source": "ebpf-agent/bpf/agent.bpf.c",
       "policy_test_file": "ebpf-agent/internal/policy/policy_test.go",
-      "policy_tests": ["TestBuildPlan_DefaultActionsTranslated", "TestBuildPlan_NetCIDR_SingleHostNoPorts", "TestBuildPlan_NetCIDR_WithExplicitPorts", "TestBuildPlan_NetDeniedCIDRProducesDenyRule"],
+      "policy_tests": ["TestBuildPlan_DefaultActionsTranslated", "TestBuildPlan_NetCIDR_SingleHostNoPorts", "TestBuildPlan_NetCIDR_WithExplicitPorts", "TestBuildPlan_NetDeniedCIDRProducesDenyRule", "TestBuildPlan_NetworkRanges", "TestBuildPlan_RequireCompleteNetworkRules"],
       "attack_case": "A3 network connect denied destination",
       "raw_result": "research/tasks/TASK-07/stdout/mediation-go-test.out",
-      "coverage_status": "covered_for IPv4 /32 exact host and optional port matching; broader CIDRs and IPv6 are reported skipped"
+      "coverage_status": "IPv4 and IPv6 prefix and port translation plus kernel map readback. Workload measurements are separate."
     },
     {
       "id": "device_access",
@@ -62,9 +62,9 @@
       "reason": "BPF map uses exact FNV path hashes; CRD field names retain prefix terminology from earlier design"
     },
     {
-      "id": "network_cidr_range_semantics",
-      "claim_not_made": "CIDR ranges broader than /32 and IPv6 are not claimed as mediated",
-      "reason": "policy translation reports skipped CIDRs instead of silently claiming coverage"
+      "id": "audit_network_scope",
+      "claim_not_made": "Audit-only tracepoints have narrower coverage than the enforcement hooks",
+      "reason": "Additional socket and mount checks require the LSM program family"
     },
     {
       "id": "real_kind_denial",

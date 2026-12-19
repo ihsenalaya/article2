@@ -5,13 +5,8 @@
 // their cgroup IDs, writes the corresponding BPF policy maps, and emits
 // signed RuntimePlacementEvidence.
 //
-// Scope note (Phase 4): reconciliation here is a simple poll loop, not a
-// full controller-runtime manager with watches/leader election. The agent's
-// value is the eBPF programs and the cgroup/hash/signing logic — all of
-// which have real unit tests in their own packages — not sophisticated
-// Kubernetes controller machinery. A watch-based reconciler is a reasonable
-// future refinement, not required for this phase's or Phase 5's kind
-// validation.
+// CPU policy generation changes wake the same worker that periodically
+// revalidates the full policy set. Watch payloads are hints, never grants.
 package main
 
 import (
@@ -36,12 +31,15 @@ import (
 	"github.com/cilium/ebpf"
 	"golang.org/x/sys/unix"
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/equality"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/apimachinery/pkg/watch"
+	"k8s.io/client-go/util/flowcontrol"
 	"k8s.io/client-go/util/retry"
+	"k8s.io/client-go/util/workqueue"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/config"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
@@ -116,7 +114,10 @@ func main() {
 		signingKeyHex            = flag.String("signing-key-hex", os.Getenv("AGENT_SIGNING_KEY_HEX"), "hex-encoded Ed25519 private key seed used to sign RuntimePlacementEvidence")
 		bpfLockEnabled           = flag.Bool("bpf-lock-enabled", os.Getenv("BPF_LOCK_ENABLED") == "true", "engage the BPF-lock LSM hook after loading (only takes effect in enforce mode)")
 		evidenceNamespace        = flag.String("evidence-namespace", envOrDefault("EVIDENCE_NAMESPACE", "aiops-system"), "namespace to create RuntimePlacementEvidence objects in")
-		watchRevocation          = flag.Bool("watch-revocation", os.Getenv("WATCH_REVOCATION") == "true", "Task 06/C2: additionally react to RuntimeSecurityPolicy deletion via a Kubernetes watch (near-instant), instead of relying solely on the --poll-interval ticker. Opt-in -- default (false) preserves the original poll-only behavior (this module's own documented scope decision; see the package doc comment) so this is purely an experimental comparison path, not a production behavior change")
+		watchRevocation          = flag.Bool("watch-revocation", os.Getenv("WATCH_REVOCATION") == "true", "also handle policy deletion directly on the watch thread")
+		watchUpdates             = flag.Bool("watch-updates", os.Getenv("WATCH_UPDATES") != "false", "reconcile changed CPU policies between full polls (disabled for GPU and benchmark profiles)")
+		kubeQPS                  = flag.Int("kube-api-qps", 120, "node API requests per second when CPU update watch is enabled")
+		kubeBurst                = flag.Int("kube-api-burst", 180, "node API burst when CPU update watch is enabled")
 		trustAnchorNamespace     = flag.String("trust-anchor-namespace", envOrDefault("TRUST_ANCHOR_NAMESPACE", "aiops-system"), "Task 11: namespace of the ConfigMap holding the scheduler's Ed25519 public key, for worker-side D->P validation")
 		trustAnchorConfigMapName = flag.String("trust-anchor-configmap", envOrDefault("TRUST_ANCHOR_CONFIGMAP_NAME", "attestation-scheduler-public-key"), "Task 11: name of the trust-anchor ConfigMap (same one the operator's own controller reads)")
 		trustAnchorConfigMapKey  = flag.String("trust-anchor-configmap-key", envOrDefault("TRUST_ANCHOR_CONFIGMAP_KEY", "publicKeyHex"), "Task 11: key within the trust-anchor ConfigMap holding the hex-encoded public key")
@@ -153,6 +154,11 @@ func main() {
 	}
 	if *tpmPin != "" && mode != lsmdetect.ModeEnforce {
 		logger.Error("TPM profile requires active BPF-LSM")
+		os.Exit(1)
+	}
+	updateWatch := *watchUpdates && gpu == nil && !*benchmarkModeEnabled
+	if updateWatch && (*kubeQPS <= 0 || *kubeBurst <= 0) {
+		logger.Error("kube-api-qps and kube-api-burst must be positive")
 		os.Exit(1)
 	}
 	logger.Info("determined enforcement mode", "mode", mode, "lsmPath", *lsmPath)
@@ -197,13 +203,20 @@ func main() {
 		logger.Error("get kubeconfig", "error", err)
 		os.Exit(1)
 	}
+	if updateWatch {
+		// Share a single request budget across REST clients, including the
+		// evidence writer. A busy update can require eight API requests
+		// (four lookups, two readiness writes and first-event GET/UPDATE).
+		restConfig.RateLimiter = flowcontrol.NewTokenBucketRateLimiter(float32(*kubeQPS), *kubeBurst)
+		logger.Info("CPU policy update watch enabled", "qps", *kubeQPS, "burst", *kubeBurst)
+	}
 	k8sClient, err := client.New(restConfig, client.Options{Scheme: scheme})
 	if err != nil {
 		logger.Error("create Kubernetes client", "error", err)
 		os.Exit(1)
 	}
 	var watchClient client.WithWatch
-	if *watchRevocation {
+	if *watchRevocation || updateWatch {
 		watchClient, err = client.NewWithWatch(restConfig, client.Options{Scheme: scheme})
 		if err != nil {
 			logger.Error("create watch-capable Kubernetes client", "error", err)
@@ -251,9 +264,16 @@ func main() {
 	if gpu != nil {
 		go expireGPU(ctx, logger, tracker, bpfAgent)
 	}
-	go pollLoop(ctx, logger, k8sClient, bpfAgent, tracker, acc, *nodeName, *pollInterval, mode, trust)
+	var changes workqueue.Interface
+	var updates <-chan types.NamespacedName
+	if updateWatch {
+		changes = workqueue.New()
+		defer changes.ShutDown()
+		updates = policyUpdates(ctx, changes)
+	}
+	go pollLoop(ctx, logger, k8sClient, bpfAgent, tracker, acc, *nodeName, *pollInterval, mode, trust, updates)
 	if watchClient != nil {
-		go watchRevocationLoop(ctx, logger, watchClient, tracker, bpfAgent)
+		go watchPolicyLoop(ctx, logger, watchClient, tracker, bpfAgent, *watchRevocation, changes)
 	}
 	if *benchmarkModeEnabled && mode != lsmdetect.ModeEnforce {
 		// Soft skip, not fatal: this flag is set cluster-wide on the
@@ -420,20 +440,10 @@ func newMonitorEpoch() string {
 	return hex.EncodeToString(b[:])
 }
 
-// hookSetDigest deterministically hashes which eBPF hook family is attached
-// (mode) and whether the BPF-lock defense-in-depth hook is engaged, so a
-// verifier can detect a hook-detachment/mode-change event between two
-// evidence objects sharing the same MonitorEpoch (Task 05, B3, Q5).
+// hookSetDigest identifies the configured program set for this monitor epoch.
+// It is not a continuous liveness check of individual links.
 func hookSetDigest(mode lsmdetect.Mode, bpfLockEnabled bool) string {
-	var progs []string
-	if mode == lsmdetect.ModeEnforce {
-		progs = []string{"lsm_exec", "lsm_file_open", "lsm_connect"}
-		if bpfLockEnabled {
-			progs = append(progs, "lsm_bpf")
-		}
-	} else {
-		progs = []string{"trace_execve", "trace_open", "trace_openat", "trace_connect"}
-	}
+	progs := loader.ActivePrograms(mode, bpfLockEnabled)
 	sum := sha256.Sum256([]byte(fmt.Sprintf("mode=%s;progs=%s", mode, strings.Join(progs, ","))))
 	return hex.EncodeToString(sum[:])
 }
@@ -465,6 +475,7 @@ type trackedPod struct {
 	cgroupIDs            []uint64             // one per container in the pod — see cgroupmap's package doc
 	// Separate from live IDs so failed cleanup never enters evidence or readiness.
 	pendingCleanup        []uint64
+	policyUID             types.UID
 	lastAppliedGeneration int64 // last RuntimeSecurityPolicy.Generation successfully applied — see the "applied policy" log line
 	decisionID            string
 	decisionHash          string
@@ -512,82 +523,25 @@ type trustConfig struct {
 	pinPath                  string // Task 12 follow-up: TOFU trust-anchor pin file path
 }
 
-func pollLoop(ctx context.Context, logger *slog.Logger, c client.Client, bpfAgent *loader.Agent,
-	tracker *podTracker, acc *accumulator, nodeName string, interval time.Duration, mode lsmdetect.Mode, trust trustConfig) {
-	// time.NewTicker's first tick only fires after a full interval has
-	// elapsed, not immediately -- reconcile once synchronously right away so
-	// a freshly (re)started agent applies existing policies without waiting
-	// out a full --poll-interval first (matters more than it used to now
-	// that --poll-interval can be set far longer than its 5s default for
-	// artifacts/bpf_lsm_enforcement_overhead's benchmark run, but is a
-	// strict improvement at any interval value).
-	reconcileOnce(ctx, logger, c, bpfAgent, tracker, acc, nodeName, mode, trust)
-
+func pollLoop(ctx context.Context, logger *slog.Logger, c client.Client, bpfAgent policyWriter,
+	tracker *podTracker, acc *accumulator, nodeName string, interval time.Duration, mode lsmdetect.Mode, trust trustConfig,
+	updates <-chan types.NamespacedName) {
+	// Keep one writer for all grants. A queued key is a request to read
+	// current state, not permission to replay an intermediate generation.
+	full := func() {
+		reconcilePolicies(ctx, logger, c, bpfAgent, tracker, acc, nodeName, mode, trust, updates, nil)
+	}
+	full()
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
-
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			reconcileOnce(ctx, logger, c, bpfAgent, tracker, acc, nodeName, mode, trust)
-		}
-	}
-}
-
-// watchRevocationLoop is Task 06/C2's event-driven alternative to
-// pollLoop's fixed-interval revocation detection: it establishes a
-// Kubernetes watch on RuntimeSecurityPolicy and reacts to a DELETE event
-// for a currently-tracked policy immediately, rather than waiting up to
-// --poll-interval for the next re-list to notice the object is gone. Runs
-// concurrently with, not instead of, pollLoop -- pollLoop still owns
-// policy application and the "pod also gone" untrack/forget path; this
-// loop only ever sets revokedAt earlier than pollLoop otherwise would
-// (guarded by the same tracker mutex and the same "only if
-// revokedAt==nil" check pollLoop's cleanup block uses, so the two paths
-// cannot double-revoke or race destructively). Opt-in via
-// --watch-revocation specifically to measure whether watch-based
-// reconciliation actually improves revocation latency over polling
-// (experiment protocol Task 06/C2: "do not assume watch is faster; measure
-// it"), not because it is claimed to be a production improvement by
-// itself -- see summary.md for the measured comparison.
-func watchRevocationLoop(ctx context.Context, logger *slog.Logger, watchClient client.WithWatch, tracker *podTracker, bpfAgent *loader.Agent) {
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		default:
-		}
-
-		w, err := watchClient.Watch(ctx, &aiopsv1alpha1.RuntimeSecurityPolicyList{})
-		if err != nil {
-			logger.Error("watch RuntimeSecurityPolicy", "error", err)
-			select {
-			case <-ctx.Done():
-				return
-			case <-time.After(time.Second):
-			}
-			continue
-		}
-
-		for event := range w.ResultChan() {
-			if event.Type != watch.Deleted {
-				continue
-			}
-			p, ok := event.Object.(*aiopsv1alpha1.RuntimeSecurityPolicy)
-			if !ok {
-				continue
-			}
-			key := types.NamespacedName{Name: p.Name, Namespace: p.Namespace}
-			revokeTrackedPolicy(logger, tracker, bpfAgent, key, "watch")
-		}
-		w.Stop()
-
-		select {
-		case <-ctx.Done():
-			return
-		default:
+			full()
+		case key := <-updates:
+			reconcilePolicies(ctx, logger, c, bpfAgent, tracker, acc, nodeName, mode, trust, nil, &key)
 		}
 	}
 }
@@ -653,8 +607,8 @@ func (tracker *podTracker) retireLeavesLocked(logger *slog.Logger, writer policy
 
 // revokeTrackedPolicy applies the revoke-by-default cgroup update and sets
 // revokedAt for a tracked policy key, acquiring tracker.mu itself. Used by
-// watchRevocationLoop, which does not otherwise hold the lock.
-func revokeTrackedPolicy(logger *slog.Logger, tracker *podTracker, bpfAgent *loader.Agent, key types.NamespacedName, via string) {
+// watchPolicyLoop, which does not otherwise hold the lock.
+func revokeTrackedPolicy(logger *slog.Logger, tracker *podTracker, bpfAgent policyWriter, key types.NamespacedName, via string) {
 	tracker.mu.Lock()
 	defer tracker.mu.Unlock()
 	revokeTrackedPolicyLocked(logger, tracker, bpfAgent, key, via)
@@ -689,8 +643,27 @@ func revokeTrackedPolicyLocked(logger *slog.Logger, tracker *podTracker, bpfAgen
 
 func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bpfAgent policyWriter,
 	tracker *podTracker, acc *accumulator, nodeName string, mode lsmdetect.Mode, trust trustConfig) {
+	reconcilePolicies(ctx, logger, c, bpfAgent, tracker, acc, nodeName, mode, trust, nil, nil)
+}
+
+// A targeted refresh re-reads one live policy, its Pod, the pinned trust
+// anchor and the signed decision. Only a full list may infer other deletions.
+func reconcilePolicies(ctx context.Context, logger *slog.Logger, c client.Client, bpfAgent policyWriter,
+	tracker *podTracker, acc *accumulator, nodeName string, mode lsmdetect.Mode, trust trustConfig,
+	updates <-chan types.NamespacedName, only *types.NamespacedName) {
 	var policies aiopsv1alpha1.RuntimeSecurityPolicyList
-	if err := c.List(ctx, &policies); err != nil {
+	if only != nil {
+		var p aiopsv1alpha1.RuntimeSecurityPolicy
+		if err := c.Get(ctx, *only, &p); err != nil {
+			if apierrors.IsNotFound(err) {
+				revokeTrackedPolicy(logger, tracker, bpfAgent, *only, "watch-refresh")
+			} else {
+				logger.Error("read changed policy", "policy", *only, "error", err)
+			}
+			return
+		}
+		policies.Items = []aiopsv1alpha1.RuntimeSecurityPolicy{p}
+	} else if err := c.List(ctx, &policies); err != nil {
 		logger.Error("list RuntimeSecurityPolicy", "error", err)
 		return
 	}
@@ -714,8 +687,22 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 
 	seen := map[types.NamespacedName]bool{}
 	for i := range policies.Items {
+		// Service at most one update between entries. A newer point read
+		// owns its key for this sweep, including its revocation handling.
+		// Never reapply the list snapshot or purge a newly added key.
+		select {
+		case <-ctx.Done():
+			return
+		case changed := <-updates:
+			reconcilePolicies(ctx, logger, c, bpfAgent, tracker, acc, nodeName, mode, trust, nil, &changed)
+			seen[changed] = true
+		default:
+		}
 		p := &policies.Items[i]
 		key := client.ObjectKeyFromObject(p)
+		if seen[key] {
+			continue
+		}
 
 		var pod corev1.Pod
 		if err := c.Get(ctx, types.NamespacedName{Name: p.Spec.TargetRef.Name, Namespace: p.Spec.TargetRef.Namespace}, &pod); err != nil {
@@ -791,6 +778,7 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 		}
 		var gpuExpiry time.Time
 		// Status is an observation only. Never accept prior status as authorization.
+		originalStatus := p.Status.DeepCopy()
 		priorAttestation := p.Status.Attestation
 		p.Status.Attestation = nil
 		clean := len(pending) == 0
@@ -833,7 +821,12 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 					for _, rule := range skipped {
 						logger.Warn("policy rule not enforced/audited (documented limitation)", "policy", key, "field", rule.Policy, "cidr", rule.CIDR, "reason", rule.Reason)
 					}
-					err = bpfAgent.ApplyPlan(plan)
+					if enforcementMode == 1 && len(skipped) > 0 {
+						err = errors.New("incomplete enforcement plan")
+					} else {
+						plan.LeafPath = tracker.resolver.LeafPath(id)
+						err = bpfAgent.ApplyPlan(plan)
+					}
 				}
 				if err != nil {
 					logger.Error("apply policy plan", "policy", key, "cgroupID", id, "error", err)
@@ -847,7 +840,7 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 			}
 		}
 
-		if !hadPrevious || !slices.Equal(prev.cgroupIDs, cgroupIDs) || prev.lastAppliedGeneration != p.Generation || prev.podUID != string(pod.UID) || result.Trusted != (prev.revokedAt == nil && !prev.authorizationUnknown) {
+		if !hadPrevious || !slices.Equal(prev.cgroupIDs, cgroupIDs) || prev.policyUID != p.UID || prev.lastAppliedGeneration != p.Generation || prev.podUID != string(pod.UID) || result.Trusted != (prev.revokedAt == nil && !prev.authorizationUnknown) {
 			// Logged once per policy generation (not every poll cycle) so
 			// Phase 6's propagation-time measurement can diff this
 			// timestamp against the policy's own creation/update time —
@@ -865,6 +858,7 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 		}
 		next := trackedPod{
 			gpuExpiry:             gpuExpiry,
+			policyUID:             p.UID,
 			lastAppliedGeneration: p.Generation,
 			podUID:                string(pod.UID),
 			targetRef:             types.NamespacedName{Name: p.Spec.TargetRef.Name, Namespace: p.Spec.TargetRef.Namespace},
@@ -904,7 +898,7 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 		seen[key] = true
 		// A status conflict cannot undo an already applied kernel decision.
 		if result.Trusted {
-			err = markPolicyEnforcementReady(ctx, c, p, &pod, nodeName, cgroupIDs, mode)
+			err = markPolicyEnforcementReady(ctx, c, p, &pod, nodeName, cgroupIDs, mode, originalStatus)
 		} else {
 			changed := (priorAttestation == nil) != (p.Status.Attestation == nil) ||
 				(priorAttestation != nil && p.Status.Attestation != nil && *priorAttestation != *p.Status.Attestation)
@@ -913,6 +907,13 @@ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bp
 		if err != nil {
 			logger.Error("update enforcement readiness", "policy", key, "error", err)
 		}
+	}
+
+	if only != nil {
+		if !seen[*only] {
+			revokeTrackedPolicy(logger, tracker, bpfAgent, *only, "watch-refresh")
+		}
+		return
 	}
 
 	// Revoke any previously tracked policy that has disappeared (deleted, or
@@ -987,13 +988,16 @@ func clearPolicyReadiness(ctx context.Context, c client.Client, p *aiopsv1alpha1
 }
 
 func markPolicyEnforcementReady(ctx context.Context, c client.Client, p *aiopsv1alpha1.RuntimeSecurityPolicy,
-	pod *corev1.Pod, nodeName string, cgroupIDs []uint64, mode lsmdetect.Mode) error {
-	now := metav1.Now()
-	readyAt := now
+	pod *corev1.Pod, nodeName string, cgroupIDs []uint64, mode lsmdetect.Mode, originalStatus *aiopsv1alpha1.RuntimeSecurityPolicyStatus) error {
+	readyAt := metav1.Now()
 	monotonicNs := monotonicRawNs()
+	appliedCgroups := make([]string, 0, len(cgroupIDs))
+	for _, cgroupID := range cgroupIDs {
+		appliedCgroups = append(appliedCgroups, strconv.FormatUint(cgroupID, 10))
+	}
 	freshGeneration := true
-	if p.Status.EnforcementReadyAt != nil &&
-		p.Status.AppliedPolicyGeneration == p.Generation && (!policy.RequiresGPUAssignment(p) || (len(cgroupIDs) == 1 && slices.Equal(p.Status.AppliedCgroupIDs, []string{strconv.FormatUint(cgroupIDs[0], 10)}))) {
+	if p.Status.EnforcementReadyAt != nil && p.Status.AppliedPolicyGeneration == p.Generation &&
+		p.Status.AppliedNodeName == nodeName && slices.Equal(p.Status.AppliedCgroupIDs, appliedCgroups) {
 		if condition := meta.FindStatusCondition(p.Status.Conditions, enforcementReadyConditionType); condition != nil &&
 			condition.Status == metav1.ConditionTrue &&
 			condition.ObservedGeneration == p.Generation {
@@ -1007,11 +1011,6 @@ func markPolicyEnforcementReady(ctx context.Context, c client.Client, p *aiopsv1
 	evidenceMode := aiopsv1alpha1.EvidenceModeSimulated
 	if mode == lsmdetect.ModeEnforce {
 		evidenceMode = aiopsv1alpha1.EvidenceModeReal
-	}
-
-	appliedCgroups := make([]string, 0, len(cgroupIDs))
-	for _, cgroupID := range cgroupIDs {
-		appliedCgroups = append(appliedCgroups, fmt.Sprintf("%d", cgroupID))
 	}
 
 	p.Status.EnforcementReadyAt = &readyAt
@@ -1037,15 +1036,53 @@ func markPolicyEnforcementReady(ctx context.Context, c client.Client, p *aiopsv1
 		ObservedGeneration: p.Generation,
 		LastTransitionTime: readyAt,
 	})
-	if err := c.Status().Update(ctx, p); err != nil {
-		return fmt.Errorf("update RuntimeSecurityPolicy enforcement status: %w", err)
+	if !equality.Semantic.DeepEqual(originalStatus, &p.Status) {
+		// A status writer may have acknowledged the same generation while
+		// the kernel plan was being installed. Retry only that specific race.
+		candidate := p.DeepCopy()
+		err := c.Status().Update(ctx, candidate)
+		if apierrors.IsConflict(err) && freshGeneration && p.Status.Attestation == nil && originalStatus.Attestation == nil {
+			current := &aiopsv1alpha1.RuntimeSecurityPolicy{}
+			if readErr := c.Get(ctx, client.ObjectKeyFromObject(p), current); readErr != nil {
+				return readErr
+			}
+			if current.UID == p.UID && current.Generation == p.Generation && current.DeletionTimestamp == nil &&
+				equality.Semantic.DeepEqual(current.Spec, p.Spec) && current.Status.Attestation == nil &&
+				current.Status.ObservedGeneration == p.Generation && current.Status.Decision == "active" &&
+				current.Status.VerificationStatus == aiopsv1alpha1.VerificationStatusVerified &&
+				current.Status.AppliedPolicyGeneration < p.Generation {
+				current.Status.EnforcementReadyAt = p.Status.EnforcementReadyAt
+				current.Status.EnforcementReadyMonotonicNs = p.Status.EnforcementReadyMonotonicNs
+				current.Status.FirstObservedOperationMonotonicNs = nil
+				current.Status.AppliedPolicyGeneration = p.Generation
+				current.Status.AppliedNodeName = nodeName
+				current.Status.AppliedCgroupIDs = appliedCgroups
+				current.Status.EvidenceMode = evidenceMode
+				meta.SetStatusCondition(&current.Status.Conditions, *meta.FindStatusCondition(p.Status.Conditions, enforcementReadyConditionType))
+				candidate = current
+				err = c.Status().Update(ctx, candidate)
+			}
+		}
+		if err != nil {
+			return fmt.Errorf("update RuntimeSecurityPolicy enforcement status: %w", err)
+		}
+		*p = *candidate
 	}
 
+	// metav1.Time loses fractional seconds over the wire. Retain the
+	// original precise annotation when an unchanged policy is refreshed.
+	policyName := p.Namespace + "/" + p.Name
+	if !freshGeneration && pod.Annotations[enforcementPolicyAnnotation] == policyName {
+		t, err := time.Parse(time.RFC3339Nano, pod.Annotations[enforcementReadyAnnotation])
+		if err == nil && t.Unix() == readyAt.Unix() {
+			return nil
+		}
+	}
 	if pod.Annotations == nil {
 		pod.Annotations = map[string]string{}
 	}
 	pod.Annotations[enforcementReadyAnnotation] = readyAt.UTC().Format(time.RFC3339Nano)
-	pod.Annotations[enforcementPolicyAnnotation] = fmt.Sprintf("%s/%s", p.Namespace, p.Name)
+	pod.Annotations[enforcementPolicyAnnotation] = policyName
 	if err := c.Update(ctx, pod); err != nil {
 		return fmt.Errorf("annotate target pod enforcement readiness: %w", err)
 	}
@@ -1063,42 +1100,50 @@ func firstObservationLoop(ctx context.Context, logger *slog.Logger, c client.Cli
 		case <-ctx.Done():
 			return
 		case obs := <-acc.firstObserved:
-			recordFirstObservedOperation(ctx, logger, c, tracker, obs)
+			recordFirstObservedOperation(ctx, logger, c, tracker, acc, obs)
 		}
 	}
 }
 
-func recordFirstObservedOperation(ctx context.Context, logger *slog.Logger, c client.Client, tracker *podTracker, obs firstObservation) {
+func recordFirstObservedOperation(ctx context.Context, logger *slog.Logger, c client.Client, tracker *podTracker, acc *accumulator, obs firstObservation) {
+	// A notification can wait behind a status update. Capture its owner
+	// only if the cgroup still holds the exact original first event.
 	tracker.mu.Lock()
 	var policyKey types.NamespacedName
-	found := false
+	var owner trackedPod
 	for key, info := range tracker.tracked {
-		for _, id := range info.cgroupIDs {
-			if id == obs.cgroupID {
-				policyKey = key
-				found = true
-			}
+		if slices.Contains(info.cgroupIDs, obs.cgroupID) {
+			policyKey, owner = key, info
+			break
 		}
 	}
+	acc.mu.Lock()
+	ts, found := acc.firstSeenNs[obs.cgroupID]
+	acc.mu.Unlock()
 	tracker.mu.Unlock()
-	if !found {
-		// The cgroup produced an event but is not (or not yet, or no longer)
-		// bound to a tracked policy -- nothing to attribute t_c to. This is
-		// not an error: it is exactly the fail-open startup-window scenario
-		// documented in artifacts/audit/implementation-map.md §3 (Task 00),
-		// and Task 04-A4's non-cooperative-workload experiment measures it
-		// directly rather than papering over it here.
+	if !found || ts != obs.timestampNs || policyKey.Name == "" || owner.authorizationUnknown || owner.revokedAt != nil {
 		return
 	}
 
 	ns := int64(obs.timestampNs)
-	if err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+	// Readiness is written just after the kernel transition. Give that
+	// concurrent writer the normal conflict retry window, but never
+	// transfer an observation to another policy UID or generation.
+	waitForReady := errors.New("waiting for current generation readiness")
+	if err := retry.OnError(retry.DefaultRetry, func(err error) bool {
+		return apierrors.IsConflict(err) || errors.Is(err, waitForReady)
+	}, func() error {
 		var policy aiopsv1alpha1.RuntimeSecurityPolicy
 		if err := c.Get(ctx, policyKey, &policy); err != nil {
 			return client.IgnoreNotFound(err)
 		}
-		if cond := meta.FindStatusCondition(policy.Status.Conditions, enforcementReadyConditionType); cond != nil && cond.Status == metav1.ConditionFalse {
+		if policy.UID != owner.policyUID || policy.Generation != owner.policyGeneration || policy.DeletionTimestamp != nil {
 			return nil
+		}
+		cond := meta.FindStatusCondition(policy.Status.Conditions, enforcementReadyConditionType)
+		if cond == nil || cond.Status != metav1.ConditionTrue || cond.ObservedGeneration != policy.Generation ||
+			policy.Status.AppliedPolicyGeneration != policy.Generation {
+			return waitForReady
 		}
 		if policy.Status.FirstObservedOperationMonotonicNs != nil {
 			// Already recorded for the current generation -- t_c is defined
@@ -1159,15 +1204,9 @@ func evidenceLoop(ctx context.Context, logger *slog.Logger, c client.Client, tra
 				dropCountBaseline = counters.Dropped
 			}
 
-			tracker.mu.Lock()
-			snapshot := make(map[types.NamespacedName]trackedPod, len(tracker.tracked))
-			for k, v := range tracker.tracked {
-				snapshot[k] = v
-			}
-			tracker.mu.Unlock()
-
+			snapshot, frozen := snapshotEvidence(tracker, acc)
 			for policyKey, info := range snapshot {
-				digest, sequence, ok := emitEvidence(ctx, logger, c, policyKey, info, acc, signingKey, agentImageDigest, nodeName,
+				digest, sequence, ok := emitEvidence(ctx, logger, c, policyKey, info, frozen, signingKey, agentImageDigest, nodeName,
 					evidenceNamespace, evidenceMode, monitorEpoch, hookDigest, heartbeat, cumulativeDropCount, eventsDroppedSinceLastEvidence)
 				if !ok {
 					continue
@@ -1182,6 +1221,25 @@ func evidenceLoop(ctx context.Context, logger *slog.Logger, c client.Client, tra
 			}
 		}
 	}
+}
+
+// Freeze the binding and its cumulative counters together. Publishing
+// one report can take longer than a policy generation, so reading live
+// counters later would mix the old identity with a newer observation.
+func snapshotEvidence(tracker *podTracker, acc *accumulator) (map[types.NamespacedName]trackedPod, *accumulator) {
+	tracker.mu.Lock()
+	defer tracker.mu.Unlock()
+	acc.mu.Lock()
+	defer acc.mu.Unlock()
+	snapshot := make(map[types.NamespacedName]trackedPod, len(tracker.tracked))
+	frozen := &accumulator{byCID: make(map[uint64]counters, len(tracker.tracked))}
+	for k, v := range tracker.tracked {
+		snapshot[k] = v
+		for _, id := range v.cgroupIDs {
+			frozen.byCID[id] = acc.byCID[id]
+		}
+	}
+	return snapshot, frozen
 }
 
 func emitEvidence(ctx context.Context, logger *slog.Logger, c client.Client, policyKey types.NamespacedName,
@@ -1207,7 +1265,11 @@ func emitEvidence(ctx context.Context, logger *slog.Logger, c client.Client, pol
 	sequence := info.evidenceSequence + 1
 
 	conformance := "conform"
-	if counters.ExecDenied > 0 || counters.FileOpenDenied > 0 || counters.ConnectDenied > 0 || counters.DeviceAccessDenied > 0 {
+	if !counters.Valid() {
+		logger.Error("invalid behavior counter range", "policy", policyKey)
+		return "", 0, false
+	}
+	if counters.HasDenials() {
 		conformance = "violation"
 	}
 	lossUnknown := eventsDroppedSinceLastEvidence < 0
@@ -1253,17 +1315,12 @@ func emitEvidence(ctx context.Context, logger *slog.Logger, c client.Client, pol
 		NodeName:           nodeName,
 		PodUID:             info.podUID,
 		// Legacy T aggregates the tracked Pod. Bound T uses one pinned leaf.
-		CgroupID:            fmt.Sprintf("%d", firstOrZero(ids)),
-		Conformance:         conformance,
-		EvidenceMode:        string(evidenceMode),
-		AgentImageDigest:    agentImageDigest,
-		AgentDigestVerified: true, // this agent is reporting its own digest; the Operator cross-checks it against the DaemonSet spec
-		Behavior: evidence.BehaviorCounters{
-			ExecAllowed: counters.ExecAllowed, ExecDenied: counters.ExecDenied,
-			FileOpenAllowed: counters.FileOpenAllowed, FileOpenDenied: counters.FileOpenDenied,
-			ConnectAllowed: counters.ConnectAllowed, ConnectDenied: counters.ConnectDenied,
-			DeviceAccessAllowed: counters.DeviceAccessAllowed, DeviceAccessDenied: counters.DeviceAccessDenied,
-		},
+		CgroupID:                       fmt.Sprintf("%d", firstOrZero(ids)),
+		Conformance:                    conformance,
+		EvidenceMode:                   string(evidenceMode),
+		AgentImageDigest:               agentImageDigest,
+		AgentDigestVerified:            true, // this agent is reporting its own digest; the Operator cross-checks it against the DaemonSet spec
+		Behavior:                       counters,
 		EvidenceSequence:               sequence,
 		PreviousDigest:                 info.lastEvidenceDigest,
 		DropCount:                      cumulativeDropCount,
@@ -1322,12 +1379,7 @@ func emitEvidence(ctx context.Context, logger *slog.Logger, c client.Client, pol
 		ImageDigest:    agentImageDigest,
 		DigestVerified: true,
 	}
-	obj.Status.Behavior = aiopsv1alpha1.ObservedBehaviorCounters{
-		ExecAllowed: counters.ExecAllowed, ExecDenied: counters.ExecDenied,
-		FileOpenAllowed: counters.FileOpenAllowed, FileOpenDenied: counters.FileOpenDenied,
-		ConnectAllowed: counters.ConnectAllowed, ConnectDenied: counters.ConnectDenied,
-		DeviceAccessAllowed: counters.DeviceAccessAllowed, DeviceAccessDenied: counters.DeviceAccessDenied,
-	}
+	obj.Status.Behavior = aiopsv1alpha1.ObservedBehaviorCounters(counters)
 	obj.Status.EvidenceSequence = sequence
 	obj.Status.PreviousEvidenceDigest = info.lastEvidenceDigest
 	obj.Status.DropCount = cumulativeDropCount
@@ -1392,12 +1444,8 @@ type accumulator struct {
 	firstObserved chan firstObservation
 }
 
-type counters struct {
-	ExecAllowed, ExecDenied                 int64
-	FileOpenAllowed, FileOpenDenied         int64
-	ConnectAllowed, ConnectDenied           int64
-	DeviceAccessAllowed, DeviceAccessDenied int64
-}
+// Keep aggregation, the signed payload and the API projection in lockstep.
+type counters = evidence.BehaviorCounters
 
 func newAccumulator() *accumulator {
 	return &accumulator{
@@ -1468,6 +1516,20 @@ func (a *accumulator) handle(e bpfobjs.AgentEvent) {
 		} else {
 			c.DeviceAccessDenied++
 		}
+	case 6: // EVENT_TYPE_SENDMSG, explicit destination only
+		if allowed {
+			c.SendmsgAllowed++
+		} else {
+			c.SendmsgDenied++
+		}
+	case 7: // EVENT_TYPE_SOCKET_CREATE, denials only
+		if !allowed {
+			c.SocketCreateDenied++
+		}
+	case 8: // EVENT_TYPE_BIND_MOUNT, denials only
+		if !allowed {
+			c.BindMountDenied++
+		}
 	}
 	a.byCID[e.CgroupId] = c
 	a.mu.Unlock()
@@ -1514,6 +1576,10 @@ func (a *accumulator) snapshotAll(cgroupIDs []uint64) counters {
 		sum.ConnectDenied += c.ConnectDenied
 		sum.DeviceAccessAllowed += c.DeviceAccessAllowed
 		sum.DeviceAccessDenied += c.DeviceAccessDenied
+		sum.SendmsgAllowed += c.SendmsgAllowed
+		sum.SendmsgDenied += c.SendmsgDenied
+		sum.SocketCreateDenied += c.SocketCreateDenied
+		sum.BindMountDenied += c.BindMountDenied
 	}
 	return sum
 }

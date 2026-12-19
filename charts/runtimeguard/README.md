@@ -1,4 +1,11 @@
-# RuntimeGuard 2.0.0
+# RuntimeGuard — chart de développement
+
+Le chart 2.0.1-dev.1 ajoute quatre compteurs facultatifs aux preuves. Les
+empreintes par défaut et le champ `appVersion` désignent encore les images
+publiées v2.0.0. Avant toute installation candidate, fournir les empreintes des
+images correspondantes et actualiser les CRD. [Helm](https://helm.sh/docs/chart_best_practices/custom_resource_definitions/)
+ne met pas à jour les CRD déjà installées lors d’une mise à niveau classique.
+Voir les [contrôles locaux](../../release/validation/README.md).
 
 Le chart déploie un opérateur Kubernetes, un agent eBPF par nœud sélectionné et les CRD `RuntimeSecurityPolicy` et `RuntimePlacementEvidence`. Il embarque les références OCI des images Linux amd64 dans `values.yaml`. Le même opérateur gère les trois profils.
 

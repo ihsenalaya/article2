@@ -230,22 +230,21 @@ func TestBuildPlan_NetDeniedCIDRProducesDenyRule(t *testing.T) {
 	}
 }
 
-func TestBuildPlan_SkipsCIDRBroaderThanSlash32(t *testing.T) {
+func TestBuildPlan_NetworkRanges(t *testing.T) {
 	p := minimalPolicy()
-	p.Spec.NetworkEgress.AllowedCIDRs = []string{"10.0.0.0/24"}
-
-	plan, skipped, err := BuildPlan(1, p, 0)
-	if err != nil {
-		t.Fatalf("BuildPlan: %v", err)
+	p.Spec.NetworkEgress.AllowedCIDRs = []string{"10.0.0.17/24", "2001:db8::7/64", "::1/128", "::ffff:10.1.2.3/128", "::/0", "0.0.0.0/0"}
+	plan, skipped, err := BuildPlan(1, p, 1)
+	if err != nil || len(skipped) != 0 || len(plan.NetRules) != 6 {
+		t.Fatalf("invalid network plan %v, %v, %v", plan, skipped, err)
 	}
-	if len(plan.NetRules) != 0 {
-		t.Fatalf("expected no net rules generated for an unsupported CIDR range, got %+v", plan.NetRules)
+	for i, bits := range []uint8{24, 64, 128, 32, 0, 0} {
+		if plan.NetRules[i].PrefixBits != bits {
+			t.Fatalf("prefix %d: %+v", i, plan.NetRules[i])
+		}
 	}
-	if len(skipped) != 1 {
-		t.Fatalf("expected exactly 1 skipped CIDR to be reported, got %+v", skipped)
-	}
-	if skipped[0].CIDR != "10.0.0.0/24" || skipped[0].Policy != "allowedCIDRs" {
-		t.Errorf("unexpected skipped entry: %+v", skipped[0])
+	ns := plan.NetRules
+	if ns[0].DestAddrV4 != 10 || ns[1].DestAddrV6 != ([16]byte{0x20, 1, 0xd, 0xb8}) || !ns[2].IPv6 || ns[2].DestAddrV6[15] != 1 || ns[3].IPv6 || ns[3].DestAddrV4 != 0x0302010a || !ns[4].IPv6 || ns[5].IPv6 {
+		t.Fatal(ns)
 	}
 }
 
@@ -262,15 +261,17 @@ func TestBuildPlan_RejectsMalformedCIDR(t *testing.T) {
 	}
 }
 
-func TestBuildPlan_RejectsIPv6(t *testing.T) {
+func TestBuildPlan_RequireCompleteNetworkRules(t *testing.T) {
 	p := minimalPolicy()
-	p.Spec.NetworkEgress.AllowedCIDRs = []string{"::1/128"}
-
-	_, skipped, err := BuildPlan(1, p, 0)
-	if err != nil {
-		t.Fatalf("BuildPlan: %v", err)
+	p.Spec.NetworkEgress.DeniedCIDRs = []string{"bad", "::1"}
+	if plan, skips, err := BuildPlan(1, p, 1); plan != nil || err == nil || len(skips) != 1 {
+		t.Fatal("partial enforcement")
 	}
-	if len(skipped) != 1 {
-		t.Fatalf("expected IPv6 entry to be reported as skipped (documented limitation), got %+v", skipped)
+	p.Spec.NetworkEgress.DeniedCIDRs = nil
+	for _, port := range []int32{-1, 0, 65536} {
+		p.Spec.NetworkEgress.AllowedPorts = []int32{port}
+		if _, _, err := BuildPlan(1, p, 1); err == nil {
+			t.Fatalf("accepted invalid port %d", port)
+		}
 	}
 }

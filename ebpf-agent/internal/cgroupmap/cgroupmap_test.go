@@ -284,6 +284,9 @@ func TestResolver_TrackRemovesReverseMappingForVanishedLeaf(t *testing.T) {
 		t.Fatalf("expected sandbox and app IDs, got %v", ids)
 	}
 
+	if r.LeafPath(appID) != appPath || r.LeafPath(sandboxID) != sandboxPath {
+		t.Fatal("wrong leaf path")
+	}
 	// Model the teardown ordering observed on containerd: the application
 	// cgroup disappears first while the pause sandbox remains for one more
 	// reconciliation cycle.
@@ -293,6 +296,9 @@ func TestResolver_TrackRemovesReverseMappingForVanishedLeaf(t *testing.T) {
 	ids, err = r.Track(burstableUID)
 	if err != nil {
 		t.Fatalf("refresh Track: %v", err)
+	}
+	if r.LeafPath(appID) != "" || r.LeafPath(sandboxID) != sandboxPath {
+		t.Fatal("stale leaf path")
 	}
 	if len(ids) != 1 || ids[0] != sandboxID {
 		t.Fatalf("expected only sandbox ID %d after app exit, got %v", sandboxID, ids)

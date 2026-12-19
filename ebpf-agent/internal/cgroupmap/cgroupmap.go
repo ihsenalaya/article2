@@ -219,6 +219,7 @@ type Resolver struct {
 	mu           sync.RWMutex
 	uidToCgroups map[string][]uint64
 	cgroupToUID  map[uint64]string
+	leafPaths    map[uint64]string
 }
 
 // NewResolver creates a Resolver rooted at cgroupRoot (typically "/sys/fs/cgroup").
@@ -227,6 +228,7 @@ func NewResolver(cgroupRoot string) *Resolver {
 		cgroupRoot:   cgroupRoot,
 		uidToCgroups: make(map[string][]uint64),
 		cgroupToUID:  make(map[uint64]string),
+		leafPaths:    make(map[uint64]string),
 	}
 }
 
@@ -234,9 +236,16 @@ func NewResolver(cgroupRoot string) *Resolver {
 // map. Returns the resolved IDs (one per container in the pod). Safe to call
 // repeatedly (e.g. on a poll loop) as pods are admitted to the node.
 func (r *Resolver) Track(podUID string) ([]uint64, error) {
-	ids, err := PodLeafCgroupIDs(r.cgroupRoot, podUID)
+	paths, err := FindLeafCgroupPaths(r.cgroupRoot, podUID)
 	if err != nil {
 		return nil, err
+	}
+	ids := make([]uint64, len(paths))
+	for i, leaf := range paths {
+		ids[i], err = CgroupID(leaf)
+		if err != nil {
+			return nil, err
+		}
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -249,10 +258,12 @@ func (r *Resolver) Track(podUID string) ([]uint64, error) {
 	for _, id := range r.uidToCgroups[podUID] {
 		if owner, ok := r.cgroupToUID[id]; ok && owner == podUID {
 			delete(r.cgroupToUID, id)
+			delete(r.leafPaths, id)
 		}
 	}
 	r.uidToCgroups[podUID] = ids
-	for _, id := range ids {
+	for i, id := range ids {
+		r.leafPaths[id] = paths[i]
 		r.cgroupToUID[id] = podUID
 	}
 	return ids, nil
@@ -277,6 +288,7 @@ func (r *Resolver) Untrack(podUID string) ([]uint64, bool) {
 		// replacement pod.
 		if owner, stillTracked := r.cgroupToUID[id]; stillTracked && owner == podUID {
 			delete(r.cgroupToUID, id)
+			delete(r.leafPaths, id)
 		}
 	}
 	return ids, true
@@ -306,4 +318,12 @@ func (r *Resolver) Len() int {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	return len(r.uidToCgroups)
+}
+
+// LeafPath returns the directory from the same observation as the cgroup ID.
+// The consumer must recheck the ID before using this path.
+func (r *Resolver) LeafPath(id uint64) string {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.leafPaths[id]
 }

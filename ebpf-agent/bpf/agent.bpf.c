@@ -14,7 +14,7 @@
  *     see EXPERIMENTS_LOG.md Phase 0). The Go loader attaches these, and
  *     only these, in that case.
  *
- *   - lsm/{bprm_check_security,file_open,socket_connect}: enforce-capable.
+ *   - LSM programs for execution, files, mounts and egress: enforce-capable.
  *     Returning a negative value actually denies the operation. The Go
  *     loader attaches these instead, once Phase 9's AKS pre-flight confirms
  *     "bpf" is in /sys/kernel/security/lsm on the real node.
@@ -74,11 +74,26 @@ struct {
 } file_rules SEC(".maps");
 
 struct {
-	__uint(type, BPF_MAP_TYPE_HASH);
-	__uint(max_entries, 65536);
-	__type(key, struct net_rule_key);
-	__type(value, struct rule_action);
+    __uint(type, BPF_MAP_TYPE_LPM_TRIE);
+    __uint(map_flags, BPF_F_NO_PREALLOC);
+    __uint(max_entries, 65536);
+    __type(key, struct net_rule_key);
+    __type(value, struct rule_action);
 } net_rules SEC(".maps");
+
+struct {
+    __uint(type, BPF_MAP_TYPE_INODE_STORAGE);
+    __uint(map_flags, BPF_F_NO_PREALLOC);
+    __type(key, int);
+    __type(value, struct inode_cookie);
+} file_ids SEC(".maps");
+
+struct {
+    __uint(type, BPF_MAP_TYPE_HASH);
+    __uint(max_entries, 65536);
+    __type(key, struct file_id_key);
+    __type(value, struct rule_action);
+} file_id_rules SEC(".maps");
 
 struct {
 	__uint(type, BPF_MAP_TYPE_RINGBUF);
@@ -201,29 +216,43 @@ static __always_inline __u8 resolve_path_decision(void *rules_map, __u64 cgroup_
 	return default_allow;
 }
 
-/* Resolves the allow/deny decision for connect(), checking an exact
- * (cgroup_id, dest_addr, dest_port) rule first, then falling back to a
- * (cgroup_id, dest_addr, 0) "any port" wildcard rule — port 0 is never a
- * valid connect() destination port, so it is safe to reuse as the wildcard
- * sentinel. This mirrors the RuntimeSecurityPolicy CRD's
- * "AllowedPorts: [] means any port" semantics (see
- * NetworkEgressPolicy.AllowedPorts doc comment in the Operator's API types):
- * the Go loader emits a single port=0 rule for a CIDR/IP entry that has no
- * port restriction, instead of one rule per possible port. */
-static __always_inline __u8 resolve_net_decision(__u64 cgroup_id, __u32 dest_addr_v4,
-						  __u16 dest_port, __u8 default_allow)
+/* Address bytes stay in wire order. A mapped IPv4 address and its IPv4
+ * representation must consult the same set of decisions. */
+static __always_inline void endpoint_v4(struct net_rule_key *key, __u32 addr, __u16 port)
 {
-	struct net_rule_key key = { .cgroup_id = cgroup_id, .dest_addr_v4 = dest_addr_v4, .dest_port = dest_port };
-	struct rule_action *action = bpf_map_lookup_elem(&net_rules, &key);
-	if (action)
-		return action->allow;
+    key->family = AF_INET;
+    key->prefixlen = NET_FIXED_BITS + 32;
+    key->dest_port = bpf_ntohs(port);
+    __builtin_memcpy(key->addr, &addr, 4);
+}
 
-	key.dest_port = 0;
-	action = bpf_map_lookup_elem(&net_rules, &key);
-	if (action)
-		return action->allow;
+static __always_inline void endpoint_v6(struct net_rule_key *key, struct sockaddr_in6 *addr)
+{
+    __u32 *words = addr->sin6_addr.in6_u.u6_addr32;
+    if (words[0] == 0 && words[1] == 0 && words[2] == bpf_htonl(0xffff)) {
+        endpoint_v4(key, words[3], addr->sin6_port);
+        return;
+    }
+    key->family = AF_INET6;
+    key->prefixlen = NET_FIXED_BITS + 128;
+    key->dest_port = bpf_ntohs(addr->sin6_port);
+    __builtin_memcpy(key->addr, &addr->sin6_addr, 16);
+}
 
-	return default_allow;
+static __always_inline __u8 resolve_net_decision(struct net_rule_key *key, __u8 fallback)
+{
+    __u16 port = key->dest_port;
+    key->dest_port = 0;
+    key->deny = 1;
+    if (bpf_map_lookup_elem(&net_rules, key))
+        return 0;
+    key->deny = 0;
+    if (bpf_map_lookup_elem(&net_rules, key))
+        return 1;
+    key->dest_port = port;
+    if (port && bpf_map_lookup_elem(&net_rules, key))
+        return 1;
+    return fallback;
 }
 
 static __always_inline void bump_event_counter(__u32 idx)
@@ -367,20 +396,32 @@ int trace_connect(struct trace_event_raw_sys_enter *ctx)
 	if (!cfg)
 		return 0;
 
-	/* connect(int fd, struct sockaddr *uservaddr, int addrlen) */
-	struct sockaddr_in addr = {};
-	if (bpf_probe_read_user(&addr, sizeof(addr), (const void *)ctx->args[1]) != 0)
-		return 0;
-	if (addr.sin_family != AF_INET)
-		return 0; /* IPv6 out of scope for this phase — documented limitation */
-
-	__u32 daddr = addr.sin_addr.s_addr;
-	__u16 dport = bpf_ntohs(addr.sin_port);
-
-	__u8 allow = !cfg->deny_override && resolve_net_decision(cgroup_id, daddr, dport, cfg->net_default_allow);
-	__u8 decision = allow ? DECISION_ALLOWED : DECISION_AUDIT_WOULD_DENY;
-	emit_event(cgroup_id, EVENT_TYPE_CONNECT, decision, HOOK_MODE_AUDIT, 0, 0, daddr, dport);
-	return 0;
+	struct net_rule_key key = { .cgroup_id = cgroup_id };
+    void *user = (void *)ctx->args[1];
+    __u16 family = 0;
+    if (bpf_probe_read_user(&family, sizeof(family), user))
+        return 0;
+    if (family == AF_INET) {
+        struct sockaddr_in addr = {};
+        if (bpf_probe_read_user(&addr, sizeof(addr), user))
+            return 0;
+        endpoint_v4(&key, addr.sin_addr.s_addr, addr.sin_port);
+    } else if (family == AF_INET6) {
+        struct sockaddr_in6 addr = {};
+        if (bpf_probe_read_user(&addr, 24, user))
+            return 0;
+        endpoint_v6(&key, &addr);
+    } else {
+        return 0;
+    }
+    __u16 port = key.dest_port;
+    __u32 v4 = 0;
+    if (key.family == AF_INET)
+        __builtin_memcpy(&v4, key.addr, sizeof(v4));
+    __u8 allow = !cfg->deny_override && resolve_net_decision(&key, cfg->net_default_allow);
+    emit_event(cgroup_id, EVENT_TYPE_CONNECT, allow ? DECISION_ALLOWED : DECISION_AUDIT_WOULD_DENY,
+               HOOK_MODE_AUDIT, 0, 0, v4, port);
+    return 0;
 }
 
 /* ================= Enforce-capable path: BPF-LSM ===================== */
@@ -398,37 +439,24 @@ int BPF_PROG(lsm_exec, struct linux_binprm *bprm, int ret)
 	if (!cfg)
 		return 0;
 
-	/* BENCHMARK-ONLY (see common.h's BENCH_MODE_* doc comment): production
-	 * traffic always has benchmark_mode == BENCH_MODE_OFF and never reaches
-	 * either branch below. C1 (BENCH_MODE_NOOP): return immediately, no
-	 * path read, no rule-map lookup, no emit_event() -- isolates pure hook
-	 * entry + cfg-lookup cost. C2 (BENCH_MODE_MAP_ONLY): do the real
-	 * exec_rules lookup and return its decision, but skip emit_event() --
-	 * isolates hook + map-lookup cost without the ring-buffer write. Two
-	 * literal return sites here (not a shared variable folded into the one
-	 * below), for the same clang -O2 branchless-codegen verifier reason
-	 * documented on the two return sites further down this function. */
 	if (!cfg->deny_override && cfg->benchmark_mode == BENCH_MODE_NOOP)
-		return 0;
-	if (!cfg->deny_override && cfg->benchmark_mode == BENCH_MODE_MAP_ONLY) {
-		char bench_path[MAX_PATH_LEN] = {};
-		const char *bench_filename = BPF_CORE_READ(bprm, filename);
-		long bench_n = bpf_probe_read_kernel_str(bench_path, sizeof(bench_path), bench_filename);
-		__u32 bench_len = clamp_len(bench_n);
-		__u8 bench_allow = resolve_path_decision(&exec_rules, cgroup_id, bench_path, bench_len,
-							  cfg->exec_default_allow);
-		if (!bench_allow)
-			return -1;
-		return 0;
-	}
+        return 0;
 
-	char path[MAX_PATH_LEN] = {};
-	const char *filename = BPF_CORE_READ(bprm, filename);
-	long n = bpf_probe_read_kernel_str(path, sizeof(path), filename);
-	__u32 len = clamp_len(n);
-
-	__u8 allow = !cfg->deny_override && resolve_path_decision(&exec_rules, cgroup_id, path, len, cfg->exec_default_allow);
-	/* Two fully separate return sites, each a literal constant right at
+    /* Consult the object the kernel will execute, including for relative
+     * names and descriptors. Require a live, named executable. */
+    char path[MAX_PATH_LEN] = {};
+    struct file *file = bprm->file;
+    long n = file ? bpf_d_path(&file->f_path, path, sizeof(path)) : 0;
+    __u32 len = clamp_len_raw(n);
+    __u8 named = file && len && path[0] == '/' && BPF_CORE_READ(file, f_inode, i_nlink);
+    __u8 allow = !cfg->deny_override && named &&
+        resolve_path_decision(&exec_rules, cgroup_id, path, len, cfg->exec_default_allow);
+    if (!cfg->deny_override && cfg->benchmark_mode == BENCH_MODE_MAP_ONLY) {
+        if (!allow)
+            return -1;
+        return 0;
+    }
+    /* Two fully separate return sites, each a literal constant right at
 	 * its own call site -- NOT a shared variable/ternary, and NOT fixed
 	 * by barrier_var() on a shared variable either (tried both; see git
 	 * history). At -O2 clang recognizes "compute a 0/-1 decision, maybe
@@ -455,6 +483,30 @@ int BPF_PROG(lsm_exec, struct linux_binprm *bprm, int ret)
 	emit_event(cgroup_id, EVENT_TYPE_EXEC, allow ? DECISION_ALLOWED : DECISION_DENIED,
 		   HOOK_MODE_ENFORCE, path, len, 0, 0);
 	return 0;
+}
+
+/* A path denial always wins. The secondary binding is scoped to the
+ * cgroup. Inode storage alone never authorizes a file. */
+static __always_inline __u8 file_decision(struct file *file, __u64 id, const char *path,
+                                         __u32 len, __u8 fallback, __u8 device)
+{
+    if (!len)
+        return 0;
+    struct path_rule_key k = { .cgroup_id = id, .path_hash = hash_path(path, len) };
+    struct rule_action *by_path = bpf_map_lookup_elem(&file_rules, &k);
+    if (by_path && !by_path->allow)
+        return 0;
+    __u8 result = by_path ? 1 : fallback;
+    if (!device) {
+        struct inode_cookie *cookie = bpf_inode_storage_get(&file_ids, file->f_inode, 0, 0);
+        if (cookie) {
+            struct file_id_key fk = { .cgroup_id = id, .id = cookie->id };
+            struct rule_action *by_id = bpf_map_lookup_elem(&file_id_rules, &fk);
+            if (by_id)
+                return by_id->allow;
+        }
+    }
+    return result;
 }
 
 SEC("lsm/file_open")
@@ -505,7 +557,7 @@ int BPF_PROG(lsm_file_open, struct file *file, int ret)
 	__u8 is_device = (len > 5 && path[0] == '/' && path[1] == 'd' && path[2] == 'e' &&
 			   path[3] == 'v' && path[4] == '/');
 	__u8 default_allow = is_device ? cfg->device_default_allow : cfg->file_default_allow;
-	__u8 allow = !cfg->deny_override && resolve_path_decision(&file_rules, cgroup_id, path, len, default_allow);
+	__u8 allow = !cfg->deny_override && file_decision(file, cgroup_id, path, len, default_allow, is_device);
 	__u8 type = is_device ? EVENT_TYPE_DEVICE_OPEN : EVENT_TYPE_FILE_OPEN;
 	/* See lsm_exec's comment: two separate return sites, not a shared
 	 * variable, to avoid the branchless-codegen verifier rejection. */
@@ -519,56 +571,109 @@ int BPF_PROG(lsm_file_open, struct file *file, int ret)
 	return 0;
 }
 
+/* Both connect and a send with an explicit destination use this decision.
+ * A send on an already connected socket with no new destination does not
+ * generate another connection observation. */
+static __always_inline int check_egress(void *address, int addrlen, __u8 event_type)
+{
+    __u64 id = bpf_get_current_cgroup_id();
+    struct cgroup_config *cfg = get_cgroup_config(id);
+    if (!cfg || (!cfg->deny_override && cfg->benchmark_mode == BENCH_MODE_NOOP))
+        return 0;
+    __u16 family = 0;
+    __u32 v4 = 0;
+    struct net_rule_key key = { .cgroup_id = id };
+    if (addrlen < 2 || bpf_probe_read_kernel(&family, sizeof(family), address))
+        goto decide;
+    if (family == AF_INET) {
+        struct sockaddr_in addr = {};
+        if (addrlen >= sizeof(addr) && !bpf_probe_read_kernel(&addr, sizeof(addr), address))
+            endpoint_v4(&key, addr.sin_addr.s_addr, addr.sin_port);
+    } else if (family == AF_INET6) {
+        struct sockaddr_in6 addr = {};
+        /* The scope ID is optional. Only read through sin6_addr. */
+        if (addrlen >= 24 && !bpf_probe_read_kernel(&addr, 24, address))
+            endpoint_v6(&key, &addr);
+    } else {
+        return 0;
+    }
+decide:
+    if (key.family == AF_INET)
+        __builtin_memcpy(&v4, key.addr, sizeof(v4));
+    __u16 port = key.dest_port;
+    __u8 allow = !cfg->deny_override && key.family && resolve_net_decision(&key, cfg->net_default_allow);
+    if (!cfg->deny_override && cfg->benchmark_mode == BENCH_MODE_MAP_ONLY) {
+        if (!allow)
+            return -1;
+        return 0;
+    }
+    if (cfg->deny_override || (cfg->enforcement_mode == HOOK_MODE_ENFORCE && !allow)) {
+        emit_event(id, event_type, DECISION_DENIED, HOOK_MODE_ENFORCE, 0, 0, v4, port);
+        return -1;
+    }
+    emit_event(id, event_type, allow ? DECISION_ALLOWED : DECISION_AUDIT_WOULD_DENY,
+               HOOK_MODE_ENFORCE, 0, 0, v4, port);
+    return 0;
+}
+
 SEC("lsm/socket_connect")
 int BPF_PROG(lsm_connect, struct socket *sock, struct sockaddr *address, int addrlen, int ret)
 {
-	bump_event_counter(COUNTER_LSM_HOOK_ENTERED);
+    bump_event_counter(COUNTER_LSM_HOOK_ENTERED);
+    if (ret)
+        return ret;
+    return check_egress(address, addrlen, EVENT_TYPE_CONNECT);
+}
 
-	if (ret != 0)
-		return ret;
+SEC("lsm/socket_sendmsg")
+int BPF_PROG(lsm_sendmsg, struct socket *sock, struct msghdr *msg, int size, int ret)
+{
+    if (ret)
+        return ret;
+    void *address = msg->msg_name;
+    if (!address)
+        return 0;
+    bump_event_counter(COUNTER_LSM_HOOK_ENTERED);
+    return check_egress(address, msg->msg_namelen, EVENT_TYPE_SENDMSG);
+}
 
-	__u64 cgroup_id = bpf_get_current_cgroup_id();
-	struct cgroup_config *cfg = get_cgroup_config(cgroup_id);
-	if (!cfg)
-		return 0;
+/* Enforced workloads cannot introduce new bind mounts or create raw or
+ * packet sockets. These operations have no grant in the current policy
+ * vocabulary. Preserve host behavior outside managed cgroups. */
+static __always_inline int privileged_op(__u8 type)
+{
+    __u64 id = bpf_get_current_cgroup_id();
+    struct cgroup_config *cfg = get_cgroup_config(id);
+    if (!cfg)
+        return 0;
+    bump_event_counter(COUNTER_LSM_HOOK_ENTERED);
+    if (cfg->deny_override || cfg->enforcement_mode == HOOK_MODE_ENFORCE) {
+        emit_event(id, type, DECISION_DENIED, HOOK_MODE_ENFORCE, 0, 0, 0, 0);
+        return -1;
+    }
+    emit_event(id, type, DECISION_AUDIT_WOULD_DENY, HOOK_MODE_ENFORCE, 0, 0, 0, 0);
+    return 0;
+}
 
-	if (address->sa_family != AF_INET)
-		return 0; /* IPv6 out of scope for this phase — documented limitation */
+SEC("lsm/socket_create")
+int BPF_PROG(lsm_socket_create, int family, int type, int protocol, int kern, int ret)
+{
+    if (ret || kern)
+        return ret;
+    if (family == AF_PACKET || ((family == AF_INET || family == AF_INET6) && type == SOCK_RAW))
+        return privileged_op(EVENT_TYPE_SOCKET_CREATE);
+    return 0;
+}
 
-	struct sockaddr_in addr = {};
-	if (bpf_core_read(&addr, sizeof(addr), address) != 0) {
-		if (cfg->deny_override) {
-			emit_event(cgroup_id, EVENT_TYPE_CONNECT, DECISION_DENIED,
-					   HOOK_MODE_ENFORCE, 0, 0, 0, 0);
-			return -1;
-		}
-		return 0;
-	}
-
-	__u32 daddr = addr.sin_addr.s_addr;
-	__u16 dport = bpf_ntohs(addr.sin_port);
-
-	/* BENCHMARK-ONLY, see lsm_exec's identical comment above. */
-	if (!cfg->deny_override && cfg->benchmark_mode == BENCH_MODE_NOOP)
-		return 0;
-	if (!cfg->deny_override && cfg->benchmark_mode == BENCH_MODE_MAP_ONLY) {
-		__u8 bench_allow = resolve_net_decision(cgroup_id, daddr, dport, cfg->net_default_allow);
-		if (!bench_allow)
-			return -1;
-		return 0;
-	}
-
-	__u8 allow = !cfg->deny_override && resolve_net_decision(cgroup_id, daddr, dport, cfg->net_default_allow);
-	/* See lsm_exec's comment: two separate return sites, not a shared
-	 * variable, to avoid the branchless-codegen verifier rejection. */
-	if (cfg->deny_override || (cfg->enforcement_mode == HOOK_MODE_ENFORCE && !allow)) {
-		emit_event(cgroup_id, EVENT_TYPE_CONNECT, DECISION_DENIED,
-			   HOOK_MODE_ENFORCE, 0, 0, daddr, dport);
-		return -1;
-	}
-	emit_event(cgroup_id, EVENT_TYPE_CONNECT, allow ? DECISION_ALLOWED : DECISION_DENIED,
-		   HOOK_MODE_ENFORCE, 0, 0, daddr, dport);
-	return 0;
+SEC("lsm/sb_mount")
+int BPF_PROG(lsm_mount, const char *dev_name, const struct path *path, const char *type,
+             unsigned long flags, void *data, int ret)
+{
+    if (ret)
+        return ret;
+    if (flags & RG_MS_BIND)
+        return privileged_op(EVENT_TYPE_BIND_MOUNT);
+    return 0;
 }
 
 /* ================= BPF-lock (defense in depth) ======================= */

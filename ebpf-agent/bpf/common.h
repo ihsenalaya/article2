@@ -15,12 +15,8 @@
  *    "prefix" fields in the CRD are currently expanded to individual exact
  *    paths by the loader, not evaluated as true prefixes in-kernel — a
  *    documented limitation, not an oversight.
- *  - Network egress matching is exact (cgroup_id, dest_ipv4, dest_port).
- *    IPv6 and CIDR-range matching are out of scope for this phase (documented
- *    limitation) — a real implementation would use BPF_MAP_TYPE_LPM_TRIE for
- *    CIDR ranges; deferred to keep the policy matching architecture uniform
- *    (single hash-map-keyed-by-cgroup pattern) across all four hook types
- *    within the time available for this phase.
+ *  - Network egress uses an LPM trie. Deny and allow occupy separate
+ *    namespaces, so even a more specific allow cannot shadow a deny.
  *  - Tracepoint programs (audit-only path, used when BPF-LSM is not active in
  *    the active LSM chain — this dev machine's WSL2 kernel today) can only
  *    observe: a tracepoint's return value does not influence the syscall
@@ -36,6 +32,9 @@
  * of socket-family constants they need directly, rather than pulling in
  * userspace headers that are not valid in this compilation target. */
 #define AF_INET 2
+#define AF_INET6 10
+#define AF_PACKET 17
+#define RG_MS_BIND 4096UL
 
 #define MAX_PATH_LEN 256
 
@@ -45,6 +44,9 @@
 #define EVENT_TYPE_CONNECT     3
 #define EVENT_TYPE_DEVICE_OPEN 4
 #define EVENT_TYPE_BPF_LOAD_BLOCKED 5
+#define EVENT_TYPE_SENDMSG     6
+#define EVENT_TYPE_SOCKET_CREATE 7
+#define EVENT_TYPE_BIND_MOUNT  8
 
 /* event.decision */
 #define DECISION_ALLOWED         0
@@ -91,8 +93,8 @@ struct event {
 	__u8 decision;
 	__u8 hook_mode;
 	__u8 _pad0;
-	__u32 dest_addr_v4; /* network byte order; only meaningful for EVENT_TYPE_CONNECT */
-	__u16 dest_port;    /* host byte order; only meaningful for EVENT_TYPE_CONNECT */
+	__u32 dest_addr_v4; /* network byte order; IPv4 for CONNECT or SENDMSG */
+	__u16 dest_port;    /* host byte order; IPv4 for CONNECT or SENDMSG */
 	__u8 _pad1[2];
 	char path[MAX_PATH_LEN]; /* exec path / opened path; empty for CONNECT events */
 };
@@ -128,13 +130,26 @@ struct path_rule_key {
 	__u64 path_hash;
 };
 
-/* Composite key for net_rules: exact-match (dest IPv4, dest port) within a
- * specific cgroup. */
+/* Only the address is variable-length. The LPM prefix always includes
+ * the port, address family, action namespace and cgroup (12 bytes). */
+#define NET_FIXED_BITS 96
 struct net_rule_key {
-	__u64 cgroup_id;
-	__u32 dest_addr_v4;
-	__u16 dest_port;
-	__u16 _pad;
+    __u32 prefixlen;
+    __u16 dest_port;
+    __u8 family;
+    __u8 deny;
+    __u64 cgroup_id;
+    __u8 addr[16];
+};
+
+/* The cookie is local to the loaded object and lives on the inode. */
+struct inode_cookie {
+    __u64 id;
+};
+
+struct file_id_key {
+    __u64 cgroup_id;
+    __u64 id;
 };
 
 /* rule value: 1 = allow, 0 = deny. A dedicated struct (rather than a bare u8)
