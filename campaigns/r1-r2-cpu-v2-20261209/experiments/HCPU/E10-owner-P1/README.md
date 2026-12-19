@@ -312,3 +312,29 @@ Both table readbacks were empty. Restoration and the closing inspection
 succeeded. The independent shutdown controller and the instance view both
 reported deallocation. Any technical repeat must reference this attempt
 and receive a new identifier.
+
+## P5 acquisition
+
+The [frozen package](P5-preflight.json) preserves the two distinct D10
+modules. Only initially identical files on an explicit list may be rewritten
+together. All other unclassified differences stop packaging. The controller
+checks its profile against the immutable workload before a lease and repeats
+this check after reading the host cache and after switching the runtime.
+The H100 binaries, references, owner comparisons and expectations are
+unchanged. The next case 2 must have a fresh attempt ID linked to the P4
+incident. Cases 3 through 7 had no previous reservation.
+
+The [local replay](P5-adapter.json) exercised both final archives with
+live local OPA and disposable OpenBao Transit. All six historical paths
+reproduced the pre-signing error. The corrected archive produced six
+signed decisions, two simulated grants and four simulated refusals.
+Kubernetes observations and hardware were simulated. See the [unit
+tests](P5-unit.log) and [supervisor simulations](P5-simulation.json).
+The latter include intentional retirement during shutdown and owner loss.
+
+From the protocol directory, run the public tests with
+`python3 -B -m unittest -q package_p5_test rollout_p5_test`.
+For restricted replay, set CONTROLLER to the unpacked controller root,
+GUIDE to the original P4 host inventory and TOOLS to the pinned tools directory.
+Use `python3 -B adapter_bundle_test.py --controller "$CONTROLLER" --guide "$GUIDE" --tools "$TOOLS"`.
+Add `--expect-p4-rejection` only with the original P4 controller.
