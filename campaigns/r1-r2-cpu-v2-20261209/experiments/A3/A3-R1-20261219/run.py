@@ -384,7 +384,8 @@ def attempt(phase,b,retry):
     slot=plan.slots()[b-1]
     ns='run-rgs-a3-'+code
     key=dict(phase=phase,**slot,id=code,retry_of=retry)
-    req=dict(**key,start_utc=time.time(),namespace=ns,generation=1,interval_ms=100,
+    req=dict(**key,start_utc=time.time(),namespace=ns,generation='current-verified-for-uid',interval_ms=100,
+             sources={f:digest(HERE/f) for f in ('pilot.py','worker.py','run.py','verify.py')},
              launcher=build['tag'],workload=get(out/'preflight.json')['workload'],
              names=[f"rgs-a3-{code}-{i:03d}" for i in range(slot['concurrency'])])
     save(folder/'plan.json',req);save(d/'plan.json',req)

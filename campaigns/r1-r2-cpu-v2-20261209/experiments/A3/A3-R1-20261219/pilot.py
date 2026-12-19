@@ -105,7 +105,7 @@ class Series:
         c=self.local.conn
         ct='application/merge-patch+json' if op=='PATCH' else 'application/json'
         c.request(op,path,body=json.dumps(body).encode() if body is not None else None,
-                  headers={'Content-Type':ct,'Accept':'text/plain' if log else 'application/json'})
+                  headers={'Content-Type':ct,'Accept':'*/*' if log else 'application/json'})
         r=c.getresponse()
         data=r.read()
         if log:return r.status,data
@@ -141,7 +141,12 @@ class Series:
             try:
                 status,body=self.call('GET',self.pods+'/'+name+'/log?container=launcher',log=True)
                 emit('log',name=name,read=i,begin_ns=start,status=status,bytes_b64=base64.b64encode(body).decode())
-                if status==200 and any(v.startswith(b'{') for v in body.splitlines()):return
+                if status==200:
+                    for v in body.splitlines():
+                        if v.startswith(b'{'):
+                            try:record=json.loads(v)
+                            except ValueError:continue
+                            if record.get('policy_name')==name:return
             except Exception as e:
                 emit('log_error',name=name,read=i,begin_ns=start,reason=type(e).__name__)
                 self.local.conn.close()

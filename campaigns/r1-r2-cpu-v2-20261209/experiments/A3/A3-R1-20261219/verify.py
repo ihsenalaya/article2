@@ -37,7 +37,10 @@ def pick_log(records,lines):
     for r in records:
         if r['kind']=='log' and r['status']==200:
             for x in base64.b64decode(r['bytes_b64'],validate=True).splitlines():
-                if x.startswith(b'{'):found.append(x.decode())
+                if x.startswith(b'{'):
+                    try:json.loads(x)
+                    except ValueError:continue
+                    found.append(x.decode())
     other=[s.split(' ',3)[3] for s in lines if ' stdout F {' in s]
     need(len(set(found))<=1 and len(other)<=1,'ambiguous log')
     need(found or other,'launcher log unavailable')
@@ -54,7 +57,7 @@ def inspect(folder,req,pre,setup):
     need(req['namespace']==ns and re.fullmatch('[a-f0-9]{12}',code),'wave identity')
     need(req['launcher']==build['tag'] and req['workload']==pre['workload'],'pinned images')
     need(req['names']==[f'rgs-a3-{code}-{i:03d}' for i in range(n)],'Pod roster')
-    need(req['generation']==1 and req['interval_ms']==100 and pre['hosts'][pilot.NODE]['boot']==boot,'protocol')
+    need(req['generation']=='current-verified-for-uid' and req['interval_ms']==100 and pre['hosts'][pilot.NODE]['boot']==boot,'protocol')
     state=get(folder/'before.json')
     need(state['agent']==setup['agent'] and state['cpu']==2 and state['online']=='0-1'
          and state['boot']==boot and len(state['connectivity'])==2,'initial worker')
@@ -114,7 +117,14 @@ def inspect(folder,req,pre,setup):
         dec=decisions[name]
         pol=policies[name]
         meta=pol['metadata'];spec=pol['spec'];status=pol['status']
-        g=req['generation']
+        g=meta['generation']
+        need(type(g)==int and g>0 and spec['enforcementMode']=='audit'
+             and spec['binding']['decisionVersion']==1 and status['verificationStatus']=='Verified'
+             and g==status['observedGeneration'] and
+             any(c['type']=='EnforcementReady' and c['status']=='True' and c.get('observedGeneration')==g
+                 for c in status['conditions']),'verified generation for binding')
+        need(rec['time_namespace']==pre['hardware'][-1] and life['container_create_seen_raw_ns'],
+             'clock namespace or container creation')
         need(dec['metadata']['uid']==bound[name]['metadata']['uid']
              and bound[name]['status']==dec['status']['decision']=='allow'
              and dec['metadata']['namespace']==ns==meta['namespace'],'identity of decision')
