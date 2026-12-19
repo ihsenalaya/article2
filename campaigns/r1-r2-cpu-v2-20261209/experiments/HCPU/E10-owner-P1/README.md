@@ -1,6 +1,6 @@
 # R2.14 — P1 owner conditions before inference
 
-One CPU access decision and 0 of six H100 attempts have complete replay records.
+One CPU access decision and 0 of six H100 cases have complete replay records.
 This extension is independent of the closed N10 network trial set.
 
 | Case | Expected | Observed | Bench |
@@ -338,3 +338,19 @@ For restricted replay, set CONTROLLER to the unpacked controller root,
 GUIDE to the original P4 host inventory and TOOLS to the pinned tools directory.
 Use `python3 -B adapter_bundle_test.py --controller "$CONTROLLER" --guide "$GUIDE" --tools "$TOOLS"`.
 Add `--expect-p4-rejection` only with the original P4 controller.
+
+### P5 observed outcomes
+
+The acquisition code is pinned at [b5ab0ac](https://github.com/ihsenalaya/article2/commit/b5ab0acdf92b61102dcd4921d7a8540a7de559c5).
+A [local prerequisite check](P5-local-preflight.json) stopped before an Azure
+lease or workload reservation. The device helper and OpenBao binary were
+staged with the P4 digests. The same 251-file controller commitment was
+reverified and the verifier configuration path checked before admission.
+
+[Reservation P5](P5-incident.json) ended before an SSH connection or Pod
+reservation. The independent watcher could not confirm two power reads
+during boot. Its old error grouped missing and invalid codes. The retained
+log cannot distinguish these causes. Subsequent reads established starting,
+then deallocation. There were no decisions, owner comparisons or workload
+observations. The P4 incident remains the only issued hardware attempt
+through this checkpoint.

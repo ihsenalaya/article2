@@ -126,6 +126,30 @@ def verify_target():
           build["kernel"]["generic_sha256"],"target object mismatch")
 
 
+def check_history(table):
+    p4=read(ROOT/"P4-incident.json")
+    path=ROOT/"02/incident.json"
+    incident=read(path)
+    p5=read(ROOT/"P5-preflight.json")
+    check(p5["prior_sha256"]==sha((ROOT/"P4-incident.json").read_bytes()) and
+          p4["incident_sha256"]==sha(path.read_bytes()) and p4["formal_verified"]==0 and
+          p4["formal_reservations"]==1 and p4["restoration_rc"]==p4["closed_rc"]==0 and
+          p4["view"]["status"]==p4["independent_state"]=="PowerState/deallocated",
+          "P4 disposition")
+    check(p5["previous_attempt"]==incident["attempt"] and incident["opa"]["allow"] is True and
+          incident["agent_decision"] is None and not incident["owner_refusal_demonstrated"] and
+          incident["trace_drops"]==0 and not incident["application_execution"] and
+          incident["removed_empty_reads"]==2,"pre-signing incident")
+    for folder,pins in [(ROOT,p5["control_sha256"]),(P,p5["public_sha256"])]:
+        check(all(Path(name).name==name and sha((folder/name).read_bytes())==value
+                  for name,value in pins.items()),"P5 input digest")
+    if table["2"]["state"]=="complete":
+        item=table["2"]
+        review=read(ROOT/"02/review.json")
+        check(item["previous_id"]==incident["attempt"]!=item["attempt"] and
+              incident["opa"]["decision_id"]!=review["opa"]["decision_id"],"reissued attempt")
+
+
 def verify_hardware(plan, table):
     from summary_p2 import verify
     rows=[]
@@ -162,7 +186,7 @@ def verify_hardware(plan, table):
     if rows:
         refs={k:plan["cases"]["3"][k] for k in ("vm_pcr_sha256","gpu_ueid_sha256")}
         summary=verify(rows,complete=len(rows)==6,refs=refs)
-        check(summary==read(ROOT/"P4-summary.json"),"public hardware aggregate")
+        check(summary==read(ROOT/"P5-summary.json"),"public hardware aggregate")
     return len(rows)
 
 
@@ -240,6 +264,7 @@ def replay(opa=None):
           table["1"]["sha256"]==sha((w/"receipt.json").read_bytes()),"index")
     for k,row in table.items():
         check(row["expected"]==cases[k],"endpoint")
+    check_history(table)
     hw=verify_hardware(plan, table)
     first = read(ROOT/"P1-incident.json")
     check(first["formal_starts"]==first["formal_reservations"]==0 and first["exit_status"]==1
