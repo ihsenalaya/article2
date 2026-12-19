@@ -43,9 +43,61 @@ def diagnostics(folder,hosts,label):
                    pilot_mono_ns=a["pilot_mono_ns"])
 
 
+def detail(state,r):
+    n=r["name"]
+    pol=state["policies"][n]
+    t=state["reports"][n]
+    groups={str(i) for i in pol["status"].get("appliedCgroupIDs",[])}
+    leaves={o["container"]:str(o["leaf_id"]) for o in state["scope"]["entries"] if o["name"]==n}
+    r.update(token_canonical_sha256=state["issued"][n]["canonical_sha256"],
+             payload_sha256=state["issued"][n]["payload_sha256"],
+             report_resource_match=(t["metadata"]["name"]==r["policy_name"] and
+                                    bool(r["report_uid"]) and bool(r["report_rv"])),
+             workload_leaf=leaves["workload"],applied_workload=leaves["workload"] in groups,
+             applied_live_leaves=set(leaves.values()).issubset(groups),
+             report_workload=str(r["reported_group"])==leaves["workload"],
+             live_leaves=len(leaves),reported_live_leaf=str(r["reported_group"]) in leaves.values())
+    r["agreements"]=all(r[k] for k in ("report_resource_match","decision_reference_match",
+        "evidence_mode_match","workload_match","policy_spec_hash_match","workload_permission_list_match"))
+
+
+def audit_rows(match,stats):
+    selected={(r["name"],r["side"]):r for r in stats}
+    for pair in match:
+        x,y=[selected[(pair["name"],s)] for s in ("first","second")]
+        yield dict(kind=pair["kind"],rep=pair["rep"],attempt=pair["attempt"],
+            report_uid_changed=x["report_uid"]!=y["report_uid"],
+            both_agree=x["agreements"] and y["agreements"],
+            combined=pair["lifecycle"] and pair["linked_pair"] and x["agreements"] and y["agreements"],
+            all_live_leaves_listed=x["applied_live_leaves"] and y["applied_live_leaves"],
+            both_reports_select_leaf=x["report_leaf"] and y["report_leaf"],
+            both_reports_name_live_leaf=x["reported_live_leaf"] and y["reported_live_leaf"])
+
+
+def verify_cut(folder,side,state):
+    eligible=[]
+    names=set(state["pods"])
+    for f in folder.glob("read-*-status.json.gz"):
+        poll=verify.load(f)
+        if poll["side"]!=side or poll["elapsed_ns"]<40_000_000_000:
+            continue
+        policies,reports=poll["policies"],poll["reports"]
+        if set(policies)!=names or set(reports)!=names:
+            continue
+        if not all(q["status"].get("decision") and q["status"].get("observedGeneration") for q in policies.values()):
+            continue
+        if all((t["status"].get("signature") or {}).get("signature") and
+               t["status"].get("evidenceSequence",0)>state["report_floor"].get(n,0) for n,t in reports.items()):
+            eligible.append(poll)
+    need(bool(eligible),"missing timed poll")
+    cut=min(eligible,key=lambda v:v["elapsed_ns"])
+    need(all(cut[k]==state[k] for k in ("elapsed_ns","policies","reports")),"poll selection")
+
+
 def verify_receipts(folder,stats,setup):
     for side in ("first","second"):
         state=verify.load(folder/(side+".json.gz"))
+        verify_cut(folder,side,state)
         for r in stats:
             if r["side"]!=side:
                 continue
@@ -58,9 +110,13 @@ def verify_receipts(folder,stats,setup):
             r["policy_spec_hash_match"]=digest(design.encode({k:v for k,v in p["spec"].items()
                                            if k!="derivation"}))==p["spec"].get("derivation",{}).get("policyHash")
             r["workload_permission_list_match"]=set(p["spec"].get("exec",{}).get("allowedPaths",[]))=={"/bin/busybox","/bin/sleep"}
+            detail(state,r)
+            r["poll_elapsed_ns"]=state["elapsed_ns"]
         create=folder/(side+"-creation.json.gz")
+        need(create.exists()==(side=="first" or stats[0]["kind"] in ("same","move")),"creation receipts")
         if create.exists():
             initial=verify.load(create)
+            need(set(initial)==set(state["pods"]),"creation roster")
             need(verify.load(folder/(side+"-issuer.json.gz"))==state["issued"],"issuer snapshot")
             need(all(v["metadata"]["uid"]==state["pods"][n]["metadata"]["uid"] for n,v in initial.items()),
                  "creation identity")
@@ -74,6 +130,7 @@ def analyze(root,dest):
     need(not dest.exists(),"fresh output required")
     need((root/"roster.csv").read_bytes()==design.plan(),"roster changed")
     logs,clocks,pairs,details,attempts=[],[],[],[],[]
+    audit=[]
     consumed=set()
     trials=set()
     for session in sorted((root/"sessions").iterdir()):
@@ -125,10 +182,12 @@ def analyze(root,dest):
                 need(kind not in trials,"duplicate condition")
                 trials.add(kind)
                 pairs.extend(match)
+                audit.extend(audit_rows(match,stats))
             details.extend(stats)
 
     order=lambda row:(design.KIND.index(row["kind"]),row["rep"])
     pairs.sort(key=order)
+    audit.sort(key=order)
     need([(r["kind"],r["rep"]) for r in pairs]==[(r["kind"],r["rep"]) for r in design.roster()],"incomplete")
     main=[r for r in details if r["phase"]=="study"]
     need(len(main)==160 and len({r["report_digest"] for r in main})==160,"snapshot coverage")
@@ -144,12 +203,15 @@ def analyze(root,dest):
                  reports=sum(r["signature"] for r in main),modes=dict(Counter(r["evidence_mode"] for r in main)),
                  lifecycle=sum(r["lifecycle"] for r in pairs),linked=sum(r["linked_pair"] for r in pairs),
                  pilots=sum(a["phase"]=="pilot" and a["status"]=="complete" for a in attempts),
+                 combined=sum(r["combined"] for r in audit),
+                 both_reports_select_leaf=sum(r["both_reports_select_leaf"] for r in audit),
+                 all_live_leaves_listed=sum(r["all_live_leaves_listed"] for r in audit),
                  attempts=len(attempts),held=sum(a["status"]=="held" for a in attempts),
                  clock_samples=sum(c["observed"] for c in clocks),widest_ns=max(c["width_ns"] for c in clocks),
                  elapsed_s=sum(r["elapsed_s"] for r in logs),estimate_usd=sum(r["estimate_usd"] for r in logs))
     dest.mkdir()
     for name,rows in [("reservations",logs),("clocks",clocks),("attempts",attempts),("pairs",pairs),
-                      ("states",details),("counts",totals)]:
+                      ("states",details),("agreement",audit),("counts",totals)]:
         table(dest/(name+".csv"),rows)
     (dest/"closure.json").write_bytes(json.dumps(summary,indent=2,sort_keys=True).encode()+b"\n")
     figure.render(pairs,dest)

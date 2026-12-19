@@ -170,6 +170,7 @@ def measure(folder,req,node,side,prior=None):
     beat(f"{folder.name} {side} running, collecting policy and report")
     if side=="first":
         clocks_legacy.sample(workers,folder,"during")
+    settling_start=time.monotonic_ns()
     floor={}
     if change:
         # Demand a later signed revision than the first snapshot read after the change.
@@ -179,9 +180,12 @@ def measure(folder,req,node,side,prior=None):
             floor[name]=max(prior["reports"][name]["status"]["evidenceSequence"],
                             observed.get(name,{}).get("status",{}).get("evidenceSequence",0))
     def snapshots():
+        offset=time.monotonic_ns()-settling_start
         pol=lab.view(P,req)
         reports=lab.view(T,req)
-        write("status",dict(policies=pol,reports=reports))
+        write("status",dict(policies=pol,reports=reports,side=side,elapsed_ns=offset))
+        if offset<40*10**9:
+            return
         if set(pol)!=set(req["names"]) or set(reports)!=set(req["names"]):
             return
         if not all((t["status"].get("signature") or {}).get("signature") and t["status"].get("evidenceSequence",0)>floor.get(n,0)
@@ -190,15 +194,15 @@ def measure(folder,req,node,side,prior=None):
         if not all(v["status"].get("observedGeneration") and v["status"].get("decision")
                    for v in pol.values()):
             return
-        return pol,reports
-    pol,reports=lab.wait(snapshots,95,2)
+        return pol,reports,offset
+    pol,reports,offset=lab.wait(snapshots,95,2)
     decisions=lab.view(D,req)
     pods=running()
     need(pods,"Pod changed before worker reading")
     scope=lab.scopes(node,pods)
     final=lab.view("pods",req)
     result=dict(pods=pods,scope=scope,final=final,policies=pol,decisions=decisions,reports=reports,
-                issued=issued,report_floor=floor)
+                issued=issued,report_floor=floor,elapsed_ns=offset)
     file=folder/(side+".json.gz")
     save(file,result)
     details=verify.stage(req,verify.load(file),side,verify.load(out/"hosts.json"))
