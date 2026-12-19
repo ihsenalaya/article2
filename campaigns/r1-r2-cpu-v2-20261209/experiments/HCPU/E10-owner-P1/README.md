@@ -472,3 +472,19 @@ Run `python3 -B -m unittest -q r214_preflight_test` in the protocol directory
 for the [offline tests](../../../protocol/E10-owner-P1/r214_preflight_test.py).
 These tests simulate immutable measurements and use disposable files.
 They provide no GPU timing or additional hardware result.
+
+## P8 preparation
+
+The [package record](P8-preflight.json) distinguishes the most recent
+deployment (P7) from the most recent case 2 attempt (P6). The new boot
+must match the archived restoration receipt and the current baseline
+before activation. The only diagnostic information requested from the
+previous traceback is the list of rollout source line numbers.
+The application adapter, owner inputs, model and OCI image are unchanged.
+
+[Local simulations](P8-simulation.json) cover the updated release checks.
+The [series driver](../../../protocol/E10-owner-P1/series_p8.py) already
+includes the concurrent preflight. The guest rollout is packaged with
+`r214_stage.diagnostics` to report the failing source location. The public
+verifier checks that transformation. No hardware observation follows from
+package construction.

@@ -228,6 +228,40 @@ def check_p7():
           "P7 estimated compute")
 
 
+def check_p8():
+    pre = read(ROOT/"P8-preflight.json")
+    check(pre["session"] == "P8" and pre["predecessor"] == "P7" and
+          pre["previous_attempt_session"] == "P6" and
+          pre["previous_attempt"] == read(ROOT/"02/incident-p6.json")["attempt"] and
+          pre["prior_sha256"] == sha((ROOT/"P7-session.json").read_bytes()) and
+          pre["owner_freeze_sha256"] == read(ROOT/"P7-preflight.json")["owner_freeze_sha256"] and
+          pre["build_sha256"] == sha((ROOT/"P4-build.json").read_bytes()) and
+          pre["permitted_slots"] == list(range(2, 8)) and pre["technical_repeat"] == [2] and
+          pre["formal_attempts_added"] == 0, "P8 deployment and attempt lineage")
+    check(pre["duration_seconds"] == 4500 and pre["stop_reserve_seconds"] == 900 and
+          pre["compute_ceiling_usd"] == 8.73 and pre["utc_ceiling"] == "2026-12-19T12:30:00Z",
+          "P8 reservation limits")
+    sources = {"series_p8.py", "rollout_p8.py", "rollout_p8_test.py", "p1_adapter_p7.py",
+               "r214_preflight.py", "r214_stage.py", "r214_payload.py"}
+    reports = {"P8-simulation.json", "P7-adapter.json"}
+    for folder, pins, expected in ((ROOT, pre["control_sha256"], reports),
+                                   (P, pre["public_sha256"], sources)):
+        check(set(pins) == expected and all(sha((folder/name).read_bytes()) == value
+              for name, value in pins.items()), "P8 source or record changed")
+    from r214_stage import diagnostics
+    deployed = pre["controller_sha256"]
+    check(deployed["rollout.py"] == sha(diagnostics((P/"rollout_p8.py").read_text()).encode())
+          and all(deployed[key] == pre["public_sha256"][name] for key, name in
+                  (("series_p8.py", "series_p8.py"), ("p1_adapter.py", "p1_adapter_p7.py"),
+                   ("r214_preflight.py", "r214_preflight.py"), ("assets/r214_payload.py", "r214_payload.py"))),
+          "P8 rendered controller")
+    simulation = read(ROOT/"P8-simulation.json")
+    for key, count in (("safety_p8", 178), ("safety_p8_test", 153)):
+        run = simulation[key]
+        check(run["tests_passed"] == len(run["checks"]) == count and
+              run["simulation_only"] is True, "P8 simulation results")
+
+
 def check_history(table):
     p4=read(ROOT/"P4-incident.json")
     path=ROOT/"02/incident.json"
@@ -383,6 +417,7 @@ def replay(opa=None):
     check_history(table)
     check_p6()
     check_p7()
+    check_p8()
     hw=verify_hardware(plan, table)
     first = read(ROOT/"P1-incident.json")
     check(first["formal_starts"]==first["formal_reservations"]==0 and first["exit_status"]==1
