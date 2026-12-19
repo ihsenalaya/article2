@@ -20,6 +20,25 @@ cannot establish that a policy write or a remote execution request would
 be stopped. The report keeps the two questions separate from the seven
 parent outcomes.
 
+## P1-B and remote execution
+
+**Does permission to run a program in an admitted Pod establish who was
+authorized to request it?** P1-B cannot answer that question. The enriched
+case 3 workload included no separate `kubectl exec` request.
+
+Two decisions matter. [Kubernetes](https://kubernetes.io/docs/reference/access-authn-authz/authorization/)
+checks the caller's access to `pods/exec`. If Kubernetes refuses the request,
+the refusal is attributable to the API server. If it accepts the request,
+the applicable runtime policy can still allow or deny the attempted execution.
+These are possible outcomes. The run did not measure any of them for a remote command.
+
+For example, the [signed reports](P1-B.json) show `execAllowed` rising from
+10 at T10 to 66 at T29. Those 56 additional policy decisions identify
+neither the caller nor the origin of a command. The [kernel observer](P1-B.md#independent-execution-observer)
+recorded 63 successful executions over the full run. Its count cannot be
+subtracted from the 66 allowed checks to infer three denials. T45 recorded
+revocation during shutdown. It provides no evidence of a remote command refusal.
+
 ## Replay
 
 From the repository root use Python 3.12 with cryptography and point
