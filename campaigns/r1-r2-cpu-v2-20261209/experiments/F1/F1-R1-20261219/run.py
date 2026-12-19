@@ -79,6 +79,18 @@ def baseline():
     need(s['cpu']==list(range(8)) and s['online']=='0-7' and s['stats_sysctl']=='0' and
           not s['groups'] and not s['f1_programs'],'nonempty lab')
     return s
+def ready(hosts):
+    # A kubelet may publish the new node boot before it refreshes the
+    # DaemonSet's running container ID. Require two fully populated reads.
+    initial=baseline()
+    if not initial:return
+    first=inspect_cluster(hosts)
+    if not first:return
+    time.sleep(3)
+    second=inspect_cluster(hosts)
+    final=baseline()
+    if first==second and initial==final:return second,final
+    beat('waiting for stable enrollment')
 def stage():
     check()
     pins=verify.builds()['sha256']
@@ -100,9 +112,7 @@ def stage():
         for f in ('probe_private_clocks.py','replay_private_clocks.py','clocks_legacy.py'):
             send(h,HERE/f,base+'/bin/'+f,h==A)
     beat('waiting for Kubernetes to report this boot and the baseline hooks')
-    cluster=poll(lambda:inspect_cluster(hosts),280)
-    state=poll(baseline,180)
-    need(cluster==poll(lambda:inspect_cluster(hosts),45),'cluster changed during enrollment')
+    cluster,state=poll(lambda:ready(hosts),335)
     need(state['generator']==pins['generator-bin'] and state['observer']==pins['observer-bin'],'live executable')
     need(hosts[A]['boot']==state['worker_boot']==cluster['node']['bootID'],'worker boot')
     pre=dict(hosts=hosts,baseline=state,cluster=cluster,worker_boot=hosts[A]['boot'],pilot_boot=hosts[PILOT]['boot'],
@@ -225,8 +235,13 @@ def run(phase,b):
     prev=earlier[-1]['id'] if earlier and earlier[-1]['status']=='excluded' else None
     return attempt(phase,b,prev)
 def calibration():
-    pil=run('pilot',0)
-    diag=run('diagnostic',0)
+    def control(kind):
+        closed=histories(kind,0)
+        if closed and closed[-1]['status']=='accepted' and (out/'attempts'/closed[-1]['id']).exists():
+            return closed[-1]['id']
+        return run(kind,0)
+    pil=control('pilot')
+    diag=control('diagnostic')
     save(out/'calibrated.json',dict(attempts=[pil,diag],utc=time.time()))
     beat('calibrated')
     end=time.monotonic()+500
@@ -244,6 +259,8 @@ try:
     elif mode=='restore':restore()
     elif mode=='resume':
         check();need(snapshot()==get(out/'preflight.json')['baseline'],'resume state')
+        if not (out/'calibrated.json').exists():calibration()
+        need((private/'pilot-reviewed').exists(),'calibration gate')
         remaining()
     else:raise ValueError(mode)
 except Exception as exc:

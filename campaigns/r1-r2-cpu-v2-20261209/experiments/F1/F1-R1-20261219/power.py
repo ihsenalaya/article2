@@ -217,7 +217,24 @@ def supervise(op,limit,group,views,resume=None):
                 log(views=views)
                 if all(views[n]=='VM running' for n in roles):break
             else:raise TimeoutError('start')
-        if not run('resume' if resume else 'collect',limit-1200):raise RuntimeError('collection held')
+        more=run('resume' if resume else 'collect',limit-1200)
+        while not more:
+            # Only a closed acquisition failure may be diagnosed under
+            # the same exclusive reservation. Never cross the exit reserve.
+            records=list((out/'attempts').glob('*/result.json'))
+            if not records or (priv/'stop').exists():break
+            newest=max(records,key=lambda q:q.stat().st_mtime_ns)
+            row=json.loads(newest.read_bytes())
+            if row['status']!='excluded' or (out/'attempts'/row['id']/'restart.json').exists():break
+            marker=priv/('retry-'+row['id'])
+            log(review=row['id'])
+            until=min(elapsed()+240,limit-1600)
+            while elapsed()<until and not marker.exists() and not (priv/'stop').exists() and group.poll() is None:
+                time.sleep(2)
+            if not marker.exists() or elapsed()>=until or (priv/'stop').exists():break
+            save(newest.parent/'restart.json',dict(attempt=row['id'],utc=time.time()))
+            more=run('resume',limit-1200)
+        if not more:raise RuntimeError('collection held')
     finally:
         if job and job.poll() is None:
             job.kill()
