@@ -97,6 +97,31 @@ def index_events(folder,req,states):
     return rows
 
 
+def streams(folder,req,states):
+    from collections import Counter
+    rows=[]
+    for side in ("first","second"):
+        path=folder/("stream-"+side+".json.gz")
+        data=load(path)
+        node=req[side]
+        agent=load(folder/"peer-agents.json")[node+"/tetragon"]
+        need(data["node"]==node and agent["name"]==data["pod"] and data["start"]<data["end"],"exporter stream")
+        primary=load(folder/(side+".json.gz"))["events"]
+        for s in states:
+            if side!=s["side"]:
+                continue
+            def scope(events):
+                return [e for e in events if assessment.match_event(
+                    e,req,node,s["name"],s["uid"],s["cid"]) and marker(e["process_lsm"])]
+            p,t=scope(primary),scope(data["events"])
+            a,b=(Counter(d.digest(d.encode(e)) for e in items) for items in (p,t))
+            rows.append(dict(attempt=folder.name,placement=req["kind"],rep=s["rep"],side=side,uid=s["uid"],
+                stream_rc=data["rc"],primary=len(p),stream=len(t),overlap=sum((a&b).values()),
+                primary_only=sum((a-b).values()),stream_only=sum((b-a).values()),
+                union_processes=len({e["process_lsm"]["process"]["exec_id"] for e in p+t})))
+    return rows
+
+
 def process(folder,req,result):
     pairs,states=assessment.read_pair(folder)
     need(load(folder/"pairs.json")==pairs and len(pairs)==req["count"],"pair receipts")
@@ -238,6 +263,7 @@ def main(root,dest):
     pairs,states,details,pilots,calibration=[],[],[],[],[]
     reservations,attempts,clocks=[],[],[]
     events=[]
+    stream_checks=[]
     ready=set()
     held=[]
     for session in sorted((root/"sessions").iterdir()):
@@ -279,6 +305,7 @@ def main(root,dest):
                 details.extend(detail)
                 if r["tool"]=="tetragon":
                     events.extend(index_events(folder,req,s))
+                    stream_checks.extend(streams(folder,req,s))
     coverage(pairs,states,details)
     need(sum(r["current"] for r in events)==count(states,"observer_events") and
          sum(r["current"] and r["marker"] for r in events)==count(states,"exact_events"),"event index")
@@ -286,7 +313,7 @@ def main(root,dest):
     dest.mkdir(parents=True,exist_ok=False)
     for name,rows in [("reservations",reservations),("attempts",attempts),("clocks",clocks),("pilots",pilots),
                       ("pilot_states",calibration),("pairs",pairs),("states",states),("runtimeguard",details),
-                      ("tetragon_events",events),("counts",summaries(pairs,states))]:
+                      ("tetragon_events",events),("stream_checks",stream_checks),("counts",summaries(pairs,states))]:
         table(dest,name,rows)
     closure=dict(functional_pairs=len(pairs),identity_pairs=count(pairs,"identity"),
         both_reads=count(pairs,"allowed_pair"),states=len(states),successful_reads=count(states,"allowed"),
