@@ -46,7 +46,8 @@ def audit(root,output):
                 receipt=revision if same else next((sha for sha in checkpoints if source(sha,name)==actual),"")
                 need(receipt,"unpublished source "+name)
                 rows.append(dict(session=session.name,attempt=data.get("id","setup"),phase=data.get("phase","setup"),
-                     source=name,acquisition=name in COLLECT,revision=revision,observed_sha256=actual,
+                     source=name,acquisition=name in COLLECT,supplement=name in ("export_watch.py","stream_check.py"),
+                     revision=revision,observed_sha256=actual,
                      committed_sha256=published,matches=same,archived_at=receipt))
     with output.open("x",encoding="utf-8",newline="") as f:
         w=csv.DictWriter(f,list(rows[0]),lineterminator="\n")
