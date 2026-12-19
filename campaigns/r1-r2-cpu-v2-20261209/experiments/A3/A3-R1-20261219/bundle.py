@@ -258,9 +258,17 @@ def replay_all(root):
             entry = dict(**meta, result=result["status"], reason=result.get("reason"),
                          retry_of=req["retry_of"], requested=req["concurrency"], created=result["created"],
                          start=req["start_utc"], end=result["utc"], path=archive.relative_to(root).as_posix(),
-                         sha256=hashlib.sha256(archive.read_bytes()).hexdigest())
+                         sha256=hashlib.sha256(archive.read_bytes()).hexdigest(), cleanup_utc=None)
+            if result["status"] == "accepted" or (path/"cleanup.json").exists():
+                cleanup = get(path/"cleanup.json")
+                limit = result["utc"] if result["status"] == "accepted" else booking["restored_utc"]
+                need(cleanup["namespace"] == req["namespace"] == "run-rgs-a3-"+path.name
+                     and cleanup["cleared"] is True and req["start_utc"] <= instant(cleanup["utc"]) <= limit,
+                     "namespace cleanup identity or time")
+                entry["cleanup_utc"] = cleanup["utc"]
             archives.append(entry)
-            coverage = dict(**meta, result=result["status"], retry_of=req["retry_of"], **observed)
+            coverage = dict(**meta, result=result["status"], retry_of=req["retry_of"], **observed,
+                            qualified=0, api=None, cri=None, api_and_cri=None, queries=None, query_errors=None)
             data["observation"].append(coverage)
             if raw is None:
                 need(result["status"] == "excluded" and result.get("reason"), "undocumented exclusion")

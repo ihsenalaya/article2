@@ -1,0 +1,7 @@
+# A3 · Acquisition log
+
+## Admission 20261219T064322Z-solo
+
+The [first reservation](sessions/20261219T064322Z-solo/power.jsonl) stopped while preparing the two-CPU worker, before any Pod in either pilot or the main study. A write to take CPU 7 offline returned an I/O error. Linux still reported CPUs 0 through 7 online. A read of the Hyper-V channel targets showed at least one channel on every CPU. The observed counts on CPUs 0 to 7 were 14, 1, 2, 1, 1, 1, 1 and 1. The error by itself does not identify a kernel callback. The [Linux 6.8 Hyper-V code](https://github.com/torvalds/linux/blob/v6.8/drivers/hv/hv.c#L412-L452) prevents offlining a CPU targeted by an active channel. The [restored state](sessions/20261219T064322Z-solo/restored.json) records eight CPUs, a healthy baseline agent and removal of the temporary image.
+
+The next admission saves channel assignments before hotplug and uses the [per-channel CPU interface](https://github.com/torvalds/linux/blob/v6.8/drivers/hv/vmbus_drv.c#L1500-L1594) to direct affected notifications to CPUs 0 and 1. The [worker procedure](cpu.py) keeps CPU 0 online, waits for reassignment, checks all readbacks, takes CPUs 7 through 2 offline and reverses the sequence on exit. Only hashes of channel paths are published. The controller checks the node's reported CPU capacity independently of Linux. The worker's eight-vCPU size, memory, original machine and guest kernel are unchanged. No formal position or pilot observation is assigned to the failed admission.

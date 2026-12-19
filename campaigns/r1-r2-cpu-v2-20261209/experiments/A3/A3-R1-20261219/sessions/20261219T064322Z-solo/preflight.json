@@ -1,0 +1,136 @@
+{
+  "baseline": {
+    "allocatable": "8",
+    "allocator": "v1.30.14",
+    "boot": "7738ae68-b650-49c1-a151-d8832f0e6fe0",
+    "cpu": 8,
+    "online": "0-7",
+    "original_agent": {
+      "container": "containerd://90fb842f47c143557bb67e4112fb6f424de994a810ca13f8a979f8fcfd9e4644",
+      "image": "ghcr.io/ihsenalaya/runtimeguard-qcpu-agent@sha256:7c0981daffc9958160394b523edbe36492822b2bbaaa590c4483566d311584d6",
+      "pod": "runtime-guard-agent-a-8wzw6",
+      "ready": true,
+      "restarts": 4,
+      "uid": "e17af9ce-525f-403b-a87b-91ceedfdaed2"
+    },
+    "original_maps": {
+      "hooks": {
+        "lsm_connect": 84,
+        "lsm_exec": 82,
+        "lsm_file_open": 83
+      },
+      "maps": {
+        "cgroup_configs": {
+          "capacity": 4096,
+          "id": 27
+        },
+        "event_counters": {
+          "capacity": 4,
+          "id": 28
+        },
+        "events": {
+          "capacity": 1048576,
+          "id": 29
+        },
+        "exec_rules": {
+          "capacity": 65536,
+          "id": 30
+        },
+        "file_rules": {
+          "capacity": 65536,
+          "id": 31
+        },
+        "net_rules": {
+          "capacity": 65536,
+          "id": 32
+        }
+      }
+    },
+    "pods": 110,
+    "worker": "runtimeguard-worker-a"
+  },
+  "build": {
+    "digest": "sha256:086fc0da47a53a8f0c4cb084877fbc5541e70df5727ffcd5d977c3cf51e5c1ff",
+    "go": "go1.27.5",
+    "image_id": "sha256:ac89f809e304b43b92c19bf2186207ae22178c28fd43d499b0e43469fecc0903",
+    "launcher_sha256": "eb2bd12a3a73497b2a2aa7ca4665917372b5dbc9dab79abb25794999cf30fae1",
+    "launcher_source": "d971a2ca85e3bb023959cc0f87701e04aef87ed683f4fbef46a403906341cfc1",
+    "layer": "sha256:6da5fe8d9e2e9cd78e9e92e53417176786f729543b63008c7c22cd04659f3239",
+    "source": "faf5886d3e02e253323d99ceb4e2c3cd056faa4c",
+    "tag": "localhost/runtimeguard-a3:eb2bd12a3a73497b",
+    "tar_sha256": "106cde109c186856164e5297d5df8dd1456d965b8664b2f4c2dcf3c40fb1c058"
+  },
+  "hardware": [
+    "CPU SOCKET CORE ONLINE",
+    "  0      0    0    yes",
+    "  1      0    0    yes",
+    "  2      0    1    yes",
+    "  3      0    1    yes",
+    "  4      0    2    yes",
+    "  5      0    2    yes",
+    "  6      0    3    yes",
+    "  7      0    3    yes",
+    "MemTotal:       32860548 kB",
+    "time:[4026531834]"
+  ],
+  "hosts": {
+    "runtimeguard-control-plane": {
+      "boot": "7820bbb8-cb85-4639-853b-1649b0fb2792",
+      "cpu": 4,
+      "kernel": "6.8.0-1074-azure",
+      "node": "runtimeguard-control-plane",
+      "synchronized": true
+    },
+    "runtimeguard-pilot": {
+      "boot": "0fc61ed5-19d8-433d-9cc0-f253ac6635bc",
+      "cpu": 4,
+      "kernel": "6.8.0-1077-azure",
+      "node": "runtimeguard-pilot",
+      "synchronized": true
+    },
+    "runtimeguard-worker-a": {
+      "boot": "7738ae68-b650-49c1-a151-d8832f0e6fe0",
+      "cpu": 8,
+      "kernel": "6.8.0-1064-azure",
+      "node": "runtimeguard-worker-a",
+      "synchronized": true
+    }
+  },
+  "launcher": "sha256:ac89f809e304b43b92c19bf2186207ae22178c28fd43d499b0e43469fecc0903",
+  "leader": {
+    "image": "ghcr.io/ihsenalaya/runtimeguard-qcpu-manager@sha256:b67dab515387968f62ba61e03c92bbbbfb2900c6780d578e15ac84e7623b835f",
+    "pod": "runtime-guard-operator-controller-manager-9b7f45fc6-dw64v",
+    "uid": "cf617d33-7b3d-4179-a10e-c97a32641403"
+  },
+  "pilot_boot": "0fc61ed5-19d8-433d-9cc0-f253ac6635bc",
+  "scheduler_public": "352f7fa1c2ee29f42d81b5c58af35c50976f133fe4a9f28d5a7bcd9c88ba5f1d",
+  "source": "73171db253baaf568cabd3c124d742004426744f",
+  "sources": {
+    "a3_analysis.py": "b3e03d53b5bd9e638ca2e5964b24e3d2ad788ba447f96a8b79cb2171803039e3",
+    "bundle.py": "42ab9d952550cb9e1e3c0b1495ee80a999dd493690982155f27ed0643c2d46c7",
+    "clocks_legacy.py": "712481317677d9a145231683724625aa121dfed570cab9c284c9d2b5fb89e21e",
+    "cluster.py": "7b2d545fd66bb98a6786f701f51bd902af7d154956c6bf9966ac213e63bf9f6d",
+    "decisions.py": "4237b34ff25f56e66e484666e2431ea455122abac790010fdf8324da573e9065",
+    "figure.py": "e445b5d3f486704680fb2705173e42507e67c7a7c70d69961ee4763f215cccb0",
+    "history.py": "0e2d4e57aa12637cfcb4cb83547e62c1481184aa2bbbdd2ecbd7b3b8ddc8178b",
+    "integrity.py": "62f3fae8eaec6d879057a6968fcf1a9f55fd14585c39e96418eda89aefad2997",
+    "lease.py": "2e955d1b3632c9096bcf513fe41831cbfe980c0dde902efff31d6ef5163368c5",
+    "linkage.py": "5af3ec82f0b1d2f46ab2287dc6fa3942947c6fe98fc29c557e84a9a15d2b6231",
+    "package_launcher.py": "5b63b1a68eff8024c1d9d5f521d7b002e820674e609617b114f44c8d65d42e97",
+    "pilot.py": "4a11a47138069d57901477facf3b260b6b51acbfa5d8f1ed9f19b5e33fb74fc3",
+    "plan.py": "4f81b50451edb2fc7e3bd796550cdf897abf37d6090e05daf0ec35fca9c95ac2",
+    "power.py": "b9b20d7f808263955286cab060ea736e6627fa2d7298d54b1d509223cbd68a63",
+    "probe_private_clocks.py": "b6ec21099dd4fd4f2c853d98b7e9c942af3964fcac895c0cd619af528effbe3a",
+    "progress.py": "9a723dcd3975f70ac42b59a95ee59e41bbd73734839bd280e0aa5e5b716f0fa2",
+    "replay_private_clocks.py": "e80cdf24dcb691a9c7337ee8a6f5b12da8093c98081b256efebf6d5831f214e6",
+    "run.py": "a34f82dc599051f04edb708a5c8ece84c0fa2cfca602d20e5c4f1efb67e5bbc5",
+    "timing.py": "a7fec404f945a2d879648e38492d20fff9168555d4417f3da5be2a1fdf3912ef",
+    "transport.py": "c2a7df9d5f509a981b5d9c108f7d5e2f33ad63e7da6bfe4a3c81c9fccff0ae53",
+    "verify.py": "e05abc7c9256d78d7cddb896a5e026a427598bd3444a7dcbbce2dc4073a5390c",
+    "worker.py": "b9b14c5bef7b9be7aa6f94c3ecda737e08268b14fc9e352b06407e7ad43b0848"
+  },
+  "utc": 1797662821.6523788,
+  "worker_boot": "7738ae68-b650-49c1-a151-d8832f0e6fe0",
+  "workload": "docker.io/library/busybox@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+  "workload_image": "sha256:b116e155074440ffd9e449559433feb4cd2341eb3554b1da1c638c976e56451d"
+}

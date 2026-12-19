@@ -115,10 +115,10 @@ def capacity(n,boot):
 def getnode():return json.loads(kub('get node '+A+' -ojson'))
 def restrict(enable,boot):
     need(ssh(A,'cat /proc/sys/kernel/random/boot_id').decode().strip()==boot,'new worker boot')
-    candidates='7 6 5 4 3 2' if enable else '2 3 4 5 6 7'
-    command=('for i in '+candidates+'; do echo '+('0' if enable else '1')+
-             ' > /sys/devices/system/cpu/cpu$i/online; done; systemctl restart kubelet')
-    ssh(A,shell+shlex.quote(command),timeout=125)
+    cmd='sudo -n python3 -IB '+bin+'/cpu.py '+('limit' if enable else 'restore')+' '+boot+' '+session
+    result=json.loads(ssh(A,cmd,timeout=140))
+    save(out/('cpu-'+result['operation']+'.json'),result)
+    ssh(A,'sudo -n systemctl restart kubelet',timeout=115)
     return poll(lambda:capacity(2 if enable else 8,boot),155)
 def cached():
     return json.loads(ssh(A,cri+'images -o json'))['images']
@@ -168,6 +168,7 @@ def stage():
     workload=cluster.BASE['busybox']
     available=[v for v in cached() if workload in (v.get('repoDigests') or [])]
     need(len(available)==1,'busybox not cached')
+    send(A,HERE/'cpu.py',bin+'/cpu.py',True)
     launcher=install_image()
     hardware=ssh(A,"LC_ALL=C lscpu -e=CPU,SOCKET,CORE,ONLINE; grep '^MemTotal:' /proc/meminfo; readlink /proc/self/ns/time").decode().splitlines()
     pre=dict(hosts=hosts,worker_boot=boot,pilot_boot=hosts[PILOT]['boot'],baseline=before,
@@ -272,7 +273,7 @@ def restore():
 from pathlib import Path
 p=Path('/var/tmp/rg-a3')
 assert not p.is_symlink() and p.resolve()==p and (p/'owner').read_text().strip()==sys.argv[1]
-assert all(d.name=='launcher.tar' for d in (p/'data').iterdir())
+assert all(d.name in ('launcher.tar','channels.json') for d in (p/'data').iterdir())
 shutil.rmtree(p)
 assert not p.exists()"""
                 ssh(h,('sudo -n ' if h==A else '')+'python3 -IBc '+shlex.quote(command)+' '+session)
