@@ -34,6 +34,44 @@ def verify_preflight():
     check(pre["simulated"]==dict(paths=6,bootstrap_and_rollout=36,lease_checks=74,rejected_mutations=12),
           "preflight counts")
 
+def verify_build(binaries):
+    entry = read(ROOT/"P2-build.json")
+    check(entry["schema"]=="R214-build-v2" and entry["active_measurements"]==0 and
+          entry["build_script_sha256"]==sha((P/"build_p2.sh").read_bytes()) and
+          entry["expected_sha256"]==sha((ROOT/"freeze.json").read_bytes()) and
+          entry["previous_sha256"]==sha((ROOT/"P2-preflight.json").read_bytes()),"build chain")
+    cases = read(P/"cases.json")
+    result = entry["private_replay"]
+    check(result["cpu_development"] is True and result["formal_attempts"]==0 and
+          not result["hardware"] and not result["oci_deployed"] and
+          result["api_simulated"] and result["observations_simulated"] and
+          result["live_OPA"]==result["live_Transit"]==6,"CPU only")
+    check(result["reasons"]==[dict(case=k,allowed=k<4,expected=cases[str(k)],observed=cases[str(k)])
+                              for k in range(2,8)],"unexpected CPU replay")
+    old = read(ROOT/"hardware-preparation.json")
+    pins = entry["exact_binaries"]
+    check(set(pins)=={"agent","manager","owner-policy","agent-owner-check","gpu-decision",
+                      "rg-observer","verify-evidence"} and set(entry["images"])=={"manager","agent"},
+          "component inventory")
+    for role, detail in entry["images"].items():
+        check(detail["binary_sha256"]==pins[role] and
+              (detail["image"]==old["image_manifests"][role]["image"])==(role=="manager"),
+              "OCI build identity")
+    for name in ("rg-observer","verify-evidence"):
+        check(pins[name]==old["executables"][name],"unexpected change")
+    if binaries is not None:
+        for name,expected in pins.items():
+            check(sha((binaries/"bin"/name).read_bytes())==expected,name)
+        print("P2 deployment executables reproduced",len(pins))
+        if (binaries/"oci").exists():
+            manifests=read(binaries/"oci/images.json")
+            for role, detail in entry["images"].items():
+                check(all(manifests[role][k]==v for k,v in detail.items()) and
+                      sha((binaries/"oci"/(role+".oci.tar")).read_bytes())==detail["archive_sha256"],
+                      "OCI packaging mismatch")
+            print("Private seed OCI archives reproduced",len(manifests))
+
+
 def replay(opa=None):
     verify_preflight()
     f = read(ROOT/"freeze.json")
@@ -124,4 +162,7 @@ def replay(opa=None):
 if __name__=="__main__":
     cli=argparse.ArgumentParser()
     cli.add_argument("--opa",type=Path)
-    replay(cli.parse_args().opa)
+    cli.add_argument("--build",type=Path)
+    args=cli.parse_args()
+    verify_build(args.build)
+    replay(args.opa)

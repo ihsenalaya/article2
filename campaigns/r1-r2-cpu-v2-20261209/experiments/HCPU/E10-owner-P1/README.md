@@ -117,3 +117,40 @@ installation, hardware conformity, a refusal by the live agent or a key
 delivery. The connection between GPU allocation and the application also
 depends on authenticated host observations. No case tests interruption
 of an active CUDA kernel.
+
+## Deployment build selected after clean replay
+
+[P2-build.json](P2-build.json) records the current candidate. The earlier
+[hardware inventory](hardware-preparation.json) remains part of the P1
+incident record. Its agent, gpu-decision and owner-policy binaries are
+superseded. The pre-staged agent did not reproduce from the published
+source. Its Go symbol table lacked the separate OwnerRequirements.Validate
+method present in the rebuilt agent. The local operator package had been
+updated after that binary was built. The two decision tools had also been
+built earlier with different CGO and path settings. No effect on hardware
+can be inferred from a binary difference alone. The failed P1 deployment
+never reached an application request.
+
+The replacement agent and tools use the same published checkout. The
+manager, observer and external verifier retained their original deployment
+hashes. The stripped verifier and explicit observer file order account for
+differences from the development binaries produced by run_cpu.sh. The new
+OCI image uses the same restricted N10 seed. The build changes no case,
+criterion, owner reference, model or inference image. The six CPU adapter
+paths used actual OPA and Transit with the rebuilt decision tools and
+independent agent checker. Placement, measurements and Kubernetes responses
+were simulated. The actual container and physical GPU remain to be tested.
+
+Reproduce the seven Linux executables with Go 1.25.14 on amd64. Set N10_OUT
+to the absolute directory containing the restricted agent and controller
+seed archives for the additional OCI checks. Leave it unset for public replay.
+
+```sh
+c=campaigns/r1-r2-cpu-v2-20261209
+out=$(mktemp -d)/build
+bash "$c/protocol/E10-owner-P1/build_p2.sh" "$out"
+python3 -B "$c/experiments/HCPU/E10-owner-P1/verify.py" --build "$out" --opa "$OPA"
+```
+
+The previous deployment and the original formal reader receipt remain
+immutable. No P2 allocation is evidenced by an offline build record.
