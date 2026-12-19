@@ -2,6 +2,10 @@
 
 **R2.7 §3, F4-R1-20261218.** This registration covers the authorized rerun of [the original F4 series](HISTORY.md). The [preparation](PREPARATION.md) and [preflight](preflight.json) describe the checks before allocating a machine. Each frozen [roster](roster.csv) entry retains its original proposed stage and order from [f4_plan.py](f4_plan.py). This release adopts all 48 positions. No previous trial is counted. The measurement compares effective user CPU affinity and Pod tracking at identical concurrency. The experimental unit is a fresh Pod executing one fixed-count generator invocation.
 
+**Completed 19 December 2026 UTC.** All 48 formal trials are available. The [report](REPORT.md) covers 270,000 successful attempts, the single replacement after a technical exclusion, and the same-boot sensitivity analysis. The result applies to two user-space affinity profiles on one eight-vCPU VM. Independent external review is pending.
+
+[Figure](results/summary.svg) · [Paired contrasts](results/metrics/paired.csv) · [Trial table](results/metrics/trials.csv) · [Archive index](results/archives.csv) · [Calibrations and interruption](CALIBRATION.md) · [Reproduce](REPRODUCE.md)
+
 ## Design
 
 Use the existing private Azure pilot and control plane plus worker A, a Standard_D8s_v7. Keep worker B deallocated. Preserve eight online CPUs and 110 Pod slots. Compare user space restricted to CPUs 0 and 1 (two SMT siblings) with all eight accessible. Include the Azure guest management group in addition to init, user, system and kubepods. Kernel tasks and interrupts retain access to eight CPUs. This is a within-machine sensitivity analysis. It cannot characterize a native two-vCPU machine with 8 GiB.
@@ -14,4 +18,4 @@ Run exactly 1,500 attempts per worker, 270,000 in total. The [corrected generato
 
 Start the [supervisor](power.py) with an exclusive reservation for at most 10,800 s including a 1,200 s release allowance, subject to the central CPU ledger. Require initial deallocation, confirmed ownership, preflight and restored-state checks. Require separate calibration of both CPU profiles and both tracking states on fresh Pods before the formal series. Calibrations are excluded. Use a single private pilot for Kubernetes observation. Record worker monotonic times, private network clock exchanges and event-specific timing uncertainty. Archive command inputs, raw profiles, evidence, loss readings, outputs and cleanup before advancing. Preserve all closed attempts, even if a segment must be restarted. Keep connection material and encrypted signing batches in private custody. Verify release of the original agent template, effective CPU lists and Azure allocations. F4 uses the qualified QCPU build and the BusyBox-based generator pinned in the preflight manifest.
 
-Only the original historical analysis and locked protocol are available at registration. Public observations follow as each trial closes.
+The [closure record](results/closure.json) and [reservation log](results/reservations.csv) summarize coverage and release. Earlier registration and preflight files retain the state recorded before acquisition.
