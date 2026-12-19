@@ -308,6 +308,10 @@ def check_p8_outcome(table):
         check(item["state"] == "incident" and item["incident_file"] == path.name and
               item["previous_id"] == incident["previous_id"] and
               all(table[str(i)]["state"] == "not_started" for i in range(3,8)), "P8 case index")
+    else:
+        item = table["2"]
+        check(item["previous_id"] == incident["attempt"] != item["attempt"] and
+              item["reservation"] == "P9", "P9 continuation of P8 attempt")
     d = incident["derivation_replay"]
     events = session["events"]
     decision = one(events, "D-P-owner")
@@ -525,6 +529,63 @@ def check_p9_preparation():
               "P9 supervisor simulation")
 
 
+def check_p9_enrollment(parent_plan):
+    from session_enrollment import PARENT, RULE
+    from owner import freeze
+    registration = read(ROOT/"P9-enrollment.json")
+    f = registration["diagnostics"]
+    check(registration["scope"] == "pre-application enrollment" and
+          registration["study"] == "E10-owner-P1/P9" and registration["parent"] == PARENT and
+          registration["rule_sha256"] == digest(RULE) and registration["private_signature_verified"] is True
+          and digest(f) == registration["diagnostics_sha256"],"signed enrollment projection")
+    check(all(f[k] is True for k in ("same_boot","independent_challenges","stable_vm_pcr_ak_and_t_key",
+              "stable_gpu_software")) and 0 < f["active_signers"] <= registration["issuer_count"],
+          "P9 enrollment invariants")
+    rows = f["diagnostics"]
+    check([x["arm"] for x in rows] == RULE["order"] and
+          rows[0]["signed_at"] <= rows[1]["issued"] and
+          rows[1]["signed_at"] - rows[0]["issued"] <= RULE["probe_pair_seconds"] and
+          rows[1]["signed_at"] <= registration["frozen_ns"]/1e9 <= registration["switch_reserved"] <
+          registration["expires"], "P9 enrollment chronology")
+    for d in rows:
+        check(0 <= d["signed_at"] - d["issued"] < 15 and
+              d["diagnostic_components"] == dict(vm="valid",gpu="valid") and
+              d["issuer_verified"] is True and d["signatures_consistent"] is True,
+              "P9 diagnostic signatures")
+    plan = freeze(registration["references"],parent_plan["principals"])
+    check(plan["workload"] == parent_plan["workload"] and plan["rego"] == parent_plan["rego"] and
+          digest(plan) == registration["owner_sha256"] and
+          plan["cases"]["2"] == parent_plan["cases"]["2"] and
+          plan["cases"]["3"]["vm_pcr_sha256"] == parent_plan["cases"]["3"]["vm_pcr_sha256"] and
+          f["gpu_ueid_changed"] is (plan["cases"]["3"]["gpu_ueid_sha256"] !=
+                                   parent_plan["cases"]["3"]["gpu_ueid_sha256"]),
+          "unexpected owner requirement change")
+    return plan
+
+
+def check_p9_prefix(table):
+    registration = read(ROOT/"P9-enrollment.json")
+    end = registration["frozen_ns"]
+    count = 0
+    for case in range(2,8):
+        item = table[str(case)]
+        if item["state"] != "complete":
+            continue
+        check(case == 2+count and item["reservation"] == "P9", "noncontiguous P9 sequence")
+        timing = read(ROOT/f"{case:02d}/timing.json")
+        check(timing["freeze_sha256"] == registration["freeze_sha256"] and
+              timing["enrollment_sha256"] == sha((ROOT/"P9-enrollment.json").read_bytes()) and
+              timing["session_maps_sha256"] == read(ROOT/"P9-summary.json")["session_maps_sha256"] and
+              end < timing["issued_ns"] < timing["closed_ns"] < registration["expires"]*10**9 and
+              registration["switch_reserved"] < timing["issued_ns"]/1e9,"P9 enrollment or order")
+        end = timing["closed_ns"]
+        count += 1
+    data = read(ROOT/"P9-summary.json")
+    check(data["enrollment_sha256"] == sha((ROOT/"P9-enrollment.json").read_bytes()) and
+          data["summary"]["counts"]["opa_responses_reconstructed"] == count,"P9 reconstruction")
+    return count
+
+
 def check_history(table):
     p4=read(ROOT/"P4-incident.json")
     path=ROOT/"02/incident.json"
@@ -564,7 +625,7 @@ def check_history(table):
               len({r["opa"]["decision_id"] for r in (incident,failed,p8,review)})==4,"reissued attempt")
 
 
-def verify_hardware(plan, table):
+def verify_hardware(plan, table, *, enrolled=False):
     from summary_p2 import verify
     rows=[]
     for n in range(2,8):
@@ -603,7 +664,8 @@ def verify_hardware(plan, table):
     if rows:
         refs={k:plan["cases"]["3"][k] for k in ("vm_pcr_sha256","gpu_ueid_sha256")}
         summary=verify(rows,complete=len(rows)==6,refs=refs)
-        check(summary==read(ROOT/"P7-summary.json"),"public hardware aggregate")
+        actual=read(ROOT/"P9-summary.json")["summary"] if enrolled else read(ROOT/"P7-summary.json")
+        check(summary==actual,"public hardware aggregate")
     return len(rows)
 
 
@@ -690,7 +752,9 @@ def replay(opa=None):
     check_enrollment_review()
     check_issuer_roster()
     check_p9_preparation()
-    hw=verify_hardware(plan, table)
+    active_plan=check_p9_enrollment(plan)
+    hw=verify_hardware(active_plan,table,enrolled=True)
+    check(hw==check_p9_prefix(table),"P9 progress")
     first = read(ROOT/"P1-incident.json")
     check(first["formal_starts"]==first["formal_reservations"]==0 and first["exit_status"]==1
           and first["view"]["status"]==first["independent_state"]=="PowerState/deallocated",

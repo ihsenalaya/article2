@@ -1,17 +1,17 @@
 # R2.14 — P1 owner conditions before inference
 
-One CPU access decision and 0 of six H100 cases have complete replay records.
+One CPU access decision and 6 of six H100 cases have complete replay records.
 This extension is independent of the closed N10 network trial set.
 
 | Case | Expected | Observed | Bench |
 |---|---|---|---|
 | 1 | Unentitled reader refused | RequestNotAuthorized • R214-P1-01-18297da80397 | CPU, real OPA |
-| 2 | Control grant | [GPU identity mismatch before the challenge](02/incident-p8.json) | H100 |
-| 3 | Enriched grant | Pending | H100 |
-| 4 | VMReferenceMismatch | Pending | H100 |
-| 5 | GPUReferenceMismatch | Pending | H100 |
-| 6 | GPUProofMissing | Pending | H100 |
-| 7 | VMProofMissing | Pending | H100 |
+| 2 | Control grant | [Approved](02/review.json) | H100 |
+| 3 | Enriched grant | [Approved](03/review.json) | H100 |
+| 4 | VMReferenceMismatch | [VMReferenceMismatch](04/review.json) | H100 |
+| 5 | GPUReferenceMismatch | [GPUReferenceMismatch](05/review.json) | H100 |
+| 6 | GPUProofMissing | [GPUProofMissing](06/review.json) | H100 |
+| 7 | VMProofMissing | [VMProofMissing](07/review.json) | H100 |
 
 The [protocol](../../../protocol/E10-owner-P1/PROTOCOL.md) and [input commitments](freeze.json)
 precede the reader request. The [signed receipt](01/receipt.json) covers the
@@ -743,3 +743,26 @@ r="$PWD/experiments/HCPU/E10-owner-P1"
 python3 -B "$r/verify.py" --opa "$CPU_TOOLS/opa"
 python3 -B "$p/session_rehearsal.py" "$P9_CONTROLLER" "$P9_TOOLS" "$P8_ARCHIVE" "$H0_BASELINE" "$NEW_REPORT"
 ```
+
+## P9 acquisition
+
+The [signed enrollment projection](P9-enrollment.json) records the PCR
+reference and GPU UEID digest fixed before case 2. A new boot was checked
+against P8 restoration. Both qualified probes preceded enrollment and the
+application switch. The signature, device identity and lease binding were
+verified privately against the original owner key. No raw UUID, UEID,
+session identifier, launch token or data key is published.
+
+The [hardware summary](P9-summary.json) includes only independently
+replayed cases. For the map checks the controller recorded one identity
+at session scope. The original replay expected a per-attempt copy.
+The [session adapter](../../../protocol/E10-owner-P1/replay_map_scope.py)
+compares both controller snapshots, the qualified table set, the running
+agent, boot and observation, then supplies the exact archived bytes in a
+temporary read view. Original files and validation criteria are preserved.
+
+Public replay reconstructs the six owner profiles from the registered
+reference digests, verifies the plan commitment and checks each recorded
+OPA answer. Signature verification, signed table transitions, the
+independent execution observer and inference evidence require the private
+originals. The device-to-process link also relies on host observations.
