@@ -367,6 +367,27 @@ def check_p8_outcome(table):
           scan["at"] < one(events,"reserved-model")["at"] <= decision["at"], "P8 overlap")
 
 
+def check_identity_replay():
+    report = read(ROOT/"P8-identity-replay.json")
+    pre = read(ROOT/"P8-preflight.json")
+    sources = {"r214_identity.py","r214_identity_stage.py","r214_identity_test.py","r214_identity_replay.py"}
+    check(report["offline_only"] is True and report["reservations"] == report["formal_observations"] == 0
+          and report["uuid_input"] == "archived identify output"
+          and report["manifest_sha256"] == pre["private_source_manifest_sha256"]
+          and set(report["source_sha256"]) == sources
+          and all(sha((P/name).read_bytes()) == report["source_sha256"][name] for name in sources)
+          and report["staged_sha256"]["p1_adapter.py"] == pre["controller_sha256"]["p1_adapter.py"]
+          and report["staged_sha256"]["r214_identity.py"] == report["source_sha256"]["r214_identity.py"],
+          "identity replay scope or source drift")
+    rows = report["observations"]
+    check(set(rows) == {"N10","P4","P6","P8"} and
+          report["distinct_uuids"] == report["distinct_ueids"] == 4, "identity replay coverage")
+    for session, row in rows.items():
+        match = session == "N10"
+        check(row == dict(before_upload_pass=match, after_identify_pass=match, ueid_matches=match,
+                          local_matches_mapping=True, vm_id_matches=True), "identity replay disagreement")
+
+
 def check_history(table):
     p4=read(ROOT/"P4-incident.json")
     path=ROOT/"02/incident.json"
@@ -528,6 +549,7 @@ def replay(opa=None):
     check_p7()
     check_p8()
     check_p8_outcome(table)
+    check_identity_replay()
     hw=verify_hardware(plan, table)
     first = read(ROOT/"P1-incident.json")
     check(first["formal_starts"]==first["formal_reservations"]==0 and first["exit_status"]==1

@@ -543,3 +543,46 @@ The public replay checks the redacted attempt, chronology, table links,
 diagnostic outcomes, timings, restoration and cost arithmetic. Repeating
 the signature, identity, assignment and observation checks for P8 needs
 the private originals. Their file digests commit to the recorded inputs.
+
+### Early device comparison after P8
+
+The [offline replay](P8-identity-replay.json) uses the UUID and local NVAT
+claim saved at identification in each reservation. Every application
+mapping agreed with the respective local observations. All four VM
+identifiers matched the frozen VM identifier. Four distinct GPU UUIDs
+and four distinct UEIDs were observed. Only N10 matched both enrolled
+values. These observations depend on the host for process and device
+assignment. They do not establish physical migration.
+
+The [updated controller](../../../protocol/E10-owner-P1/r214_identity.py)
+uses one bounded UUID query over the existing tunnel before transferring
+images, starting the model scan or changing the guest. If this check
+passes, the normal concurrent scan and device checks proceed. The
+controller reuses the existing NVML and local NVAT outputs to check
+both identifiers before the device probes. Neither check can grant
+access. The original owner freeze, fresh challenge, external verification
+and OCI decision still apply. An unavailable UUID and a mismatch have
+distinct diagnostic records.
+
+On the archived inputs, the first check would stop P4, P6 and P8.
+This is a replay of UUIDs observed later in those boots. The earlier query
+and any additional time savings have yet to be measured on hardware.
+A new reservation alone cannot ensure the enrolled GPU will be assigned.
+Using a different approved device requires a separately authorized
+enrollment and a new frozen study before collecting measurements.
+Never replace the reference with the live observation during a test.
+
+For a new private build, call
+`r214_identity_stage.install(controller, series_name, formal_root)`
+after staging the series and adapter and before sealing the controller.
+The private replay stages temporary copies of the P8 entry points.
+It never imports them or starts a session. The public tests use synthetic
+inputs. Run these commands from the campaign root, with the last command
+restricted to operators who have the archived originals.
+
+```sh
+p=protocol/E10-owner-P1
+r=experiments/HCPU/E10-owner-P1
+(cd "$p" && python3 -B -m unittest -q r214_identity_test r214_preflight_test)
+python3 -B "$p/r214_identity_replay.py" "$STATE" "$FORMAL_P1" "$r/P8-preflight.json"
+```
