@@ -28,6 +28,8 @@ A pair is linked when both signed worker reports satisfy the study's identity, p
 
 ## What the signatures identify
 
+The [D1 attribution audit](../../review/D1/D1-ATTRIBUTION-20261219/README.md) traces all 40 states. In D1, 23 signed identifiers match the measured workload. The [other 17](../../review/D1/D1-ATTRIBUTION-20261219/other-listed.csv) name the other applied cgroup. The additional archived observations contain no direct match for these 17 states.
+
 Every follow-up state had a valid worker signature, and its policy's applied list included the measured container cgroup. The signed report also contains a single cgroup field. Those two measures need separate denominators.
 
 | Group | Named directly, original states | Named directly, follow-up states | Both named, original pairs | Both named, follow-up pairs |
