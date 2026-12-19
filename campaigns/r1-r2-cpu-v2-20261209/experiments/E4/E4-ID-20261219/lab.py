@@ -231,13 +231,21 @@ def clear_objects(req,session,archive):
             if current:
                 archive("retire-"+kind,current)
                 kub(f"delete {kind} -n {ns} "+" ".join(v["metadata"]["name"] for v in current.values())+" --ignore-not-found --wait=true --timeout=100s",timeout=125)
-    for i in range(24):
+    # Report finalization is asynchronous. Require stable absence after retirement.
+    empty=0
+    for i in range(32):
         reports=view(T,req)
-        if not reports:
-            break
-        archive("retire-T",reports)
-        kub(f"-n {OBS} delete {T} "+" ".join(v["metadata"]["name"] for v in reports.values())+" --ignore-not-found --wait=true --timeout=90s",timeout=110)
-        time.sleep(1)
-    need(not view(T,req),"reports still present")
+        if reports:
+            empty=0
+            archive("retire-T",reports)
+            kub(f"-n {OBS} delete {T} "+" ".join(v["metadata"]["name"] for v in reports.values())+
+                " --ignore-not-found --wait=true --timeout=90s",timeout=110)
+        else:
+            empty+=1
+            if empty>=4:
+                break
+        time.sleep(1.5)
+    need(empty>=4,"reports still present")
+    archive("retired-reports",dict(namespace=ns,empty_reads=empty,reads=i+1))
     if owned(ns,session):
         need(not any(view(kind,req) for kind in ("pods",D,P)),"remaining objects")
