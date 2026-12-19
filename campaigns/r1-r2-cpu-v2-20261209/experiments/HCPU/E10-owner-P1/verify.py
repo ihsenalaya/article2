@@ -171,11 +171,25 @@ def check_history(table):
     for folder,pins in [(ROOT,p5["control_sha256"]),(P,p5["public_sha256"])]:
         check(all(Path(name).name==name and sha((folder/name).read_bytes())==value
                   for name,value in pins.items()),"P5 input digest")
+    p6=read(ROOT/"P6-session.json")
+    failed=read(ROOT/"02/incident-p6.json")
+    check(failed["previous_id"]==incident["attempt"] and failed["attempt"]!=incident["attempt"]
+          and p6["attempts"][0]["attempt"]==failed["attempt"] and
+          p6["preflight_sha256"]==sha((ROOT/"P6-preflight.json").read_bytes()) and
+          p6["formal_reservations"]==1 and p6["formal_verified_by_driver"]==0 and
+          p6["restoration_rc"]==p6["closed_rc"]==0 and
+          p6["view"]["status"]==p6["independent_state"]=="PowerState/deallocated",
+          "P6 chain and closure")
+    d=failed["derivation_replay"]
+    check(d["policy_matches"] is True and d["authenticated_decision"] is True and
+          d["matched_generation"]==failed["policy_generation"]==2 and failed["controller_assumption"]==1
+          and failed["owner_decision"] is None and not failed["execution"] and failed["trace_drops"]==0,
+          "P6 incident stage")
     if table["2"]["state"]=="complete":
         item=table["2"]
         review=read(ROOT/"02/review.json")
-        check(item["previous_id"]==incident["attempt"]!=item["attempt"] and
-              incident["opa"]["decision_id"]!=review["opa"]["decision_id"],"reissued attempt")
+        check(item["previous_id"]==failed["attempt"]!=item["attempt"] and
+              len({failed["opa"]["decision_id"],incident["opa"]["decision_id"],review["opa"]["decision_id"]})==3,"reissued attempt")
 
 
 def verify_hardware(plan, table):
@@ -188,7 +202,7 @@ def verify_hardware(plan, table):
             check(item["observed"] is None and not path.exists(),"unverified hardware claim")
             continue
         if item["state"] in ("incident","unresolved","adverse"):
-            file=ROOT/f"{n:02d}/incident.json"
+            file=ROOT/f"{n:02d}"/("incident-p6.json" if n==2 and item.get("incident_file")=="incident-p6.json" else "incident.json")
             check(not path.exists() and sha(file.read_bytes())==item["sha256"]
                   and read(file)["case"]==n and read(file)["attempt"]==item["attempt"]
                   and item["observed"]==read(file)["observed"],"missing incident")

@@ -6,7 +6,7 @@ This extension is independent of the closed N10 network trial set.
 | Case | Expected | Observed | Bench |
 |---|---|---|---|
 | 1 | Unentitled reader refused | RequestNotAuthorized • R214-P1-01-18297da80397 | CPU, real OPA |
-| 2 | Control grant | [WorkloadProfileMismatchBeforeSigning](02/incident.json) | H100 |
+| 2 | Control grant | [ControllerGenerationAssumption](02/incident-p6.json) | H100 |
 | 3 | Enriched grant | Pending | H100 |
 | 4 | VMReferenceMismatch | Pending | H100 |
 | 5 | GPUReferenceMismatch | Pending | H100 |
@@ -378,3 +378,24 @@ are excluded from the formal table. To replay the public tests from the
 protocol directory use
 `python3 -B -m unittest -q boot_p6_test rollout_p6_test rollout_p5_test package_p5_test target_p4_test rollout_p4_test rollout_test boot_pin_test boot_view_test summary_p2_test`.
 The historical OPA check and private package replay commands above apply.
+
+### P6 incident after signing
+
+The [P6 controller](P6-session.json) restored the bench and confirmed
+deallocation. The [case 2 repeat](02/incident-p6.json) produced a real OPA
+allow and a Transit signature. The independent verifier replayed the token
+at decision epoch plus one second. The acquired P.spec is byte-equivalent
+under canonical serialization to the independent derivation. Both archived
+API snapshots have the same policy UID and generation 2. The controller
+expected generation 1 and stopped before the component challenge. Neither
+a missing proof nor an owner refusal can be inferred. The recorded launch
+observer saw zero successful executions and zero lost records. The closing
+OCI assertion therefore could not confirm the intended positive transition.
+
+The operator can create an initial provisional policy while awaiting D
+status and update its spec after placement is allowed. Which update came
+first is not established by these snapshots. Generation 2 is compatible
+with this lifecycle. The signed decision version and the Kubernetes policy
+generation belong to different objects. A replay of this incident uses two
+archived reads, including the late snapshot. It cannot retroactively qualify
+a launch or measure attestation or inference.
