@@ -76,6 +76,52 @@ def verify(doc):
         need(o['crosschecks']['classified']==30,'documents')
     if doc['closed']:
         need(doc['off_utc'] and doc['reserved']==11 and doc['offline_review_complete'],'closure')
+    need(doc['before']['n9_restoration_confirmed'] is True,'N9 boundary')
+    pin(doc['before']['renewal'])
+    pin(doc['before']['n9_release'])
+    need(doc['before']['mode']=='enforce' and sorted(doc['before']['lsm_programs'])==['lsm_connect','lsm_exec','lsm_file_open'],'hooks')
+    need(sorted(doc['before']['empty_maps_sha256'])==['cgroup_configs','exec_rules','file_rules','net_rules'],'scope')
+    for hx in list(doc['receipt_hashes'].values())+[doc['hardware_checker'],doc['controller'],doc['review_method'],doc['broker_inputs'],doc['collector']]:pin(hx)
+    components=set()
+    unique_challenges=set()
+    gpu=set()
+    for rec in doc['observations']:
+        h=rec['hardware']
+        for k in ('chain','archive','assignment','gpu','slot','lot4_challenge'):pin(h[k])
+        for x in [*rec['witnesses'],rec['marker'],h['archive'],h['chain']]:
+            pin(x)
+            need(x not in components,'duplicate witness or record')
+            components.add(x)
+        need(len(rec['witnesses'])==2 and rec['lost_events']==[0,0],'loss or witness')
+        first,pre,send,ack,post=rec['controller_times_ns']
+        need(first<=pre<=send<ack<=post,'controller order')
+        need(all(rec['conditions'][key] is True for key in ('reservation_before_create','controls_passed','cleanup','signature_replay','receiver_replay','transcript_replay','no_restart')) and rec['conditions']['nonzero_losses'] is False,'evidence chain')
+        need(all(h[k] is True for k in ('assigned','continuous','nras_valid_at_lot4','cuda_and_nvml','signed_D','active_D')),'hardware and decision')
+        need(h['samples']>=h['positive_device_samples']>0 and h['signed_reports']>0,'placement and reports')
+        need(h['token_margin_s']>0 and 0<=h['platform_age_s']<50,'freshness at decision')
+        attest=h['attestations']
+        need(h['renewals']>=1 and [a['phase'] for a in attest]==['initial']+['reattest']*h['renewals']+['postflight'],'attestation observations')
+        need(h['lot4_challenge'] in {a['challenge_commitment'] for a in attest[:-1]},'session attestation')
+        for a in attest:
+            for field,value in a.items():
+                if field.endswith(('commitment','sha256')):pin(value)
+            need(a['nras_es384']==2 and all(a[k] is True for k in ('reported_nonce','verified_at_receipt','vtpm_quote','vtpm_certify','snp_signature_with_archived_vcek','ak_bound_to_hcl','fixed_parent_and_tpm')),'platform signature results')
+            u=a['challenge_commitment']
+            need(u not in unique_challenges,'reused GPU challenge')
+            unique_challenges.add(u)
+            gpu.add((a['ueid_commitment'],h['gpu'],h['slot']))
+    need(len(gpu)<=1,'GPU identity changed')
+    need(doc['offline_review_complete'] is True and doc['closed'] is True and n==10,'incomplete N10')
+    pin(doc['offline_receipt_sha256'])
+    for item in doc['observations']:
+        need(item['retirement']['terminal_sequence']==item['hardware']['signed_reports'],'signature inventory')
+        need(item['crosschecks']['nras_inputs_present']==len(item['hardware']['attestations']),'platform inventory')
+    for o in doc['observations']:
+        e=o['evidence_layout']
+        for k in ('openbao_signature_sha256','initial_bundle_sha256','initial_binding','mapping_sha256'):pin(e[k])
+        need(e['mapping_sha256']==e['decision_evidence_hash']==e['policy_evidence_hash']==e['policy_gpu_assignment_hash']==o['hardware']['assignment'],'mapping commitment')
+        need(e['require_confidential_gpu'] is True and e['report_binding']==e['initial_binding'],'policy and signed report')
+        need(e['initial_bundle_sha256']!=e['policy_evidence_hash'] and e['hardware_verified'] is False and e['may_release'] is False,'verification scope')
     return n,hits
 if __name__=='__main__':
     files=set()
