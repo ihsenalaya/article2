@@ -51,11 +51,12 @@ def online(host):
         need(lines[0]==host and lines[2]==('8' if host==A else '4') and int(lines[5])>2**30,'host shape')
         return dict(node=host,kernel=lines[1],cpu=int(lines[2]),boot=lines[3],synchronized=True)
     return poll(info)
-def inspect_cluster():
+def inspect_cluster(hosts=None):
     nodes=json.loads(kub('get nodes -ojson'))['items']
     healthy={v['metadata']['name']:v['status']['nodeInfo'] for v in nodes
              if any(c['type']=='Ready' and c['status']=='True' for c in v['status']['conditions'])}
     if set(healthy)!={A,CP}:return
+    if hosts and any(healthy[n]['bootID']!=hosts[n]['boot'] for n in (A,CP)):return
     need(not kub('get runtimesecuritypolicies -A -oname').strip(),'active policies')
     need(not kub("get ns -oname | grep ^namespace/run-rgs- || true").strip(),'another experiment')
     agent=[]
@@ -85,7 +86,7 @@ def stage():
     beat('waiting for SSH, private clocks and the idle baseline')
     with cf.ThreadPoolExecutor(3) as pool:
         hosts={v['node']:v for v in pool.map(online,[PILOT,A,CP])}
-    cluster=poll(inspect_cluster)
+    save(out/'hosts.json',hosts)
     (private/'staging').touch()
     for h in [PILOT,A]:
         start=('sudo -n ' if h==A else '')
@@ -98,7 +99,10 @@ def stage():
     for h in [PILOT,A]:
         for f in ('probe_private_clocks.py','replay_private_clocks.py','clocks_legacy.py'):
             send(h,HERE/f,base+'/bin/'+f,h==A)
-    state=poll(baseline,60)
+    beat('waiting for Kubernetes to report this boot and the baseline hooks')
+    cluster=poll(lambda:inspect_cluster(hosts),280)
+    state=poll(baseline,180)
+    need(cluster==poll(lambda:inspect_cluster(hosts),45),'cluster changed during enrollment')
     need(state['generator']==pins['generator-bin'] and state['observer']==pins['observer-bin'],'live executable')
     need(hosts[A]['boot']==state['worker_boot']==cluster['node']['bootID'],'worker boot')
     pre=dict(hosts=hosts,baseline=state,cluster=cluster,worker_boot=hosts[A]['boot'],pilot_boot=hosts[PILOT]['boot'],

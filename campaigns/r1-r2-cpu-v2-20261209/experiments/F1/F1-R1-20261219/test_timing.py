@@ -1,6 +1,9 @@
-"""Synthetic fixtures with known one-way delays and two distinct monotonic epochs."""
+"""Synthetic timing tests and optional replay of archived F4 clock records."""
+from collections import Counter
 import json
 from pathlib import Path
+import sys
+import tarfile
 import tempfile
 import unittest
 
@@ -170,5 +173,50 @@ class TestClocks(unittest.TestCase):
             path.write_bytes(original)
 
 
+def replay_f4():
+    """Exercise the reader with real bursts and artificial measurement boundaries."""
+    sessions = Path(__file__).resolve().parents[2] / "F4/F4-R1-20261218/sessions"
+    counts = Counter()
+    for path in sorted(sessions.glob("*/attempts/slot-*/raw.tar.gz")):
+        with tarfile.open(path) as archive, tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            d = root/"clocks"
+            d.mkdir()
+            for old, label in (("before", "before"), ("load1", "during"),
+                               ("after", "after"), ("close", "closure")):
+                for suffix in (".json", "-summary.json", "-anchors.json"):
+                    raw = archive.extractfile(f"clocks/{old}{suffix}").read()
+                    if suffix == ".json" and old != label:
+                        src = json.loads(raw)
+                        if src["label"] != old:
+                            raise ValueError("unexpected F4 phase")
+                        src["label"] = label
+                        raw = json.dumps(src).encode()
+                    (d/(label+suffix)).write_bytes(raw)
+            invoked = json.load(archive.extractfile("invoked.json"))
+            if invoked["clock"] != "CLOCK_MONOTONIC":
+                raise ValueError("unexpected F4 clock")
+            lo, hi = invoked["invocation"]["read_ns"]
+            edges = [lo+((hi-lo)*i)//8 for i in range(9)]
+            windows = list(zip(edges, edges[1:]))
+            before = json.loads((d/"before.json").read_bytes())["observations"][0]
+            worker, pilot = invoked["boot_id"], before["pilot"]["boot_id"]
+            rows = clock.assess(root, windows, worker, pilot)
+            rows.append(clock.check_burst(root, "closure", worker, pilot))
+            counts.update(row["label"] for row in rows)
+    for path in sorted(sessions.glob("*/clocks/admission.json")):
+        obs = json.loads(path.read_bytes())["observations"][0]
+        row = clock.check_burst(path.parents[1], "admission", obs["worker"]["boot_id"],
+                                obs["pilot"]["boot_id"])
+        counts[row["label"]] += 1
+    expected = Counter(before=49, during=49, after=49, closure=49, admission=3)
+    if counts != expected:
+        raise ValueError(f"expected the complete F4 archive at {sessions}, replayed {counts}")
+    print(f"F4 compatibility check passed for {sum(counts.values())} bursts", dict(counts))
+
+
 if __name__ == "__main__":
-    unittest.main()
+    if sys.argv[1:] == ["--f4"]:
+        replay_f4()
+    else:
+        unittest.main()
