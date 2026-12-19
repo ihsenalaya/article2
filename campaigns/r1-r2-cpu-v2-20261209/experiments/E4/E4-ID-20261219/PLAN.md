@@ -1,0 +1,19 @@
+# E4-ID · Positive workload identity checks
+
+**19 December 2026 · Functional subset of R1.4 E4**  
+This is a separate identity study. It makes no claim about denied operations, reuse of an old authorization, or enforcement before first access. It cannot fill the 80 complete security trials. The [archive review](../../../review/E4/E4-coverage-20261219/README.md) distinguishes the two E4 labels.
+
+The question is which workload identities change across four ordinary Kubernetes transitions and whether the two resulting observations can be matched to the correct policy and signed record. The unit is a pair of observed states. The [fixed roster](roster.csv) provides 20 pairs per condition to match the four populations of the requested design. Each condition has a separate one-pair pilot. A batch groups the 20 Pods for economy. These are counts of distinct objects in a shared cluster, with no inference about independence. There is no randomization or latency endpoint.
+
+| Kind | Ordinary transition | Expected changes |
+| --- | --- | --- |
+| same | Recreate a Pod under the same name on A, with a new decision | Pod, container, cgroup and policy object |
+| restart | Let a short sleep finish. Kubelet restarts the container inside its Pod. | Container and cgroup |
+| extra | Add an unprivileged ephemeral sleep container to the same Pod and observe it alongside the original | Additional container and cgroup |
+| move | Recreate the named Pod on B after retiring it on A, with a new decision | Pod, worker, container, cgroup and policy object |
+
+The only application command is sleep. There is no application traffic, service account mount, host namespace, shell attachment or access challenge. Use the private pilot, control plane and worker A for the first three conditions. Use A and B for the last. The CPU ledger and lab locks serialize the reservations. Retain the baseline manager and node agent images. Use the cached BusyBox image pinned by digest. Do not change the host, cluster configuration or policies outside the reserved names. Every new Pod receives a distinct test decision scoped to its UID after placement. For replacement, close the previous objects and their reports before creating the next Pod. Only the within-Pod cases keep the same decision. The issuer uses synthetic test metadata for the model, Pod specification and upstream hashes.
+
+Require unique pair identities, the requested node and a running container, evidence of the matching live cgroup, a policy snapshot, the signed report and its independently pinned public verification key. Match each report to the Pod UID, worker, generation, references and decision and policy hashes. Distinguish a report for the Pod from coverage of a specific leaf. For a stable Pod require a later observed report revision after transition. Count changes, signature results and link agreement separately. Record state observations without claiming the instant of activation. A changed leaf is identified by the worker boot and local cgroup ID. Only node-local readings are used for that observation. Separate QCPU diagnostic exchanges run before, during and after each batch.
+
+A missing, unreadable or incomplete collection is archived. Recollect a technically invalid batch in a new namespace after cleanup. Preserve contrary observations with complete measurements, including any disagreement between the different identity layers. Never select a retry on the basis of favorable counts. Validate the pilot separately before counting the corresponding group. Retain observations outside Azure. Publish on a dedicated branch and confirm the resource release per role. The initial limits are 5,400 seconds for the three-machine reservation and 4,200 seconds for the four-machine reservation, inclusive of release margins. The common ledger's remaining limits take precedence.

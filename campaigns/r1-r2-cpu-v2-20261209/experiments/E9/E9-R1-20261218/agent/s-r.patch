@@ -1,0 +1,550 @@
+--- a/ebpf-agent/cmd/agent/main.go
++++ b/ebpf-agent/cmd/agent/main.go
+@@ -56,17 +56,10 @@
+ 	"github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/trustverify"
+ )
+ 
+-// monotonicRawNs reads CLOCK_MONOTONIC_RAW, the node-local userspace clock
+-// this campaign uses for t_p (see artifacts/timing/timestamp-semantics.md).
+-// It is only ever compared against another CLOCK_MONOTONIC_RAW reading on
+-// the SAME node -- never across nodes, and never directly against
+-// bpf_ktime_get_ns() readings without accounting for the two clocks' small
+-// documented skew (both are monotonic-since-boot, but CLOCK_MONOTONIC_RAW is
+-// not NTP-frequency-adjusted while the clock bpf_ktime_get_ns() reads from
+-// is; see the timestamp-semantics doc for the measured magnitude).
+-func monotonicRawNs() int64 {
++// S-only instrumentation uses the node clock shared with BPF.
++func startupMonoNs() int64 {
+ 	var ts unix.Timespec
+-	if err := unix.ClockGettime(unix.CLOCK_MONOTONIC_RAW, &ts); err != nil {
++	if err := unix.ClockGettime(unix.CLOCK_MONOTONIC, &ts); err != nil {
+ 		return 0
+ 	}
+ 	return unix.TimespecToNsec(ts)
+@@ -198,7 +191,12 @@
+ 
+ 	acc := newAccumulator()
+ 	go func() {
+-		if err := bpfAgent.ReadEvents(acc.handle); err != nil {
++		if err := bpfAgent.ReadEvents(func(e bpfobjs.AgentEvent) {
++			if e.Type == 3 {
++				logger.Info("startup connect", "tid", e.Pid, "pid", e.Tgid, "leaf", e.CgroupId, "ns", e.TimestampNs, "port", e.DestPort, "decision", e.Decision, "mode", e.HookMode)
++			}
++			acc.handle(e)
++		}); err != nil {
+ 			logger.Error("ring buffer reader stopped", "error", err)
+ 		}
+ 	}()
+@@ -233,6 +231,16 @@
+ 		pinPath:          *trustAnchorPinPath,
+ 	}
+ 	logger.Info("Task 11: worker-side D->P trust validation", "enabled", trust.enabled)
++	if os.Getenv("RG_S_GATE") == "required" {
++		if !trust.enabled || mode != lsmdetect.ModeEnforce || *benchmarkModeEnabled {
++			logger.Error("startup gate requires trusted enforcement")
++			os.Exit(1)
++		}
++		if err := listenStartup(ctx, logger, k8sClient, bpfAgent, tracker, *cgroupRoot, *nodeName, trust); err != nil {
++			logger.Error("startup gate unavailable", "error", err)
++			os.Exit(1)
++		}
++	}
+ 	go pollLoop(ctx, logger, k8sClient, bpfAgent, tracker, acc, *nodeName, *pollInterval, mode, trust)
+ 	if watchClient != nil {
+ 		go watchRevocationLoop(ctx, logger, watchClient, tracker, bpfAgent)
+@@ -438,6 +446,7 @@
+ }
+ 
+ type trackedPod struct {
++	startupApplied       int64
+ 	authorizationUnknown bool
+ 	podUID               string
+ 	targetRef            types.NamespacedName // the actual pod's name/namespace — not assumed to equal the policy's own key
+@@ -558,7 +567,9 @@
+ 				continue
+ 			}
+ 			key := types.NamespacedName{Name: p.Name, Namespace: p.Namespace}
++			seenDelete := startupMonoNs()
+ 			revokeTrackedPolicy(logger, tracker, bpfAgent, key, "watch")
++			logger.Info("R observation", "policy", key, "via", "watch", "uid", string(p.UID), "rv", p.ResourceVersion, "observed_ns", seenDelete)
+ 		}
+ 		w.Stop()
+ 
+@@ -580,7 +591,10 @@
+ func invalidate(logger *slog.Logger, writer policyWriter, key types.NamespacedName, ids []uint64, via string) bool {
+ 	ok := true
+ 	for _, id := range ids {
++		rStart := startupMonoNs()
+ 		inv, err := writer.RevokeCgroup(id)
++		rClean := startupMonoNs()
++		logger.Info("R leaf", "policy", key, "via", via, "leaf", id, "from_ns", rStart, "clean_ns", rClean, "ok", err == nil, "already_denied", inv.AlreadyDenied)
+ 		if inv.Applied {
+ 			logger.Info("cgroup invalidation", "policy", key, "cgroupID", id, "via", via,
+ 				"clock", "CLOCK_MONOTONIC", "before_ns", inv.BeforeNS, "after_ns", inv.AfterNS, "clean", err == nil)
+@@ -668,11 +682,13 @@
+ func reconcileOnce(ctx context.Context, logger *slog.Logger, c client.Client, bpfAgent policyWriter,
+ 	tracker *podTracker, acc *accumulator, nodeName string, mode lsmdetect.Mode, trust trustConfig) {
+ 	var policies aiopsv1alpha1.RuntimeSecurityPolicyList
++	listFrom := startupMonoNs()
+ 	if err := c.List(ctx, &policies); err != nil {
+ 		logger.Error("list RuntimeSecurityPolicy", "error", err)
+ 		return
+ 	}
+ 
++	listTo := startupMonoNs()
+ 	// Task 11: loaded fresh each cycle (not cached for the agent's whole
+ 	// lifetime) so a transient trust-anchor-ConfigMap unavailability at
+ 	// startup does not permanently disable validation -- cheap relative
+@@ -736,6 +752,9 @@
+ 		}
+ 
+ 		cgroupIDs, err := tracker.resolver.Track(string(pod.UID))
++		if err == nil {
++			logger.Info("startup resolved", "uid", string(pod.UID), "leaves", cgroupIDs, "generation", p.Generation, "observed_ns", startupMonoNs())
++		}
+ 		if err != nil {
+ 			logger.Warn("resolve cgroup for pod", "pod", key, "podUID", pod.UID, "error", err)
+ 			continue
+@@ -788,7 +807,12 @@
+ 					for _, rule := range skipped {
+ 						logger.Warn("policy rule not enforced/audited (documented limitation)", "policy", key, "field", rule.Policy, "cidr", rule.CIDR, "reason", rule.Reason)
+ 					}
++					before := startupMonoNs()
+ 					err = bpfAgent.ApplyPlan(plan)
++					logger.Info("startup plan", "uid", string(pod.UID), "leaf", id, "generation", p.Generation, "from_ns", before, "to_ns", startupMonoNs(), "ok", err == nil, "trusted", result.Trusted, "enforce", enforcementMode == 1, "skipped", len(skipped))
++					if len(skipped) > 0 && os.Getenv("RG_S_GATE") == "required" {
++						err = fmt.Errorf("partial plan")
++					}
+ 				}
+ 				if err != nil {
+ 					logger.Error("apply policy plan", "policy", key, "cgroupID", id, "error", err)
+@@ -849,6 +873,7 @@
+ 		now := time.Now().UTC()
+ 		if result.Trusted {
+ 			next.lastAuthSync = now
++			next.startupApplied = startupMonoNs()
+ 		}
+ 		if result.Revoked && next.revokedAt == nil {
+ 			next.revokedAt = &now
+@@ -884,7 +909,9 @@
+ 			// revokeTrackedPolicyLocked so both mechanisms apply the exact
+ 			// same revocation action; the lock is already held by this
+ 			// loop, so the *Locked variant is required here.
++			seenDelete := startupMonoNs()
+ 			revokeTrackedPolicyLocked(logger, tracker, bpfAgent, key, "poll")
++			logger.Info("R observation", "policy", key, "via", "poll", "uid", info.podUID, "list_rv", policies.ResourceVersion, "from_ns", listFrom, "to_ns", listTo, "observed_ns", seenDelete)
+ 			continue
+ 		}
+ 
+@@ -937,7 +964,7 @@
+ 	pod *corev1.Pod, nodeName string, cgroupIDs []uint64, mode lsmdetect.Mode) error {
+ 	now := metav1.Now()
+ 	readyAt := now
+-	monotonicNs := monotonicRawNs()
++	monotonicNs := startupMonoNs()
+ 	freshGeneration := true
+ 	if p.Status.EnforcementReadyAt != nil &&
+ 		p.Status.AppliedPolicyGeneration == p.Generation {
+@@ -1214,7 +1241,9 @@
+ 		ExpiresAt:                      now.Add(10 * time.Minute).Unix(),
+ 	}
+ 
++	rSignFrom := startupMonoNs()
+ 	sig, err := evidence.Sign(signingKey, monitorID, payload)
++	rSignTo := startupMonoNs()
+ 	if err != nil {
+ 		logger.Error("sign evidence", "policy", policyKey, "error", err)
+ 		return "", 0, false
+@@ -1280,7 +1309,11 @@
+ 		t := metav1.NewTime(*info.revokedAt)
+ 		obj.Status.RevokedAt = &t
+ 	}
+-	if err := c.Status().Update(ctx, obj); err != nil {
++	rSend := startupMonoNs()
++	rUpdateErr := c.Status().Update(ctx, obj)
++	rAck := startupMonoNs()
++	logger.Info("R publication", "policy", policyKey, "uid", info.podUID, "seq", sequence, "digest", sig.PayloadDigest, "rv", obj.ResourceVersion, "sign_from_ns", rSignFrom, "sign_to_ns", rSignTo, "send_ns", rSend, "ack_ns", rAck, "ok", rUpdateErr == nil)
++	if err := rUpdateErr; err != nil {
+ 		logger.Error("update RuntimePlacementEvidence status", "policy", policyKey, "error", err)
+ 		return "", 0, false
+ 	}
+--- /dev/null
++++ b/ebpf-agent/cmd/agent/guard.go
+@@ -0,0 +1,160 @@
++// Staged lab integration for S. The node plugin owns the root-only socket.
++package main
++
++import (
++	"context"
++	"encoding/json"
++	"fmt"
++	"github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/cgroupmap"
++	"github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/loader"
++	"github.com/ihsenalaya/runtime-guard-ebpf-agent/internal/trustverify"
++	api "github.com/ihsenalaya/runtime-guard-operator/api/v1alpha1"
++	"golang.org/x/sys/unix"
++	core "k8s.io/api/core/v1"
++	"k8s.io/apimachinery/pkg/types"
++	"log/slog"
++	"net"
++	"os"
++	"path/filepath"
++	"regexp"
++	"sigs.k8s.io/controller-runtime/pkg/client"
++	"slices"
++	"syscall"
++	"time"
++)
++
++type startupRequest struct {
++	UID, Container string
++	PID            int
++	Leaf           uint64
++}
++type startupReply struct {
++	UID, Container                   string
++	Leaf                             uint64
++	Generation, Protected, Activated int64
++}
++
++var validContainer = regexp.MustCompile("^[0-9a-f]{64}$")
++var validUID = regexp.MustCompile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
++
++func expectedLeaf(r startupRequest, root string) bool {
++	if !validContainer.MatchString(r.Container) || !validUID.MatchString(r.UID) || r.Leaf == 0 || r.PID < 2 {
++		return false
++	}
++	parent, e := cgroupmap.FindPodCgroupPath(root, r.UID)
++	if e != nil {
++		return false
++	}
++	id, e := cgroupmap.CgroupID(filepath.Join(parent, "cri-containerd-"+r.Container+".scope"))
++	return e == nil && id == r.Leaf
++}
++func eligible(t trackedPod, r startupRequest, p *api.RuntimeSecurityPolicy, after int64) bool {
++	return t.podUID == r.UID && t.revokedAt == nil && !t.authorizationUnknown && len(t.pendingCleanup) == 0 &&
++		t.startupApplied > after && after > 0 && slices.Contains(t.cgroupIDs, r.Leaf) &&
++		p.DeletionTimestamp == nil && p.Generation > 0 && p.Generation == t.lastAppliedGeneration &&
++		p.Spec.Binding.PodUID == r.UID && p.Spec.EnforcementMode == "enforce" &&
++		p.Spec.Derivation.DecisionHash == t.decisionHash && p.Spec.Derivation.PolicyHash == t.policyHash &&
++		t.decisionHash != "" && t.policyHash != "" && p.Spec.TargetRef.Name == t.targetRef.Name && p.Spec.TargetRef.Namespace == t.targetRef.Namespace
++}
++func listenStartup(ctx context.Context, log *slog.Logger, c client.Client, agent *loader.Agent, tr *podTracker, root, node string, trust trustConfig) error {
++	const dir = "/run/rg-s"
++	st, e := os.Lstat(dir)
++	if e != nil || !st.IsDir() || st.Mode().Perm() != 0700 || st.Sys().(*syscall.Stat_t).Uid != 0 {
++		return fmt.Errorf("unsafe hook directory")
++	}
++	ln, e := net.ListenUnix("unix", &net.UnixAddr{Name: dir + "/agent.sock", Net: "unix"})
++	if e != nil {
++		return e
++	}
++	if e = os.Chmod(dir+"/agent.sock", 0600); e != nil {
++		ln.Close()
++		return e
++	}
++	go func() { <-ctx.Done(); ln.Close() }()
++	go func() {
++		for {
++			conn, err := ln.AcceptUnix()
++			if err != nil {
++				return
++			}
++			go func() {
++				defer conn.Close()
++				raw, err := conn.SyscallConn()
++				if err != nil {
++					return
++				}
++				var peer *unix.Ucred
++				if raw.Control(func(fd uintptr) { peer, _ = unix.GetsockoptUcred(int(fd), unix.SOL_SOCKET, unix.SO_PEERCRED) }) != nil || peer == nil || peer.Uid != 0 {
++					return
++				}
++				job, cancel := context.WithTimeout(ctx, 45*time.Second)
++				defer cancel()
++				deadline, _ := job.Deadline()
++				if conn.SetDeadline(deadline) != nil {
++					return
++				}
++				var r startupRequest
++				if json.NewDecoder(conn).Decode(&r) != nil || !expectedLeaf(r, root) {
++					return
++				}
++				tr.mu.Lock()
++				inv, err := agent.RevokeCgroup(r.Leaf)
++				confirmed := startupMonoNs()
++				tr.mu.Unlock()
++				log.Info("startup provisional", "uid", r.UID, "leaf", r.Leaf, "pid", r.PID, "before_ns", inv.BeforeNS, "after_ns", inv.AfterNS, "confirmed_ns", confirmed, "already", inv.AlreadyDenied, "clean", err == nil)
++				if err != nil || confirmed == 0 || (!inv.Applied && !inv.AlreadyDenied) {
++					return
++				}
++				tick := time.NewTicker(20 * time.Millisecond)
++				defer tick.Stop()
++				for {
++					select {
++					case <-job.Done():
++						return
++					case <-tick.C:
++						var key types.NamespacedName
++						var prev trackedPod
++						found := 0
++						tr.mu.Lock()
++						for k, item := range tr.tracked {
++							if item.podUID == r.UID && slices.Contains(item.cgroupIDs, r.Leaf) {
++								key, prev = k, item
++								found++
++							}
++						}
++						tr.mu.Unlock()
++						if found != 1 || prev.startupApplied <= confirmed || prev.authorizationUnknown || prev.revokedAt != nil {
++							continue
++						}
++						var p api.RuntimeSecurityPolicy
++						var pod core.Pod
++						if c.Get(job, key, &p) != nil || !eligible(prev, r, &p, confirmed) || c.Get(job, prev.targetRef, &pod) != nil {
++							continue
++						}
++						if string(pod.UID) != r.UID || pod.Spec.NodeName != node || pod.DeletionTimestamp != nil {
++							return
++						}
++						pub, e := trustverify.LoadTrustAnchorTOFU(job, c, trust.namespace, trust.cmName, trust.cmKey, trust.pinPath)
++						if e != nil {
++							return
++						}
++						proof := trustverify.Verify(job, c, pub, trust.ledger, &p, r.UID, node, trust.agentImageDigest)
++						if !proof.Trusted || proof.DecisionHash != prev.decisionHash || proof.PolicyHash != prev.policyHash || !expectedLeaf(r, root) {
++							return
++						}
++						tr.mu.Lock()
++						current, ok := tr.tracked[key]
++						if ok && eligible(current, r, &p, confirmed) && current.startupApplied == prev.startupApplied && job.Err() == nil {
++							err = json.NewEncoder(conn).Encode(startupReply{r.UID, r.Container, r.Leaf, p.Generation, confirmed, current.startupApplied})
++							log.Info("startup reply", "uid", r.UID, "leaf", r.Leaf, "generation", p.Generation, "activation_ns", current.startupApplied, "reply_ns", startupMonoNs(), "sent", err == nil)
++							tr.mu.Unlock()
++							return
++						}
++						tr.mu.Unlock()
++					}
++				}
++			}()
++		}
++	}()
++	return nil
++}
+--- /dev/null
++++ b/ebpf-agent/cmd/agent/guard_test.go
+@@ -0,0 +1,55 @@
++package main
++
++import (
++	api "github.com/ihsenalaya/runtime-guard-operator/api/v1alpha1"
++	"testing"
++	"time"
++)
++
++func TestStartupRequiresFreshAppliedLeaf(t *testing.T) {
++	r := startupRequest{UID: "uid", Leaf: 88}
++	p := api.RuntimeSecurityPolicy{}
++	p.Generation = 2
++	p.Spec.Binding.PodUID = "uid"
++	p.Spec.EnforcementMode = "enforce"
++	p.Spec.Derivation.PolicyHash = "p"
++	p.Spec.Derivation.DecisionHash = "d"
++	p.Spec.TargetRef.Name = "work"
++	p.Spec.TargetRef.Namespace = "ns"
++	rec := trackedPod{podUID: r.UID, cgroupIDs: []uint64{77, 88}, lastAppliedGeneration: 2, startupApplied: 30, decisionHash: "d", policyHash: "p"}
++	rec.targetRef.Name = "work"
++	rec.targetRef.Namespace = "ns"
++	if !eligible(rec, r, &p, 20) {
++		t.Fatal("valid record rejected")
++	}
++	for i := 0; i < 10; i++ {
++		x := rec
++		q := p.DeepCopy()
++		now := time.Now()
++		switch i {
++		case 0:
++			x.podUID = "stale"
++		case 1:
++			x.cgroupIDs = []uint64{77}
++		case 2:
++			x.startupApplied = 20
++		case 3:
++			q.Generation++
++		case 4:
++			x.revokedAt = &now
++		case 5:
++			x.authorizationUnknown = true
++		case 6:
++			x.pendingCleanup = []uint64{17}
++		case 7:
++			q.Spec.EnforcementMode = "audit"
++		case 8:
++			q.Spec.Derivation.PolicyHash = "changed"
++		case 9:
++			q.Spec.Binding.PodUID = "other"
++		}
++		if eligible(x, r, q, 20) {
++			t.Fatal("unsafe release", i)
++		}
++	}
++}
+--- /dev/null
++++ b/ebpf-agent/cmd/startup-hook/hook.go
+@@ -0,0 +1,112 @@
++// Laboratory OCI createRuntime hook. The runtime injects it into managed
++// application bundles only. This program never grants network access.
++package main
++
++import (
++	"encoding/json"
++	"fmt"
++	"golang.org/x/sys/unix"
++	"net"
++	"os"
++	"path/filepath"
++	"regexp"
++	"strings"
++	"syscall"
++	"time"
++)
++
++const socket = "/run/rg-s/agent.sock"
++
++type state struct {
++	ID     string
++	Pid    int
++	Status string
++}
++type request struct {
++	UID, Container string
++	PID            int
++	Leaf           uint64
++}
++type response struct {
++	UID, Container                   string
++	Leaf                             uint64
++	Generation, Protected, Activated int64
++}
++
++var container = regexp.MustCompile("^[0-9a-f]{64}$")
++var parent = regexp.MustCompile("(?:^|-)pod([a-f0-9]{8}_[a-f0-9]{4}_[a-f0-9]{4}_[a-f0-9]{4}_[a-f0-9]{12})[.]slice$")
++
++func now() int64 {
++	var t unix.Timespec
++	if err := unix.ClockGettime(unix.CLOCK_MONOTONIC, &t); err != nil {
++		panic(err)
++	}
++	return t.Nano()
++}
++func readIdentity(o state) (request, error) {
++	if !container.MatchString(o.ID) || o.Pid < 2 || o.Status != "creating" {
++		return request{}, fmt.Errorf("invalid OCI identity")
++	}
++	b, e := os.ReadFile(fmt.Sprintf("/proc/%d/cgroup", o.Pid))
++	if e != nil {
++		return request{}, e
++	}
++	rel := strings.TrimSpace(string(b))
++	if !strings.HasPrefix(rel, "0::/") || strings.Contains(rel, "\n") {
++		return request{}, fmt.Errorf("expected unified cgroup")
++	}
++	rel = strings.TrimPrefix(rel, "0::")
++	m := parent.FindStringSubmatch(filepath.Base(filepath.Dir(rel)))
++	if m == nil || filepath.Base(rel) != "cri-containerd-"+o.ID+".scope" || filepath.Clean(rel) != rel {
++		return request{}, fmt.Errorf("unrecognized leaf")
++	}
++	st, e := os.Stat(filepath.Join("/sys/fs/cgroup", rel))
++	if e != nil {
++		return request{}, e
++	}
++	return request{strings.ReplaceAll(m[1], "_", "-"), o.ID, o.Pid, st.Sys().(*syscall.Stat_t).Ino}, nil
++}
++func matches(r request, x response, end int64) bool {
++	return r.UID != "" && x.UID == r.UID && x.Container == r.Container && r.Leaf != 0 && x.Leaf == r.Leaf && x.Generation > 0 && x.Protected > 0 && x.Protected <= x.Activated && x.Activated <= end
++}
++func run() error {
++	start := now()
++	var o state
++	if e := json.NewDecoder(os.Stdin).Decode(&o); e != nil {
++		return e
++	}
++	r, e := readIdentity(o)
++	if e != nil {
++		return e
++	}
++	st, e := os.Lstat(socket)
++	if e != nil || st.Mode()&os.ModeSocket == 0 || st.Mode().Perm() != 0600 || st.Sys().(*syscall.Stat_t).Uid != 0 {
++		return fmt.Errorf("untrusted or absent agent socket")
++	}
++	conn, e := net.DialTimeout("unix", socket, time.Second)
++	if e != nil {
++		return e
++	}
++	defer conn.Close()
++	if e = conn.SetDeadline(time.Now().Add(46 * time.Second)); e != nil {
++		return e
++	}
++	if e = json.NewEncoder(conn).Encode(r); e != nil {
++		return e
++	}
++	var answer response
++	if e = json.NewDecoder(conn).Decode(&answer); e != nil {
++		return e
++	}
++	again, e := readIdentity(o)
++	if e != nil || again != r || !matches(r, answer, now()) || answer.Protected < start {
++		return fmt.Errorf("identity or activation mismatch")
++	}
++	return json.NewEncoder(os.Stderr).Encode(map[string]any{"event": "hook_return", "request": r, "proof": answer, "start_ns": start, "end_ns": now()})
++}
++func main() {
++	if e := run(); e != nil {
++		fmt.Fprintln(os.Stderr, e)
++		os.Exit(1)
++	}
++}
+--- /dev/null
++++ b/ebpf-agent/cmd/startup-hook/hook_test.go
+@@ -0,0 +1,41 @@
++package main
++
++import (
++	"strings"
++	"testing"
++)
++
++func TestWrongBinding(t *testing.T) {
++	r := request{"uid", strings.Repeat("a", 64), 123, 101}
++	good := response{r.UID, r.Container, r.Leaf, 3, 7, 9}
++	if !matches(r, good, 10) {
++		t.Fatal("valid response rejected")
++	}
++	for i := 0; i < 6; i++ {
++		x := good
++		switch i {
++		case 0:
++			x.UID = "old"
++		case 1:
++			x.Leaf = 99
++		case 2:
++			x.Generation = 0
++		case 3:
++			x.Container = "other"
++		case 4:
++			x.Activated = 6
++		case 5:
++			x.Protected = 0
++		}
++		if matches(r, x, 10) {
++			t.Fatal("invalid reply", i)
++		}
++	}
++}
++func TestRejectInvalidState(t *testing.T) {
++	for _, s := range []state{{}, {"bad", 1, "creating"}, {strings.Repeat("a", 64), 123, "running"}} {
++		if _, e := readIdentity(s); e == nil {
++			t.Fatal(s)
++		}
++	}
++}

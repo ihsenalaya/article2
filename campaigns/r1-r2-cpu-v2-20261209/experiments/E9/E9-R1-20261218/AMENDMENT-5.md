@@ -1,0 +1,7 @@
+# E9 · Startup conflict at the second 200-Pod deployment
+
+In [P200x-02-f8ec258eea14](sessions/20261218T175408Z-solo/slot-P200x-02-f8ec258eea14/) the initial policy for Pod 020 was rejected. The journal records a ConfigMap resource version conflict. The 200 identities were requested with 880,717 bytes already in the ledger. The message describes a concurrent change, distinct from the earlier size error. The agent gate did not release this container. There were 199 Running Pods and one StartError. The 240-second readiness timeout expired before the generator schedule began. Report this startup outcome even though it cannot contribute a steady-state measurement.
+
+Submit the initial decisions serially, leaving 125 ms after each initial admission response. Pods still use batches of up to eight, with the CRI readiness check from amendment 2. Repeat the deployment under a new attempt ID. Do not retry an individual denied operation. The signed version schedule during the measurement, fixed aggregate offered rate, observation windows, operator and measured binaries stay unchanged.
+
+This adjustment applies to the retry and the remaining deployments. Report initial request latency separately from the sustained measurements. Startup, policy refresh phase, run order and placement may confound comparisons. Inspect the event times and retain the original concurrent startup attempt when assessing capacity. This study measures performance conditional on successful preparation. It cannot guarantee that every deployment of a given size starts successfully.

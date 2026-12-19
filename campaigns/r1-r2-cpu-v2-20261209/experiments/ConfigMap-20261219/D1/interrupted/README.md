@@ -1,0 +1,5 @@
+# Interrupted D1 calibration on 19 December
+
+Session [20261219T111131Z-split](20261219T111131Z-split/) stopped for low local disk space after a single calibration pair. No study position was started or credited. [The pair](20261219T111131Z-split/attempts/49eb69e0cd03/pairs.json) passed identity, activation, policy linkage and both allowed reads. One of its two reports named the measured container directly. The pilot namespace was cleared and its raw records were successfully checked offline with replay.process.
+
+Normal session restoration and closing clock samples were interrupted. The [manual power log](20261219T111131Z-split/manual-power.jsonl) records the deallocation requests. The [supervisor log](20261219T111131Z-split/power.jsonl) includes intermediate states, the four final deallocated instance views and the reservation release. This session is excluded from all normal session summaries including their cost and clock totals. A fresh admission and calibration are required for collection.
