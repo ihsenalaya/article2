@@ -111,6 +111,42 @@ def replay_one(root, d):
                          positive=checks['counts']['positive'],rejected=checks['counts']['rejected'],
                          during=checks['clocks']['during'],during_full=checks['clocks']['during_full'],
                          **profile)
+        # A later report may repeat the same cumulative counters. Retain every
+        # revision, but use only the last signed snapshot for the activity table.
+        journal=f4_record.rows(folder/'pilot.jsonl')
+        # QCPU snapshots accumulate all applied cgroups. The signed field is
+        # firstOrZero(info.cgroupIDs), which can differ from the workload leaf.
+        applied=[]
+        if slot['observation']=='ON':
+            lists=[e['policy']['status']['appliedCgroupIDs'] for e in journal if e['kind']=='boundary']
+            applied=lists[0]
+            require(len(lists)==3 and all(set(t)==set(applied) for t in lists)
+                    and str(data['cgroup']) in applied and all(
+                        set(map(int,applied)) <= set(s['config']['cgroup_keys']) for s in run['raw']['samples']),
+                    'cgroup enrollment')
+        diagnostics['applied_cgroups']=applied
+        for rev in checks['audit']:
+            event=journal[rev['line']-1]
+            require(event['kind']=='report' and event['obj']['metadata']['resourceVersion']==rev['rv'],
+                    'revision line')
+            st=event['obj']['status']
+            rev.update(authorization=st.get('authorizationState'),conformance=st.get('conformance'),
+                       cgroup=st.get('cgroupID'),behavior=st.get('behavior',{}),
+                       drop_count=st.get('dropCount'),since_last=st.get('eventsDroppedSinceLastEvidence'))
+            require(str(rev['cgroup']) in applied, 'reported cgroup')
+            rev['workload_cgroup']=data['cgroup']
+            rev['matches_workload_leaf']=str(rev['cgroup'])==str(data['cgroup'])
+        snapshots=[e['obj'] for e in journal if e['kind']=='report_snapshot'
+                   and e['obj'].get('status',{}).get('signature',{}).get('signature')]
+        require(len(snapshots)<=1, 'multiple evidence objects')
+        diagnostics['snapshot_signed']=len(snapshots)
+        if snapshots:
+            snap,=snapshots
+            latest,=[r for r in checks['audit'] if r['rv']==snap['metadata']['resourceVersion']]
+            diagnostics.update(final_rv=latest['rv'],final_sequence=latest['sequence'],
+                               final_conformance=latest['conformance'],final_authorization=latest['authorization'],
+                               final_exec_denied=latest['behavior'].get('execDenied'),
+                               final_file_open_denied=latest['behavior'].get('fileOpenDenied'))
         return diagnostics,checks,metrics
 
 def build(root,dest):
