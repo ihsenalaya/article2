@@ -47,3 +47,20 @@ formal unit. Development replays generate new random keys, identifiers and
 timestamps. Compare the outcomes, not byte identity of regenerated events.
 With restricted originals, run python3 -B "$p/attestation_replay.py" "$N10"
 against the immutable N10 state directory for the component-level replay.
+
+## First hardware reservation
+
+[P1 incident](P1-incident.json) occurred at the pre-deployment pin check.
+The H100 reached running state and SSH was available. The safety check
+stopped before the rollout transaction, before the two diagnostic Pods and
+before any of the six application requests. The preflight error can denote
+a symbolic link or a different existing public key. No live fingerprint was
+recorded. The archived boot configuration specifies a systemd-tmpfiles copy
+of the H0-A3 public key into volatile storage. This differs from the last
+N10 public anchor expected by the deployment check. This explains a possible
+state divergence, but the live file contents cannot be inferred retrospectively.
+No trust override was attempted. The cleanup command exited successfully and
+reported no rollout transaction. A full controller restoration was not attested.
+The independent observer and instance view both confirmed deallocation.
+The measured reservation lasted 249.59 s, estimated compute USD 0.4839.
+No formal case or OPA evaluation on the H100 is attributed to this incident.

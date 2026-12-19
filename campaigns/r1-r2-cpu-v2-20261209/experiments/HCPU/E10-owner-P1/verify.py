@@ -84,6 +84,17 @@ def replay(opa=None):
         check(row["expected"]==cases[k],"endpoint")
         if k!="1":
             check(row["state"]=="not_started" and row["observed"] is None,"unverified hardware claim")
+    first = read(ROOT/"P1-incident.json")
+    check(first["formal_starts"]==first["formal_reservations"]==0 and first["exit_status"]==1
+          and first["view"]["status"]==first["independent_state"]=="PowerState/deallocated",
+          "hardware incident")
+    check(first["extra_sha256"]["rollout"]==sha((P/"rollout.py").read_bytes()) and
+          first["extra_sha256"]["build"]==read(ROOT/"hardware-preparation.json")["private_manifest_sha256"],
+          "measurement sources")
+    off=first["events"][-1]
+    check(off["event"]=="off" and round(off["seconds"]*6.98/3600,4)==off["computeUSD"]
+          and first["known_sha256"]["bootstrap_public_key_file"]!=first["known_sha256"]["previous_public_key_file"],
+          "incident timing and anchors")
     print("P1 • formal CPU 1/1 • hardware 0/6 • development 7/7 + 17 checks • OPA re-executed",bool(opa))
 
 if __name__=="__main__":
