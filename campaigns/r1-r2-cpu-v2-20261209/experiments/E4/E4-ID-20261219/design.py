@@ -30,6 +30,19 @@ def encode(x):
     return json.dumps(x, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
 
 
+def decode_created(raw,expected):
+    decoder=json.JSONDecoder()
+    stream=raw.decode().strip()
+    objects=[]
+    while stream:
+        obj,n=decoder.raw_decode(stream)
+        objects.extend(obj["items"] if "items" in obj else [obj])
+        stream=stream[n:].lstrip()
+    need(len(objects)==len(expected) and
+         {o["metadata"]["name"] for o in objects}==set(expected),"creation receipts")
+    return objects
+
+
 def cached_workload(cached):
     return [{"image":IMAGE,"id":v["id"]} for v in cached["images"]
             if IMAGE in (v.get("repoDigests") or [])]

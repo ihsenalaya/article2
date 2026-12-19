@@ -5,6 +5,12 @@ import verify
 
 
 class Identity(unittest.TestCase):
+    def test_api_receipts(self):
+        data=[{"metadata":{"name":n}} for n in ("pod1","pod2")]
+        for raw in [design.encode({"items":data}),b" \n".join(map(design.encode,data))]:
+            self.assertEqual(design.decode_created(raw,["pod1","pod2"]),data)
+        self.assertEqual(design.decode_created(design.encode(data[0]),["pod1"]),data[:1])
+
     def test_pinned_cache(self):
         values = {"images":[{}, {"repoDigests":None},{"repoDigests":[design.IMAGE],"id":"sha256:example"}]}
         self.assertEqual(design.cached_workload(values),[{"image":design.IMAGE,"id":"sha256:example"}])

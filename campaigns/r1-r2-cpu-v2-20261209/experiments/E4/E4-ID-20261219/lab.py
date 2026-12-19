@@ -117,8 +117,8 @@ def view(kind, req):
 
 
 def create(resources):
-    obj=api("create -f -",dict(kind="List",apiVersion="v1",items=resources))
-    return obj["items"] if "items" in obj else [obj]
+    raw=kub("create -f - -ojson",encode(dict(kind="List",apiVersion="v1",items=resources)),timeout=135)
+    return d.decode_created(raw,[r["metadata"]["name"] for r in resources])
 
 
 def create_pods(req,node):
