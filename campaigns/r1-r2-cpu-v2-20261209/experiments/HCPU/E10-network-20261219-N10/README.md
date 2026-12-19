@@ -1,6 +1,6 @@
 # E10 network · N10 checkpoint
 
-Snapshot 2026-12-19T00:25:27+00:00. The controller exported **3 of 10 formal trials**. The qualification pilot is excluded. 3 formal trials showed the prespecified chain of events.
+Snapshot 2026-12-19T00:32:27+00:00. The controller exported **6 of 10 formal trials**. The qualification pilot is excluded. 6 formal trials showed the prespecified chain of events.
 
 ## Acquisition
 
@@ -17,6 +17,9 @@ N9 recorded an unknown authorization state before retirement. In N10 the control
 | D1-F-violation-01 | 1 | violation | T.violation | False | 55 | 4 |
 | D1-F-violation-02 | 1 | violation | T.violation | False | 56 | 4 |
 | D1-F-violation-03 | 1 | violation | T.violation | False | 56 | 4 |
+| D1-F-violation-04 | 1 | violation | T.violation | False | 55 | 4 |
+| D1-F-violation-05 | 1 | violation | T.violation | False | 54 | 4 |
+| D1-F-violation-06 | 1 | violation | T.violation | False | 56 | 4 |
 
 This checkpoint contains the controller receipts for exported observations. Independent replay of the archived hardware evidence and the final resource checks are pending. A reserved slot has no result until verification and export both succeed.
 
