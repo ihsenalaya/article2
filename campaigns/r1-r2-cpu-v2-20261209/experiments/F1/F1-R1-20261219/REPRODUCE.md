@@ -1,11 +1,12 @@
 # F1 | Reproduce the archived measurements
 
-The public replay requires Git, Python 3.12.14 and ReportLab 4.4.9 with its Vera fonts. It does not require Azure, Kubernetes, access to a cluster, or any secret key. The historical source files used in the comparison are part of the archive. For a fixed revision use the full commit hash in the handoff. Run this in a fresh directory with an absent replay target.
+The public replay requires Git, Python 3.12.14 and ReportLab 4.4.9 with its Vera fonts. It does not require Azure, Kubernetes, access to a cluster, or any secret key. The historical source files used in the comparison are part of the archive. Set the shell variable `REVISION` to the full commit hash given in the handoff. Run this in a fresh directory with an absent replay target.
 
 ```sh
 git -c core.longpaths=true -c core.autocrlf=false clone --no-checkout --depth=1 --filter=blob:none --single-branch --branch codex/f1-20261219 https://github.com/ihsenalaya/article2.git f1-review
 cd f1-review
 EXP=campaigns/r1-r2-cpu-v2-20261209/experiments/F1/F1-R1-20261219
+git fetch --depth=1 origin "$REVISION"
 git sparse-checkout set --no-cone "/$EXP/"
 git -c core.longpaths=true -c core.autocrlf=false checkout --detach "$REVISION"
 cd "$EXP"

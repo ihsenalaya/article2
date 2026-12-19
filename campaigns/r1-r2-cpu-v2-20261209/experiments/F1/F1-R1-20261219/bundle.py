@@ -3,6 +3,7 @@ import argparse, csv, json, statistics, collections
 from pathlib import Path
 import timing, plan, verify, f1_analysis
 from progress import table,closed
+from attribution import attribution
 from verify import need,get,sha,digest
 ROOT=Path(__file__).resolve().parent
 A='runtimeguard-worker-a'
@@ -105,6 +106,7 @@ def replay_all(root):
             if phase=='primary':
                 need(req['block']==len(trials)//8+1,'primary order')
                 trials.extend(v['rows'])
+                data['attribution'].extend(attribution(d, v['controls']))
             elif phase=='profile':
                 need(len(trials)==240,'profile order')
                 data['profile'].extend({**meta,**x} for x in v['rows'])

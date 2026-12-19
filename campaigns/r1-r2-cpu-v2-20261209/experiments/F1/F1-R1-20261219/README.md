@@ -2,9 +2,15 @@
 
 **R2.13 · B6 · F1-R1-20261219 · registered on 19 December 2026**
 
+**Complete.** All 30 paired blocks passed, with 480,000 successful executions in 240 measurements. Inheriting standard streams reduced mean audit CPU overhead by **12.135 µs per launch** (95% block bootstrap interval 7.480 to 16.485 µs) on this worker. The largest increment came from enabling event emission. The comparison uses a standalone copy of the audit path. External review is pending.
+
+[Reviewer report](REPORT.md) · [Tables](results/tables.md) · [Figure](results/summary.pdf) · [Raw archives](results/archives.csv) · [Historical comparisons](HISTORY.md) · [Replay](REPRODUCE.md) · [Acquisition and release](ACQUISITION.md) · [Checksums](SHA256SUMS)
+
 The question is how much additional CPU time is associated with execution rule evaluation, processing the related system calls and sending events to the ring buffer. The historical F1 and F5 use different baselines. Their difference cannot identify any of these contributions. This series tests two ways of passing standard streams to a benign command. It makes no claim about enforcement.
 
 ## Registered design
+
+The [first published plan](https://github.com/ihsenalaya/article2/blob/b611de4829132af98989471742a2524ea083c68d/campaigns/r1-r2-cpu-v2-20261209/experiments/F1/F1-R1-20261219/README.md) predates the measurements.
 
 Use the existing Azure pilot, control plane and worker A under a single exclusive CPU reservation. Worker B stays deallocated. Run one generator at a time in a fresh cgroup v2 on worker A. Keep the existing cluster services and their policies unchanged. The additional lab observer uses only the four RuntimeGuard audit tracepoints and private per-experiment maps. The agent installed on the node stays in its baseline state. This isolates the incremental audit work without changing a deployed policy. Use the same host, kernel, workload executable and observer build throughout the primary series. The workload is the node's /bin/true in a dedicated cgroup under an unprivileged user. This tests the observation path directly. It does not reproduce the original Pod lifecycle or measure user-space agent CPU as part of the workload.
 
