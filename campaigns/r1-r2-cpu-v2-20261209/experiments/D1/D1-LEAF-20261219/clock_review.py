@@ -31,8 +31,16 @@ def _inventory(folder, order, partial=False):
 
 def _sequence(session):
     labels = ["admission"]
-    if (session / "admitted.json").is_file():
+    # In this series admitted.json captures the initial image rollout, before
+    # the first clock burst. Only an actual resumed session can be readmitted.
+    power = [json.loads(row) for row in (session / "power.jsonl").read_bytes().splitlines()]
+    if any("resumed" in row for row in power):
         labels.append("readmission")
+    elif (session / "admitted.json").is_file():
+        events = [json.loads(row) for row in (session / "progress.jsonl").read_bytes().splitlines()]
+        end, = [e["utc"] for e in events if e["message"]=="clock qualification and admission complete"]
+        need(_read(session / "admitted.json")["utc"] < end and
+             not any(e.get("action")=="resume" for e in power), "initial rollout chronology")
     labels.append("closure")
     bursts = _inventory(session, labels)
     closure = bursts.pop()

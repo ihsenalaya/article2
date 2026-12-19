@@ -13,8 +13,8 @@ git -C "$repo" -c core.autocrlf=false archive "$src" operator ebpf-agent | tar -
 cd "$out"
 (cd ebpf-agent && go build -o ../original ./cmd/agent)
 echo 'be1204c19ca7ce03740bab86750c39a8dfeb2ea69f907802bf4110e39121f432  original' | sha256sum -c -
-git apply --check "$here/workload-evidence.patch"
-git apply "$here/workload-evidence.patch"
+git -c core.autocrlf=false apply --check "$here/workload-evidence.patch"
+git -c core.autocrlf=false apply "$here/workload-evidence.patch"
 (cd ebpf-agent && go test -count=1 ./cmd/agent ./internal/cgroupmap && go build -o ../agent ./cmd/agent)
 echo 'ed09af6447ad8fc050af59b077575036e39b320d23f448044ab001060bf3d4d3  agent' | sha256sum -c -
 python3 -B "$here/package.py" "$out"
