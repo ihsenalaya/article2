@@ -23,13 +23,14 @@ def sha(b):
 def canonical(o):
     return json.dumps(o,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
 
-def verify(root, private, reference):
+def verify(root, private, reference, interrupted=False):
     public=bytes.fromhex(load(reference)['scheduler_public'])
     require(sha(public)=='7dea644f5429bdf6fddb88f34c6eb9271c194cc5d221d642b323e0b25d7fcc35')
     signer=Ed25519PublicKey.from_public_bytes(public)
     totals={'pilot':0,'study':0}
     seen=set()
-    for path in sorted(root.glob('sessions/*/attempts/*/result.json')):
+    folder_root=root/('interrupted' if interrupted else 'sessions')
+    for path in sorted(folder_root.glob('*/attempts/*/result.json')):
         r=load(path)
         if r['status']!='complete':
             continue
@@ -68,6 +69,7 @@ def verify(root, private, reference):
                 require(sha(canonical(obj))==row['canonical_sha256'] and sha(canonical(p))==row['payload_sha256'])
                 require(p['issued_at']<p['expires_at'] and p['decision_epoch']==1 and p['decision_version']==1)
                 totals[request['phase']]+=1
+    require(sum(totals.values())>0)
     return totals
 
 if __name__=='__main__':
@@ -75,5 +77,6 @@ if __name__=='__main__':
     args.add_argument('study',type=Path)
     args.add_argument('private',type=Path)
     args.add_argument('reference',type=Path)
+    args.add_argument('--interrupted',action='store_true')
     opt=args.parse_args()
-    print(json.dumps(verify(opt.study,opt.private,opt.reference),sort_keys=True))
+    print(json.dumps(verify(opt.study,opt.private,opt.reference,opt.interrupted),sort_keys=True))
