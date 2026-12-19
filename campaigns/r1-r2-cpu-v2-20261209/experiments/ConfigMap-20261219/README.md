@@ -1,6 +1,6 @@
 # Decision ledger checks for D1 and E4-ID
 
-The original [D1](../D1/D1-20261219/REPORT.md) and [E4-ID](../E4/E4-ID-20261219/REPORT.md) results remain unchanged. This directory contains operational checks and an offline reproduction of the incident. It contributes zero new observations to either study.
+The original [D1](../D1/D1-20261219/REPORT.md) and [E4-ID](../E4/E4-ID-20261219/REPORT.md) results remain unchanged. The maintenance audit below contributes zero observations to the original studies. The [functional follow-up](REPORT.md) reports new D1 and E4-ID observations separately. See the [registered plan](PLAN.md) and [offline verification instructions](REPRODUCE.md).
 
 ## What the public records establish
 
@@ -19,7 +19,7 @@ A private, verified backup preceded retirement of 2,575 closed test entries matc
 
 ## Checks for an independent collection
 
-The [read-only check](capacity.py) budgets 1,024 bytes per additional lab decision plus 65,536 bytes of headroom. These are engineering allowances for the fixed test identifiers. They do not reserve storage or guarantee a successful write. The full D1 roster needs 42 new decision IDs including calibration. The full E4-ID roster needs 126. For all 168 IDs together the check requires 237,568 bytes free. The before and after snapshots had 88 and 819,931 bytes free respectively.
+The [read-only check](capacity.py) budgets 1,024 bytes per additional lab decision plus 65,536 bytes of headroom. These are engineering allowances for the fixed test identifiers. They do not reserve storage or guarantee a successful write. The original capacity estimate reserved room for 42 D1 and 126 E4-ID records, or 237,568 bytes including the margin. The registered E4-ID follow-up uses 63 placements across its two groups including calibration, with room for all 63 checked at each session admission. D1 budgets 42 including calibration. Two earlier D1 placements belong to the interrupted session. The before and after snapshots had 88 and 819,931 bytes free respectively.
 
 [Preparation](prepare.py) builds fresh collector directories without copying sessions or results. The collectors check capacity after inventory and before each RuntimeGuard batch, retain the first observed state and record storage diagnostics separately. D1 requires both active policies, identity changes, signed linkage and permitted reads in calibration. E4-ID requires a successful calibration for each condition. A failed calibration cannot be converted into a descriptive follow-up by this collector. Adverse study observations stay in the data. A signed report naming a particular container is still a separate endpoint.
 
